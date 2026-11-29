@@ -315,7 +315,7 @@ async function appToken(req, env) {
 }
 
 // ── 북마크
-const RE_REGION = /^[A-Z]{2}$/, RE_DATE = /^\d{4}-\d{2}-\d{2}$/, RE_LANG = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/;
+const RE_REGION = /^[A-Z]{2}$/, RE_DATE = /^\d{4}-\d{2}-\d{2}(-pm)?$/, RE_LANG = /^[A-Za-z]{2,3}(-[A-Za-z]{2,4})?$/;
 async function bookmarks(req, env, url) {
   const u = await currentUser(env, req); if (!u || !active(env, u)) return err(401, 'auth');
   const m = req.method;
