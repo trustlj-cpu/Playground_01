@@ -1,0 +1,338 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>4,915.68</b>KOSPI · 11月27日 · 終値(28・29日は週末で休場) · 前営業日比4.34%上昇</div>
+      <div class="mast"><h1 lang="en">DailyDrop<i>.</i></h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>7,297.49</b>S&amp;P 500 · 11月27日(現地) · 終値 · 前営業日(11月25日)比1.60%上昇 · 26日は米国の感謝祭で休場</div>
+    </div>
+    <div class="dateline"><span>第56号 · 夕刊</span><b>2026年11月29日 日曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="a3">
+      <div class="kick">政治・北朝鮮 · 北中関係<span>✓ 3社 · 訪中日程と首脳会談は公式確認なし、最初の報道は日本の通信社1社</span></div>
+      <h2 class="hl">訪中説に新たな状況…丹東の鉄道に工事用の囲い・ホテル予約中断、「12月初めの北中首脳会談」が取り沙汰されても公式確認はなし</h2>
+      <p class="deck">日本の通信社が外交筋の話として、12月上旬に中国で北中首脳会談を開く案が取り沙汰されていると伝えた。韓国政府は動向を注視するという立場だ。</p>
+      <div class="body">
+        <p>日本の通信社は29日、外交筋の話として、キム・ジョンウン国務委員長と習近平国家主席が来月上旬に中国で首脳会談を行う案が取り沙汰されていると報じた。キム委員長が訪中中に複数の都市を視察する日程も検討されていると伝えられた。実現すれば、6月の習主席の平壌訪問から約6か月ぶりの対面になる。28日に国家情報院が「さまざまな動向を注視している」と明らかにし、青瓦台が韓中首脳会談での訪中への言及を否定したのに続き、朝刊になかった新たな状況が出てきたのだ。</p>
+        <p>伝えられた状況は二つだ。28日夜、丹東の北中の鉄道の周辺に工事用の囲いが新たに設置されたといい、27日午前まではなかった施設で、昨年9月にキム委員長が専用列車で訪中した際にも同じ施設があったという。鴨緑江鉄橋と新義州が見える丹東の中聯ホテルは、28日午後から来月4日まで予約が止まっていると伝えられ、ホテル側は団体予約で満室だと説明したというのだ。このホテルは過去にも、北朝鮮の最高指導者の訪中の前に予約を制限したことがあるという。ただし、この内容は外交筋の話を引いた日本の通信社の報道から出たもので、訪中日程と首脳会談の開催は、北中の双方とも公式に確認していない。青瓦台は動向を注視しているという立場だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="a1">
+      <div class="kick">国際・産業 · 半導体輸出規制<span>✓ 2社 · 搬入経路と関連業者の直接関与は未確認</span></div>
+      <h3 class="hl">エヌビディアの最新チップのサーバーが中国・上海のデータセンターに設置されたとの外国メディアの報道…「アリス・ファン」関連業者が取り沙汰される、搬入経路は未確認</h3>
+      <div class="one">
+        <p>米国が輸出規制で中国への販売を止めているエヌビディアの最新AIチップ、ブラックウェルが、上海の大規模データセンター事業に使われたとの外国メディアの報道が27日(現地時間)に出た。中国当局に提出された金融書類を分析した結果、この事業に参加した中国の業者2社が、ブラックウェルチップ入りのサーバーを設置したことが確認されたという内容だ。1社は、ブラックウェル・ウルトラチップ72個を搭載したサーバーシステムGB300 NVL72を担保に、現地の銀行から9600万元(約200億ウォン)を借りた。1社はアリス・ファンが設立したシンガポールの業者メガスピードにサービスを提供し、もう1社は株式の構造でアリス・ファンとつながっているという。ただし、このサーバーがどんな経路で中国に入ったかは確認されていない。メガスピードはチップ密輸の疑いで米当局の調査を受けているが、今回確認されたサーバーを直接持ち出したという証拠は示されていない。サーバーのシリアル番号をたどると、台湾の業者ギガバイトが作った製品だが、ギガバイトは最初の購入者と販売経路を明らかにしなかった。メガスピードは違法の疑いを否定し、エヌビディアは問い合わせに応じなかった。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="b1"><b>慶北・慶州市ヤンナム面の山で山火事、強風の中7時間余りで主火線を鎮圧…人的被害なし、原因は調査中</b><em>29日午前1時36分ごろ、サンラ里の山の9合目で出火し、対応第1段階が発令された。ヘリ15機と人員253人が投入され、住民23人が避難した。</em><span>災害 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="b2"><b>イ・ジェミョン大統領、30日午後2時に「麻薬犯罪全面戦 政府横断戦略会議」を初めて主宰</b><em>青瓦台が29日に告知した会議で、就任後、大統領が麻薬対応の会議を自ら主宰するのは初めてだ。国際化・高度化する麻薬犯罪と若年層への拡散への対応が議題だ。</em><span>政治 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="b3"><b>SK、AI企業100社を集めたK-AIアライアンス構想の発表との報道…企業価値100兆ウォン規模を目標</b><em>SKが国内外のAI企業の連合体であるK-AIアライアンスを、加盟社100社、企業価値100兆ウォン規模に育てる構想を打ち出したとの報道だ。投資の方式と日程は確認されていない。</em><span>経済 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="b4"><b>現代自動車グループ、米カリフォルニアの走行試験場で累計テスト距離3540万km突破…地球883周</b><em>現代自動車グループは、カリフォルニアの走行試験場で実施した累計テスト距離が約3540万kmを超えたと29日に明らかにした。地球の外周を883周した距離だ。</em><span>産業 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="b5"><b>京畿道、財政難で来年の地域通貨予算194億ウォン減額の方針…市・郡ごとのチャージ上限・割引率を縮小する対策を準備中</b><em>京畿道が来年の地域通貨予算を194億ウォン減らすなか、市・郡がチャージ上限やインセンティブ(割引率)を下げる案を別に準備している。市・郡ごとの調整幅は報道時点で決まっていなかった。</em><span>経済 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="a0">
+      <div class="kick">社会 · 個人情報 · 前日号の続報<span>✓ 2社 · 被害規模は1日分のみ確定、攻撃者と情報の悪用の有無は未確認</span></div>
+      <h3 class="hl">インターネット郵便局にハッキング、照会期間は17~24日の8日間と把握…分析が終わった1日分だけで11万3855人、残る7日分は調査中</h3>
+      <div class="body">
+        <p>科学技術情報通信部傘下の郵政事業本部は28日、インターネット郵便局がハッキング攻撃を受け、書留郵便の利用者の個人情報が流出したと明らかにした。海外IPアドレスで接続した攻撃者らが、モバイルインターネット郵便局の受取人配達場所変更サービスに入り込み、17日から24日までの8日間、配達中の書留郵便物の顧客の氏名・住所・電話番号を照会したと把握された。8日のうち1日分だけを分析したのに、法人を含め11万3855人の情報が確認され、残る7日分は調査中のため、被害者はさらに増えうる。受取人配達場所変更サービスは、配達中の書留郵便の受け取り先を変えるときに使う機能で、郵便物を特定できる情報がともに露出しうる経路だった。自分の郵便がどこへ行くかを知る人が、名前・住所・電話番号をともに握ることになったわけだ。</p>
+        <p>郵政事業本部は25日午前10時30分ごろに流出の状況を確認し、個人情報保護委員会に届け出て、警察に捜査を依頼した。推定期間の最終日である24日の翌日に、状況が確認されたのだ。配達場所変更サービスと非会員ログインサービスは一時停止され、郵便局のモバイルウェブへの海外IP接続は全面遮断された。攻撃者が誰か、抜き取られた情報が実際に使われたかは確認されていない。調査対象の8日のうち1日分だけを先に開いてみた段階なので、流出情報の範囲と総被害者数は、残りの期間の分析が終わって初めて定まる。郵政事業本部は、郵便局を装って配送先の変更や追加の配送料の決済を求めるスミッシングの文字メッセージや電話に注意するよう呼びかけ、被害の届け出や問い合わせは郵便カスタマーセンター(1588-1300)で受け付ける。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="a2">
+      <div class="kick">産業・政治 · AIインフラ<span>✓ 3社 · 120兆ウォンの推計と1.2GWの追加分の日程は未確定</span></div>
+      <h3 class="hl">イ・ジェミョン大統領、東海のGS AIデータセンター着工式に出席…第1段階1.2GWに15兆ウォンの投資計画</h3>
+      <div class="body">
+        <p>イ・ジェミョン大統領は28日午前、江原の東海市にある北坪第2一般産業団地で開かれたGSグループのAIデータセンター(AIDC)着工式に出席した。ホ・テスGSグループ会長ら270人余りが同席した。全体の事業は2.4GW規模で、今回着工した第1段階は1.2GWで15兆ウォンの投資計画だ。GW(ギガワット)は電力容量の単位で、1.2GWは大型原発1基に近い電力をデータセンターが使うという意味だ。</p>
+        <p>100MW級の施設から2028年に順次完成させ、2029年までに第1段階の1.2GWを竣工・稼働させる計画だ。政府が6月に発表した3大メガプロジェクトのうち初の着工で、大統領はこの事業がわずか3か月で核心の許認可手続きを終えたと述べた。祝辞では「アジア最大規模のAIインフラが着工することになった」とし、江原がAI産業の核心拠点として飛躍することを期待すると語った。GSは、竣工後に直接・間接の雇用が最大1000人余り必要になるとみている。GPUなどの装置まで合わせると事業規模は約120兆ウォンと推計されるという説明も出ているが、確定した投資計画ではない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="a4">
+      <div class="kick">産業 · ロボット<span>✓ 2社 · サムスン電子の公式発表とロボットの仕様は未確認</span></div>
+      <h3 class="hl">サムスン電子、来年1月のCES 2027で自社開発のヒューマノイドを初公開する方針との報道…精巧な手の動きに焦点</h3>
+      <div class="body">
+        <p>サムスン電子が来年1月に米ラスベガスで開かれるCES 2027で、自社開発したヒューマノイド(人の姿のロボット)を初めて公開する計画だとの報道が29日に出た。さる7月に代表取締役直属でロボット専任組織のRX(Robotics eXperience)事業推進室を設けて以降、初めて出す成果になる。公開されるロボットは、人のように精巧な手の操作に焦点を合わせたと伝えられる。手は物をつかみ、回し、置く動作が多く、ロボット開発で最も難しい部分とされる。</p>
+        <p>この計画は業界関係者の発言を根拠にした報道で、サムスン電子の公式発表はまだ確認されていない。試作品の水準か、量産を念頭に置いたモデルか、価格と発売時期は明らかになっていない。一部の報道は、工場・物流の現場で働く二足歩行ロボットを試験中で、ロボット専門業者と協業すると伝えたが、確認された内容ではない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>2027</b><span>ロボットが公開されると伝えられるCES 2027の開催年</span></div>
+        <div><b>7月</b><span>RX事業推進室が代表取締役直属で発足した月</span></div>
+        <div><b>29日</b><span>公開計画が報じられた日</span></div>
+      </div></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>インターネット郵便局で国民の大半の個人情報が盗まれたという話が出回っている。</b> <span>郵政事業本部が確認したのは書留郵便の利用者の情報で、8日のうち1日分の分析で11万3855人だ。残る7日分は調査中で、全国民規模だという根拠は確認されていない。</span></div>
+        <div><b>エヌビディアが中国に最新チップを直接売ったという話が出回っている。</b> <span>中国の業者の金融書類でブラックウェルのサーバー設置が確認されたという報道だが、搬入経路は明らかになっていない。メガスピードは違法の疑いを否定し、エヌビディアは問い合わせに応じなかった。直接販売の証拠は示されていない。</span></div>
+        <div><b>東海のAIデータセンターに120兆ウォンが投入されるという話が出回っている。</b> <span>着工した第1段階の投資計画は15兆ウォンだ。120兆ウォンはGPUなどの装置まで合わせた全体の事業規模の推計という説明で、確定した投資計画とは確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 日 11月29日</b><span>インターネット郵便局のハッキングに関する問い合わせと被害の届け出は、郵便カスタマーセンター(1588-1300)で受け付ける。郵便局を装って配送先の変更や追加の配送料を求める文字メッセージが来たら、リンクを押さない。</span><b>今週</b><span>30日午後2時に青瓦台で、イ・ジェミョン大統領が「麻薬犯罪全面戦 政府横断戦略会議」を主宰する。同じ日から12月3日まで、江原道議会が9兆ウォン規模の2027年度予算案を審査する。</span><b>のちに</b><span>12月4日まで丹東の中聯ホテルの予約が止まっているため、北中首脳会談説が確認されるかが見極められる。東海のAIデータセンター第1段階は2029年の竣工が目標で、サムスン電子のヒューマノイド公開の有無は来年1月のCES 2027で確認される。</span><b>読者へ</b><span>郵便局や宅配業者を装った文字メッセージは、リンクではなく公式のカスタマーセンターに直接確認しよう。単独・観測報道は、公式確認が出るまで事実と区別して読もう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "a3":{"kick": "政治・北朝鮮 · 北中関係 · ✓ 3社 · 訪中日程と首脳会談は公式確認なし、最初の報道は日本の通信社1社", "title": "訪中説に新たな状況…丹東の鉄道に工事用の囲い・ホテル予約中断、「12月初めの北中首脳会談」が取り沙汰されても公式確認はなし", "what": "日本の通信社は29日、外交筋の話として、キム・ジョンウン国務委員長と習近平国家主席が来月上旬に中国で首脳会談を行う案が取り沙汰されていると報じた。キム委員長が訪中中に中国の複数の都市を視察する日程も検討されているという内容だ。実現すれば、6月の習主席の平壌訪問から約6か月ぶりになる。28日夜、丹東の北中の鉄道の周辺に工事用の囲いが新たに設置され、昨年9月のキム委員長の専用列車での訪中の際にも同じ施設があった。丹東の中聯ホテルは28日午後から来月4日まで予約ができず、ホテル側は団体予約で満室だと説明した。北中の双方は公式に確認しておらず、青瓦台は動向を注視しているという立場だ。", "why": "北中の首脳が会えば、米朝対話や対中制裁、朝鮮半島情勢で、両国が立場をどう合わせるかが表れる。囲いとホテルの予約制限は過去の訪中の前にも見られた兆候だが、同じ兆候が訪中なしに終わった例もあり、断定できない。", "me": "北中会談のニュースは、為替と国内株式で地政学の変数として織り込まれうるし、国境地域の観光・貿易の日程にも影響しうる。日程が確定するまでは、観測報道と公式発表を区別して見る必要がある。", "a": "訪中が間近だという見方だ。鉄道の囲いとホテルの予約中断が重なり、首脳会談の時期まで具体的に取り沙汰された以上、準備段階に入ったとみる。", "b": "まだ状況証拠の段階だという見方だ。ホテルは団体予約だと説明しており、囲いの設置も別の工事かもしれず、双方とも公式な確認がないため、訪中と断定するのは早いとみる。", "say": "確認されたのは、囲いの設置とホテルの予約制限の事実、そして首脳会談の案が取り沙汰されているという日本の通信社の報道だ。確認されていないのは、訪中日程と首脳会談の開催の有無だ。来月4日までの丹東の動向と、北中双方の発表、韓国政府の説明を見ることになる。", "src": "聯合ニュース(12月初め北中首脳会談の可能性 丹東のホテル予約中断、11/29) · ニュース1(習近平・キム・ジョンウン 12月初めに中国で首脳会談の可能性、11/29) · ファイナンシャルニュース(12月初めの北中首脳会談が急浮上 丹東の鉄道に囲い、11/29)"},
+    "a1":{"kick": "国際・産業 · 半導体輸出規制 · ✓ 2社 · 搬入経路と関連業者の直接関与は未確認", "title": "エヌビディアの最新チップのサーバーが中国・上海のデータセンターに設置されたとの外国メディアの報道…「アリス・ファン」関連業者が取り沙汰される、搬入経路は未確認", "what": "外国メディアが27日(現地時間)、中国当局に提出された金融書類を分析した結果を報じた。上海の大規模データセンター事業に参加した中国の業者2社が、エヌビディアのブラックウェルチップ入りのサーバーを設置したことが確認された。1社は、ブラックウェル・ウルトラチップ72個を搭載したGB300 NVL72サーバーを担保に、現地の銀行から9600万元(約200億ウォン)を借りた。1社はアリス・ファンが設立したシンガポールの業者メガスピードにサービスを提供し、もう1社は株式の構造でアリス・ファンとつながっている。メガスピードはチップ密輸の疑いで米当局の調査を受けている。報道は、メガスピードが今回のサーバーを直接持ち出したという証拠はないと伝えた。サーバーは台湾の業者ギガバイトが作ったものと追跡された。", "why": "米国は最新AIチップの中国への販売を輸出規制で止めており、金融書類にサーバーが担保として押さえられているのは、実物が中国国内にあることの文書上の証拠になる。ただし、合法的な経路で入ったのか、第三国を経たのかによって、意味がまったく変わる。", "me": "国内の半導体・AI業界は、米国の輸出規制の執行が強まれば、中国の顧客を抱えるサーバー業者とデータセンター業者の取引が揺らぎうる。投資家なら、エヌビディアの中国関連の売上見通しと米商務省の調査のニュースが株価の変数になりうる点を知っておく必要がある。", "a": "輸出規制違反の可能性を強くみる見方だ。規制対象のサーバーが中国の銀行の担保にまでなった以上、迂回流通網がすでに定着したとみて、取り締まりと販売網の追跡を強めるべきだとみる。", "b": "書類だけで違法と断定できないという見方だ。規制前に入った装置や、合法的に再販売された製品かもしれず、メガスピードと今回のサーバーを直接結ぶ証拠も示されていないとみる。", "say": "確認されたのは、中国の業者2社がブラックウェルのサーバーを設置し、うち1社がそれを担保に9600万元を借りたという、金融書類上の内容だ。確認されていないのは、搬入経路とメガスピードの直接関与、エヌビディアが把握していたかどうかだ。米当局の調査結果とエヌビディアの公式見解を見ることになる。", "src": "SBS(「アリス・ファン」関連の中国施設でエヌビディアの最先端チップ発見、11/28) · YTN(中国施設でエヌビディアの最先端チップ発見、11/28)"},
+    "a0":{"kick": "社会 · 個人情報 · 前日号の続報 · ✓ 2社 · 被害規模は1日分のみ確定、攻撃者と情報の悪用の有無は未確認", "title": "インターネット郵便局にハッキング、照会期間は17~24日の8日間と把握…分析が終わった1日分だけで11万3855人、残る7日分は調査中", "what": "郵政事業本部は28日、インターネット郵便局がハッキング攻撃を受け、書留郵便の利用者の個人情報が流出したと明らかにした。攻撃者らは海外IPでモバイルインターネット郵便局の受取人配達場所変更サービスに接続し、17日から24日まで、配達中の書留郵便物の顧客の氏名・住所・電話番号を照会した。8日のうち1日分を分析した結果、法人を含め11万3855人の情報が流出したことが確認された。残りの期間は調査中だ。郵政事業本部は25日午前10時30分ごろに状況を確認し、個人情報保護委員会に届け出て、警察に捜査を依頼した。配達場所変更サービスと非会員ログインサービスを一時停止し、郵便局のモバイルウェブへの海外IP接続を全面遮断した。郵便局を装った文字メッセージ・電話に注意するよう呼びかけた。", "why": "書留郵便の情報は、誰が誰にどんな郵便を送るかと、配達中の位置・住所がともに含まれており、名前・電話番号だけの流出より、なりすましに使いやすい。1日分だけを分析した数字なので、8日全体に広がれば被害者数は大きく変わりうる。", "me": "最近、書留郵便を送ったり受け取ったりしたことがあるなら、郵便局や宅配業者を装って配送先の変更や追加の配送料の決済を求める文字メッセージのリンクを押さず、郵便カスタマーセンター(1588-1300)に直接確認するのがよい。すでにリンクを押して決済したなら、カード会社にすぐ知らせなければならない。", "a": "公共機関が運営するサービスで、名前・住所・電話番号が一度に照会されたという点で、セキュリティ管理の責任が大きいという見方だ。海外IPの接続が1週間以上続いたのに把握まで時間がかかった以上、異常接続の検知体制を点検すべきだとみる。", "b": "遮断と届け出、捜査依頼が確認の直後に行われ、サービスの一部を止めて追加被害を防ごうとした点を見るべきだという見方だ。被害規模は調査が終わらないと分からず、断定的な判断は早いとみる。", "say": "確認されたのは、17~24日の間に海外IP接続で1日分の11万3855人の情報が照会されたという事実と、サービス停止・届け出の措置だ。確認されていないのは、全体の被害者数、攻撃者の正体、抜き取った情報を実際に使ったかどうかだ。残り7日分の調査結果と個人情報保護委員会の判断を見ることになる。", "src": "SBS(インターネット郵便局の個人情報流出 1日分だけで11万3千人余り、11/28) · KBS(インターネット郵便局ハッキング 顧客11万人の情報流出、11/28)"},
+    "a2":{"kick": "産業・政治 · AIインフラ · ✓ 3社 · 120兆ウォンの推計と1.2GWの追加分の日程は未確定", "title": "イ・ジェミョン大統領、東海のGS AIデータセンター着工式に出席…第1段階1.2GWに15兆ウォンの投資計画", "what": "イ・ジェミョン大統領は28日午前、江原の東海市にある北坪第2一般産業団地で開かれたGSグループのAIデータセンター着工式に出席した。ホ・テスGSグループ会長、ウ・サンホ江原特別自治道知事ら270人余りが同席した。全体の事業は2.4GWで、第1段階は1.2GW、投資計画は15兆ウォンだ。100MW級の施設から2028年に順次完成させ、2029年までに第1段階を竣工・稼働させる計画だ。政府が6月に発表した3大メガプロジェクトのうち初の着工だ。大統領は「アジア最大規模のAIインフラが着工することになった」と述べ、核心の許認可手続きを3か月で終えたと明らかにした。GSは、竣工後に直接・間接の雇用が最大1000人余り必要になると説明した。", "why": "AIデータセンターは、サーバーが使う電力と冷却設備が立地の核心なので、大規模な電力供給と許認可の速度が事業の成否を左右する。1.2GW級は国内で前例が少ない規模であり、電力網と地域の受容性がともに検証される初の事例になる。", "me": "東海地域には建設人材と運営人材の需要が生まれ、地域の大学と連携したAI人材養成の計画が公開された。一般の消費者にとっては、国内のAIサービスの演算資源が増えるという意味だが、稼働は早くても2028年以降で、すぐに体感できる変化はない。", "a": "AIインフラ投資が地方に初めての雇用と産業基盤をつくるという肯定的な見方だ。3大メガプロジェクトが計画から着工に移った点を成果とみて、後続事業の速度に期待する。", "b": "大規模な電力消費と送電網の負担、投資規模の一部が輸入GPUなどの装置費用である点を指摘する見方だ。120兆ウォンという推計は確定ではない以上、実際の投資と雇用の効果を別に確認すべきだとみる。", "say": "確認されたのは、着工の事実、1.2GWと15兆ウォンの第1段階の規模、2029年までの竣工目標だ。確認されていないのは、GPUを含む約120兆ウォンの推計が実現するかどうかと、残りの1.2GWの着工時期だ。電力供給計画と2028年の最初の施設の完成の有無を見ることになる。", "src": "聯合ニュース(イ大統領、江原道のAIDC着工式に出席、11/28) · 朝鮮日報(東海のGS AIデータセンター着工式に出席、11/28) · 東亜日報(GSが東海に15兆投入し1.2GWのAIデータセンター着工、11/27)"},
+    "a4":{"kick": "産業 · ロボット · ✓ 2社 · サムスン電子の公式発表とロボットの仕様は未確認", "title": "サムスン電子、来年1月のCES 2027で自社開発のヒューマノイドを初公開する方針との報道…精巧な手の動きに焦点", "what": "サムスン電子が来年1月に米ラスベガスで開かれるCES 2027で、自社開発したヒューマノイドを初めて公開する計画だとの報道が29日に出た。サムスン電子はさる7月に代表取締役直属でロボット専任組織のRX事業推進室を発足させ、今回の公開はその後の初の成果になる。公開されるロボットは、精巧な手の操作に焦点を合わせたと伝えられる。この計画は業界関係者の発言を根拠にした報道だ。サムスン電子の公式発表は確認されていない。試作品の水準か量産モデルか、価格と発売時期は明らかになっていない。", "why": "ヒューマノイドは、人が使う空間と道具にそのまま投入できるため、製造・物流の現場の自動化手段として注目される。なかでも手の動きは、物体の形と重さに応じて力を調節しなければならず、技術格差が最も大きく表れる部分だ。", "me": "消費者がすぐ買える製品ではなく、工場・物流で使われる産業用がまず取り沙汰される。家電・半導体が中心だったサムスン電子の事業の軸がロボットに広がるかどうかの、最初の手がかりとみることができる。", "a": "サムスンがロボット競争に本格参入するという見方だ。専任組織を設けて半年で最初の結果を出すなら、開発の速度が速いとみて、CESで具体的な仕様が公開されることを期待する。", "b": "CESの公開はデモ水準かもしれないという見方だ。試作品の公開と量産の間には、安定性、単価、バッテリーのような課題が残っており、公式発表がない以上、報道の内容をそのまま受け入れるのは早いとみる。", "say": "確認されたのは、CES 2027での公開計画が業界関係者の発言を根拠に報じられ、RX事業推進室が7月に発足したことだ。確認されていないのは、サムスン電子の公式見解、ロボットの仕様と公開の形だ。年末のサムスン電子のCES参加の発表と、1月の展示場での公開内容を見ることになる。", "src": "聯合ニュース(サムスン、CESで初のヒューマノイド公開 精巧な手、11/29) · 朝鮮日報(サムスン電子、来年のCESでヒューマノイド初公開、11/29)"},
+    "b1":{"kick": "災害 · ✓ 報道3件", "title": "慶北・慶州市ヤンナム面の山で山火事、強風の中7時間余りで主火線を鎮圧…人的被害なし、原因は調査中", "what": "29日午前1時36分ごろ、慶北・慶州市ヤンナム面サンラ里山161一帯の山の9合目で山火事が発生した。当時、慶州一帯には強風注意報が出ており、対応第1段階が発令された。現場には山火事消火ヘリ15機、消火車両72台、消火人員253人が投入された。慶州市は近隣住民23人の避難を促し、災害メッセージで入山と現場への接近禁止を知らせた。主火線は午前9時ごろに鎮圧され、所要時間は報道ごとに7時間20分台から40分台と異なって書かれた。人的被害はなく、対応第1段階は解除された。山火事の影響区域と出火原因は調査中だ。", "why": "冬場の乾燥した天候に強風が重なると、山火事は短時間で燃え広がり、夜間はヘリの投入が制限される。今回は人のいない山で燃え広がって被害を抑えたが、住民の避難誘導まで至った以上、初動の速さが鍵になる。", "me": "強風注意報が出た日は、登山と田畑の焼却を控え、災害メッセージが来たら入山禁止の案内に従うべきだ。山林庁の告知を基準にすると山火事注意期間が続くため、タバコの吸い殻と火種の管理にも気を配る必要がある。", "a": "気象条件が悪い日の未明に火が出た以上、消火人員と装備を事前に配置する先制対応が必要だという見方だ。", "b": "大きな人的・財産被害なく7時間余りで主火線を抑えたのは、初動対応が機能した結果だという見方だ。出火原因は調査結果を見るべきだとみる。", "say": "確認されたのは、発生時刻、投入された資源、住民23人の避難、主火線の鎮圧と人的被害なしだ。確認されていないのは、出火原因と被害面積だ。山林当局の残り火の処理と原因調査の結果を見ることになる。", "src": "聯合ニュース(強風の中、慶州の山火事 7時間余りで主火線を鎮圧、11/29) · 朝鮮日報(強風の中、慶州の山火事 7時間で主火線、11/29) · 京郷新聞(慶州の山で山火事 対応第1段階を発令、11/29)"},
+    "b2":{"kick": "政治 · ✓ 報道2件", "title": "イ・ジェミョン大統領、30日午後2時に「麻薬犯罪全面戦 政府横断戦略会議」を初めて主宰", "what": "青瓦台は29日、イ・ジェミョン大統領が30日午後2時に青瓦台で「麻薬犯罪全面戦 政府横断戦略会議」を主宰すると明らかにした。就任後、大統領が麻薬対応政策の会議を自ら主宰するのは初めてだ。青瓦台は、ますます国際化・高度化する麻薬犯罪と、若年層を中心とした麻薬類の使用拡大に対応するための場だと説明した。捜査・取り締まりから治療・リハビリ、予防・教育まで、対応体制の全般を点検し、省庁間の協力策を話し合う予定だ。青瓦台は、議論の内容をもとに後続措置を迅速に進め、履行状況を点検すると明らかにした。会議の結果はまだ出ていない。", "why": "麻薬問題は、供給の遮断は税関・検察・警察、治療は保健福祉部、予防教育は教育当局に分かれており、省庁が別々に動くと死角が生じる。大統領が自ら主宰する政府横断の会議は、これをひとつの枠にまとめるという信号だ。", "me": "若年層の麻薬への接触がオンラインと海外流通を通じて増えているという認識が会議の背景だ。保護者と青少年は、届け出と相談の窓口が拡大されうる点を覚えておく価値がある。", "a": "取り締まりと処罰を大幅に強化すべきだという見方だ。国際組織とオンライン流通に対応するには、捜査人員と国境の検査能力を増やすべきだとみる。", "b": "治療・リハビリと予防教育のような需要抑制の政策もあわせて進めるべきだという見方だ。処罰だけでは再発を防ぎにくく、依存者の日常復帰を助ける体制が必要だとみる。", "say": "確認されたのは、会議の日時と場所、大統領の初の主宰という点、議題の範囲だ。確認されていないのは、具体的な対策と予算だ。30日の会議で出る省庁別の課題と履行点検の計画を見ることになる。", "src": "聯合ニュース(イ大統領、あす麻薬犯罪全面戦 政府横断戦略会議を主宰、11/29) · 朝鮮日報(イ大統領、麻薬犯罪との全面戦 政府横断戦略会議を初めて主宰、11/29)"},
+    "b3":{"kick": "経済 · ✓ 報道1件", "title": "SK、AI企業100社を集めたK-AIアライアンス構想の発表との報道…企業価値100兆ウォン規模を目標", "what": "SKが国内外のAI企業の連合体であるK-AIアライアンスを、加盟社100社、企業価値100兆ウォン規模に育てる構想を打ち出したとの報道が29日に出た。K-AIアライアンスは2023年2月にSKテレコム主導で7社で発足し、6月の報道基準で加盟社は50社だった。運営主体は今年からSK AI委員会に変わった。6月には米シリコンバレーで、事業協力、投資、合併・買収(M&A)支援を盛り込んだ2.0戦略が公開された。今回の100社・100兆ウォンの目標の具体的な投資方式と日程は確認されていない。", "why": "連合体は、大企業がスタートアップに顧客と資金、海外の販路を与え、スタートアップは技術と速度を提供する構造だ。企業価値100兆ウォンという目標は加盟社の価値を合わせた数字なので、投資規模とは意味が異なる。", "me": "AIスタートアップの従事者と投資家にとっては、SK系列と協業したり投資を受けたりする道が広がりうる。一般の利用者にとっては、SKのサービスに外部のAI技術がより早く付くという意味かもしれないが、すぐに変わることはない。", "a": "国内のAIエコシステムの成長の土台をつくるという見方だ。大企業の販路と資金がスタートアップの海外進出を助けるとみる。", "b": "特定のグループを中心にエコシステムが束ねられると、従属の懸念があるという見方だ。100兆ウォンが合算価値である点と、選抜基準が透明かを確かめるべきだとみる。", "say": "確認されたのは、SKが100加盟社と100兆ウォン規模を目標に掲げたという報道だ。確認されていないのは、達成期限と投資財源、選抜基準の変更の有無だ。SKの公式発表資料を見ることになる。", "src": "聯合ニュース(SK、AI企業100社を集めて100兆ウォンのエコシステムを構築する、11/29)"},
+    "b4":{"kick": "産業 · ✓ 報道1件", "title": "現代自動車グループ、米カリフォルニアの走行試験場で累計テスト距離3540万km突破…地球883周", "what": "現代自動車グループは29日、米カリフォルニアの走行試験場で実施した累計テスト距離が約3540万kmを超えたと明らかにした。地球の外周を883周した距離だ。この試験場はモハベ砂漠にある。現代自動車グループが公開した数値で、試験車種と具体的な試験項目は、今回の報道では確認されていない。累計期間と試験車両の数も明らかになっていない。", "why": "自動車は、砂漠の高温、乾燥した粉塵、長距離の連続走行のような極限条件で、部品の耐久性を確かめなければならない。累計距離は試験の規模を示す数字だが、それ自体で品質を証明するわけではない。同じ距離でも、試験車両が何台か、どんな道路条件かによって意味が大きく変わる。", "me": "消費者は、この数値で個別の車両の品質を判断しにくい。ただし、グループが北米の試験にかなりの費用をかけている点は、米国市場の比重が大きいという意味だ。", "a": "北米市場の過酷な環境で長期間試験した以上、信頼度が高まったという見方だ。", "b": "累計距離は宣伝用の数値かもしれないという見方だ。欠陥やリコールの履歴のような実際の品質指標もあわせて見るべきだとみる。", "say": "確認されたのは、現代自動車グループが3540万km突破を明らかにした点だ。確認されていないのは、試験項目と期間、車種だ。グループの後続資料と品質評価を見ることになる。", "src": "聯合ニュース(現代自動車グループ、米モハベ砂漠で地球883周走ってテスト、11/29)"},
+    "b5":{"kick": "経済 · ✓ 報道1件", "title": "京畿道、財政難で来年の地域通貨予算194億ウォン減額の方針…市・郡ごとのチャージ上限・割引率を縮小する対策を準備中", "what": "京畿道が財政難を理由に、来年の地域通貨予算を194億ウォン減らすことにした。これにより、道内の市・郡は、チャージ上限やインセンティブ(割引率)を下げる対策をそれぞれ準備している。地域通貨のインセンティブは、国・道・市郡が分担する財源でまかなわれるため、道の予算が減れば市・郡の選択肢も減る。市・郡ごとの調整幅と施行時期は、報道時点で確定していなかった。", "why": "地域通貨は決済額に一定の割合の特典を与える方式なので、予算が減れば特典の割合やチャージ上限を下げるか、発行規模を減らすしかない。市・郡ごとに財政事情が異なるため、同じ道の中でも特典に格差が生じうる。", "me": "地域通貨で買い物をする住民は、来年のチャージ上限と割引率が、住む市・郡によって変わりうる。小規模事業者は、地域通貨の決済売上が減る可能性に備える必要がある。", "a": "財政難のなかで優先順位を調整するしかないという見方だ。限られた財源を必要な層に集中すべきだとみる。", "b": "消費の下支えと商店街の支援の効果が弱まるという見方だ。予算削減が地方の消費と小規模事業者の売上の負担になるとみる。", "say": "確認されたのは、194億ウォンの減額と、市・郡の対策づくりの動きだ。確認されていないのは、市・郡ごとの具体的な上限と割引率だ。各市・郡の年初の告知を見ることになる。", "src": "聯合ニュース(京畿道、来年の地域通貨予算194億減額 市・郡ごとに対策を模索、11/27)"}
+  };
+  const G = {
+    "個人情報保護委員会":{"f": "法・制度", "d": "個人情報の保護政策を担い、流出事故の届け出を受けて調査・処分する政府の委員会。", "w": "郵政事業本部が流出の状況を届け出た先だ。"},
+    "海外IP":{"f": "情報セキュリティ", "d": "外国で割り当てられたインターネットのアドレス。接続元をうかがう手がかりだが、迂回接続で偽ることもできる。", "w": "攻撃の接続がこのアドレスから行われ、全面遮断された。"},
+    "スミッシング":{"f": "情報セキュリティ", "d": "文字メッセージのリンクを押させて悪意あるアプリを入れたり、決済に誘導したりする詐欺の手口。", "w": "郵便局を装った文字メッセージに注意するよう呼びかけが出た。"},
+    "ブラックウェル":{"f": "半導体・通商", "d": "エヌビディアの最新世代のAIチップの名称。米国が中国への輸出を規制している対象だ。", "w": "中国のデータセンターのサーバーに入っていると報じられた。"},
+    "輸出規制":{"f": "半導体・通商", "d": "国家安全保障を理由に、特定の技術・製品の他国への販売を許可制で止める制度。", "w": "最新AIチップの中国への販売を止める根拠だ。"},
+    "GB300 NVL72":{"f": "半導体・通商", "d": "エヌビディアのチップ72個を1台のサーバーラックにまとめた高性能AIサーバーシステム。", "w": "1社がこのサーバーを担保に融資を受けた。"},
+    "担保":{"f": "金融・経済", "d": "お金を借りるとき、返済を保証するために預ける財産。返せなければ債権者が処分する。", "w": "サーバーが融資の担保に押さえられた事実が書類で確認された。"},
+    "GW":{"f": "エネルギー・電力", "d": "ギガワット。電力容量の単位で、1GWは1000MWだ。", "w": "東海のデータセンター第1段階が1.2GW規模だ。"},
+    "AIDC":{"f": "建設・インフラ", "d": "AIデータセンター。AI演算用のサーバーを大規模に集め、電力と冷却設備を備えた施設。", "w": "東海でGSが建てる施設だ。"},
+    "許認可":{"f": "行政・法制", "d": "事業を行うために官庁から受けなければならない許可・承認の手続き全体。", "w": "大統領が3か月で終えたと述べた手続きだ。"},
+    "メガプロジェクト":{"f": "行政・産業政策", "d": "政府が国家戦略として進める大規模な投資事業。", "w": "3大メガプロジェクトのうち初の着工事例だ。"},
+    "竣工":{"f": "建設・インフラ", "d": "工事を終え、施設が完成したことを確認される段階。", "w": "第1段階の竣工目標は2029年だ。"},
+    "ヒューマノイド":{"f": "ロボット・技術", "d": "人の体の形と動作をまねたロボット。", "w": "サムスン電子がCES 2027で公開すると伝えられる。"},
+    "対応第1段階":{"f": "災害・安全", "d": "山火事の対応体制で最も低い段階で、地域単位の消火資源を投入する。", "w": "慶州の山火事に発令され、解除された。"},
+    "主火線":{"f": "災害・安全", "d": "山火事で、炎が最も大きく広がっていた中心の火線。これを抑えたあと、残り火の処理が続く。", "w": "慶州の山火事の主火線が鎮圧された。"},
+    "政府横断":{"f": "行政・法制", "d": "複数の省庁が一斉に参加して、ともに進める方式。", "w": "麻薬戦略会議の性格を表す。"},
+    "アライアンス":{"f": "経済・産業", "d": "共通の目標のために複数の機関が結ぶ同盟・連合体。", "w": "SKのAI企業の連合体の名前だ。"},
+    "企業価値":{"f": "金融・経済", "d": "企業の株式の時価総額など、市場や投資家がつけた企業の全体の値打ち。", "w": "加盟社の価値を合わせて100兆ウォンの目標を掲げた。"},
+    "地域通貨":{"f": "経済・財政", "d": "特定の自治体の中でだけ使える代わりに、特典がある決済手段。", "w": "京畿道が来年の予算を減らした。"},
+    "インセンティブ":{"f": "経済・財政", "d": "行動を促すために与える報酬。ここでは、チャージ・決済額に上乗せされる割引の特典。", "w": "市・郡が割引率を下げうる。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
