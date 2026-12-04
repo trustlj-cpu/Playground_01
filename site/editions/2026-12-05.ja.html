@@ -1,0 +1,340 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,241.55</b>KOSPI · 12月4日 · 終値 · 前日比-5.01%</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>711.39</b>KOSDAQ · 12月4日 · 終値 · 前日比-2.84%</div>
+    </div>
+    <div class="dateline"><span>第62号 · 朝刊</span><b>2026年12月5日 土曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="j1">
+      <div class="kick">経済 · 米国雇用<span>✓ 3社 · 業種別の詳細な数値と雇用減少の原因は未確認</span></div>
+      <h2 class="hl">米11月の雇用6000人減で「雇用ショック」…失業率は4.0%へ、むしろ低下</h2>
+      <p class="deck">米労働統計局が4日(現地時間)に発表した11月の非農業部門雇用者数は、前月より6000人減った。専門家は8万人台の増加を予想していた。</p>
+      <div class="body">
+        <p>米労働省労働統計局は4日(現地時間)、11月の非農業部門雇用者数が前月より6000人減ったと発表した。非農業部門雇用者数は、農業を除くほぼすべての職場で給料をもらう人の数を数えた指標で、米国の雇用の体温計とされる。専門家の予想値は8万6000人増の前後で、集計によっては9万人まで上がったところもある。どちらを基準にしても、実際の数値は予想より9万人以上低かったという意味だ。増えるとみられた雇用がむしろ減り、「雇用ショック」という表現が出た。ただ、失業率は4.0%で、予想値の4.1%をわずかに下回った。雇用は減ったのに失業率は下がったことになる。</p>
+        <p>雇用が減ったのに失業率が下がった理由は、まだ説明されていない。仕事を探す人自体が減った可能性が取り沙汰されるが、確認された内容ではない。民間部門が6000人増え、政府部門が1万2000人減ったという業種別の集計が一か所から出たが、公式資料と突き合わせてはいない。発表の直後に米国の国債の値が上がり、連邦準備制度の利上げ期待が弱まったという報道もある。この報告書はニューヨーク株式市場の取引開始の直前に出ており、同日、AI関連の売上への懸念で株価先物がすでに下がっていた。先立って4日、コスピは5.01%急落し、5,241.55で引けた。ニューヨーク株式市場の引けは、韓国時間の5日午前6時ごろだ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="c1">
+      <div class="kick">司法 · 大法院長弾劾<span>✓ 3社 · 声明の議決方式と弾劾訴追案の処理時期は未確認</span></div>
+      <h3 class="hl">全国の法院長ら「不当な弾劾に断固反対」…チョ・ヒデ弾劾の推進に46人が共同声明</h3>
+      <div class="one">
+        <p>各級の法院長と法院行政処長ら46人が4日、ソウル瑞草区の大法院庁舎で全国法院長会議を開き、与党が進めるチョ・ヒデ大法院長の弾劾に反対する共同声明を出した。330字の声明は、「裁判の独立を深刻に侵害する不当な弾劾など政治的試みに断固反対する」と述べた。「裁判を理由に司法の独立を脅かす行為は、憲法秩序の下で決して容認できない」という文も入った。意見はほぼ満場一致でまとまり、先月30日に全国裁判官代表会議が出した立場より水位が高いという声が、法院の内外から出ている。裁判官代表会議の採決結果は、在席110人のうち91人賛成という集計と、109人のうち94人賛成という集計が併せて伝えられ、一つにまとめられなかった。共に民主党は、大法院長の弾劾推進を党の公式方針と定めた。チョン・ヨンギ最高委員は4日、ユーチューブの放送で、弾劾訴追案の草案が完成したとして「棄却させれば、憲法裁判所は門を閉めなければならない」と語った。チョン・ジョムシク国民の力院内代表は同日、弾劾が棄却されれば民主党が国会議員全員の辞職と政党の自主解散を約束せよと迫り、イ・ジェミョン大統領に与野党指導部の会談を求めた。弾劾訴追案がいつ本会議にかけられるかは、確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="h1"><b>SKハイニックス、米ニューヨーク州の450億ドルのNANDフラッシュ工場計画を撤回と海外メディアが報道、会社の確認はまだ</b><em>海外メディアは、SKハイニックスの米国孫会社ソリダイムがニューヨーク州で進めていたNANDフラッシュ工場の建設を中止することにしたと、情報筋を引用して伝えた。450億ドルは約59兆4000億ウォンで、会社の立場は確認されていない。</em><span>産業 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="h2"><b>エヌビディアのジェンスン・ファン、米上院公聴会でAIチップの中国への密輸を初めて認める…超党派で追及</b><em>ファンCEOは3日(現地時間)の上院銀行委員会の公聴会で、エヌビディアのAIチップが中国へ流出した事実を初めて認めた。議員らは与野党を問わず、チップの流出は国家安全保障に直結するとして追及した。</em><span>技術 · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="h3"><b>ファスン全南大学病院のシステム障害、ランサムウェア攻撃と推定…診療は通常どおり</b><em>病院は、2日午後2時ごろに院内のシステムに障害が起き、患者情報を照会できなかったと明らかにした。当局がランサムウェア攻撃かどうかなどの真相を把握している。</em><span>社会 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="h4"><b>チャン・ドンヒョク「党員掲示板のシャットダウン、ハン・ドンフン代表側の指示を確認」対 ハン・ドンフン「DDoS点検をごまかしている」</b><em>国民の力のチャン・ドンヒョク代表と無所属のハン・ドンフン議員が4日、ハン議員の除名事由である党員掲示板の事件をめぐって対立した。ハン議員は、匿名性の保護とDDoS点検にすぎず、党で書き込みを消したことはないと反論した。</em><span>政治 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="h5"><b>イ・ジェミョン大統領、12・3戒厳2年の翌日に内乱特別捜査本部を訪問「予算・人員を支援、通報の報奨を検討」</b><em>イ大統領は4日、内乱特別捜査本部の事務室を訪れ、だれも内乱を夢見ることができないよう徹底的に捜査せよと求めた。予算と人員を支援し、通報・情報提供を増やす報奨の方策も検討すると明らかにした。</em><span>政治 · ✓ 報道4件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">国際 · ロシア<span>✓ 4社 · 事故の原因と死者の身元は未確認</span></div>
+      <h3 class="hl">ロシアの核兵器研究拠点サロフの施設で事故、5人死亡…当局「住民・環境に脅威なし」</h3>
+      <div class="body">
+        <p>ロシア中部ニジニ・ノヴゴロド州サロフにあるロシア連邦核研究センターの施設で4日(現地時間)に事故があり、5人が死亡した。サロフは、ロシアの核兵器の研究・開発の中核拠点とされる。ロシアの国営通信が「重大事故」が起きたと先に伝え、当局と施設側は、住民と環境に脅威はないと明らかにした。</p>
+        <p>事故の原因は伝える側ごとに異なり、爆発物事故、弾薬爆発、火災という表現が併せて出ている。亡くなった5人がだれなのか、けが人がいるのか、どの建物で何時に起きたのかは公開されていない。放射性物質が漏れたかについても、当局の説明のほかに独立して確認された測定値は出ていない。施設側の追加発表と死者の身元の公開が、次の確認対象だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="b1">
+      <div class="kick">金融 · 暗号資産<span>✓ 5社 · 暗号体系が実際に破られたという根拠は未確認</span></div>
+      <h3 class="hl">ビットコイン、1日で10.7%暴落して5万ドルすれすれ…「AIが暗号を解ける」恐怖</h3>
+      <div class="body">
+        <p>ビットコインの価格が、4日の韓国時間午後5時半時点で50,001ドル(約6620万ウォン)となり、24時間前より10.7%下がった。一時5万ドルを下回り、2年余りぶりの最低水準という報道が出た。きっかけは、人工知能が発展すればビットコインを支える暗号体系が無力化されうるという懸念だ。ある報道は、1日で3兆ウォン台のポジションが強制的に整理される強制清算が起き、取引量はむしろ増えたと伝えた。</p>
+        <p>ビットコインの暗号は、取引記録の偽造を防ぐ数学的な錠前だ。量子コンピューターやAIがこの錠前を開けられるという主張が出ると、市場が揺れた。イーロン・マスク・テスラCEOは、当面は危険がないという趣旨で語った。実際に暗号が破られたという確認は報じられておらず、暗号方式をより安全に変えるアップグレードがどれだけ早く進むかが、争点として挙げられる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="t1">
+      <div class="kick">国際 · 米国司法<span>✓ 4社 · 実際の罰金額と控訴の有無は未確認</span></div>
+      <h3 class="hl">トランプ前国家安全保障担当補佐官ボルトン、機密の不法保有で懲役6か月の宣告…トランプ「当然のこと」</h3>
+      <div class="body">
+        <p>ジョン・ボルトン前ホワイトハウス国家安全保障担当補佐官が、4日(現地時間)に機密情報の不法保有の容疑で、懲役6か月の宣告を受けた。ボルトンは6月26日に法廷で、国防関連情報の不法保有の容疑一つについて有罪答弁をしたが、もともと起訴された容疑は18件だった。当時の合意には、懲役刑の上限を5年と勧告し、罰金225万ドルを払う内容が含まれていた。宣告がこれより重ければ、有罪答弁を撤回できるという条件も付いていた。</p>
+        <p>トランプ大統領は、宣告が伝わったあと、「これは起こるべきことだ」という趣旨で反応したと伝えられた。ボルトンは、トランプ第1期政権で安保補佐官を務めたあと、背を向けて批判者となった人物だ。実際に科された罰金額と服役の時期、控訴の有無は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>6か月</b><span>4日に宣告された懲役刑</span></div>
+        <div><b>18件中1件</b><span>6月に有罪を認めた容疑</span></div>
+        <div><b>5年</b><span>合意書が勧告した懲役刑の上限</span></div>
+      </div></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>サロフの事故で放射能が広がったという話が出回っている。</b> <span>ロシア当局と施設側は、住民と環境に脅威はないと明らかにした。ただ、独立機関が測定した数値は出ておらず、当局の説明のほかに検証された根拠はまだない。</span></div>
+        <div><b>AIがすでにビットコインの暗号を破ったという主張が広がった。</b> <span>暗号が実際に破られたという確認は報じられていない。イーロン・マスク・テスラCEOは、当面は危険がないという趣旨で語り、市場の急落は懸念のために起きたと伝えられる。</span></div>
+        <div><b>米国の雇用が減ったから失業が大きく増えたという話がある。</b> <span>米労働統計局の発表で、11月の失業率は4.0%で、予想値の4.1%よりむしろ低かった。雇用者数と失業率が互いに違う動きをした理由は、まだ説明されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 土 12月5日</b><span>米国の金曜日の通常取引の終値の結果が、韓国時間の午前6時ごろに出る。雇用の発表とAI関連の懸念がニューヨーク市場にどう反映されたかが、最初の確認点だ。サロフの施設側の追加発表も、見守りたい点だ。</span><b>今週</b><span>国内の株式市場は7日月曜日に取引を始める。コスピが5.01%急落したあと、初めて開く市場だ。チョ・ヒデ大法院長の弾劾訴追案の処理日程は、まだ確認されていない。</span><b>あとで</b><span>ボルトン事件の控訴の有無と実際の罰金額、ビットコインが使う暗号方式を変えるアップグレードの日程、エヌビディアの対中輸出規制の水準が、続く確認対象だ。</span><b>読者へ</b><span>数字が大きく揺れた日には、一度の発表より続く数値が大事だ。雇用6000人減、ビットコイン10.7%下落とも、後続の資料とあわせて見れば意味がはっきりする。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "j1":{"kick": "経済 · 米国雇用 · ✓ 3社 · 業種別の詳細な数値と雇用減少の原因は未確認", "title": "米11月の雇用6000人減で「雇用ショック」…失業率は4.0%へ、むしろ低下", "what": "米労働省労働統計局は4日(現地時間)、11月の非農業部門雇用者数が前月より6000人減ったと発表した。専門家の予想値は8万6000人増で、集計によって9万人前後と異なった。失業率は4.0%で、予想値の4.1%より低かった。民間部門が6000人増え、政府部門が1万2000人減ったという詳細な集計が一か所から出たが、公式資料と突き合わせてはいない。発表のあと、米国の国債の値が上がり、連邦準備制度の利上げ期待が弱まったという報道がある。同日、コスピは5.01%急落し、5,241.55で引けた。", "why": "非農業部門雇用者数は、毎月、米国の景気の方向を最も早く示す指標なので、金利と為替、株価がすぐに反応する。雇用が予想外に減れば、中央銀行が利上げしにくくなり、景気減速の懸念は大きくなる。1か月の数値は、あとで修正されることが多いので、方向を読むときは数か月分を一緒に見る。", "me": "米国の金利見通しは、ウォン・ドル相場と貸出金利、輸出企業の業績に影響する。コスピの急落の直後なので、7日月曜日の市場がこの数値をどう受け止めるかが、最初の注目点だ。", "a": "雇用の減少は、景気が冷えているという警告だという見方だ。予想より9万人近く外れ、資金を絞る政策が雇用を減らし始めたという解釈が出ている。", "b": "1か月の数値で判断するのは早いという見方だ。失業率はむしろ下がり、民間部門は増えたという集計もあるので、政府部門の減少のような一時的な要因が大きく働いた可能性があるとみる。", "say": "確認されたのは、6000人の減少と失業率4.0%という二つの数字だ。業種別の詳細と原因は、公式資料でさらに確認しなければならない。けさのニューヨーク株式市場の引けと、来月の雇用の発表で、同じ流れが続くかを見ること。", "src": "聯合ニュース(11月雇用速報、12/4) · 朝鮮日報(予想値と失業率、12/4) · Newspim(失業率4.0%、12/4)"},
+    "c1":{"kick": "司法 · 大法院長弾劾 · ✓ 3社 · 声明の議決方式と弾劾訴追案の処理時期は未確認", "title": "全国の法院長ら「不当な弾劾に断固反対」…チョ・ヒデ弾劾の推進に46人が共同声明", "what": "各級の法院長と法院行政処長ら46人が4日、ソウル瑞草区の大法院庁舎で全国法院長会議を開いた。この会議は、330字の共同声明を採択した。声明は、裁判の独立を深刻に侵害する不当な弾劾など政治的試みに断固反対すると述べた。裁判を理由に司法の独立を脅かす行為は、憲法秩序の下で容認できないという文も盛り込まれた。先月30日の全国裁判官代表会議は、110人中91人賛成という集計と、109人中94人賛成という集計が併せて伝えられるなかで、糾弾の立場を出した。共に民主党は大法院長の弾劾推進を党の公式方針と定め、チョン・ヨンギ最高委員は、棄却の場合は憲法裁判所が門を閉めなければならないと語った。チョン・ジョムシク国民の力院内代表は、棄却されれば民主党が全員辞職して解散せよと求めた。", "why": "大法院長の弾劾は、国会が訴追し、憲法裁判所が決定する手続きなので、判決を理由にした弾劾が許されるかが核心だ。法院内部の組織が相次いで公開で反対を出したのは、司法府が集団の立場を示した異例の場面だ。政界の発言の水位も高まり、結果にかかわりなく衝突が長引きうる。", "me": "裁判の結果を信じられるかという問題は、だれにでも及ぶ。弾劾が実際に進めば、大法院の審理日程が変わりうるので、進行中の訴訟の当事者は日程の変動を確認しなければならない。", "a": "与党は、判決を理由にした責任追及も国会の憲法上の権限だと考える。政治介入ではなく司法府に対する牽制だという立場だ。", "b": "法院と野党は、判決の内容を問題にして大法院長を弾劾することが、裁判の独立を揺るがすと考える。法院長らが裁判官代表会議より強い口調を使ったのも、そうした危機感を表すと説明する。", "say": "確認されたのは、46人の法院長の共同声明と、両党の鋭い発言だ。声明の議決がすべての出席者の賛成だったかと、訴追案の採決日は、まだ確認されていない。国会日程の発表を見ること。", "src": "聯合ニュース(法院長会議、12/4) · 東亜日報(声明全文の要旨、12/4) · Hankyoreh(法院長の声明、12/4)"},
+    "s1":{"kick": "国際 · ロシア · ✓ 4社 · 事故の原因と死者の身元は未確認", "title": "ロシアの核兵器研究拠点サロフの施設で事故、5人死亡…当局「住民・環境に脅威なし」", "what": "4日(現地時間)、ロシア中部ニジニ・ノヴゴロド州サロフのロシア連邦核研究センターの施設で事故があり、5人が死亡した。サロフは、ロシアの核兵器の研究・開発の中核拠点とされる。ロシアの国営通信が、重大事故が起きたと先に伝えた。当局と施設側は、住民と環境に脅威はないと明らかにした。事故をめぐり、爆発物事故、弾薬爆発、火災という表現が併せて使われた。亡くなった人の身元とけが人の有無、事故の時刻は公開されていない。", "why": "核兵器の研究施設の事故は、放射性物質の漏出の危険があるかによって、波紋が大きく変わる。今回は当局が脅威はないとしたが、独立した測定値がなく、外部から検証しにくい。同じ事件を呼ぶ表現が食い違うのも、情報が限られているという信号だ。", "me": "韓国に直接及ぶ影響は、現在までに確認されていない。ただ、ロシアの核関連施設の知らせは、国際安全保障とエネルギー市場の雰囲気に影響するので、後続の発表を見守る価値がある。", "a": "当局の発表をそのまま受け入れる側は、施設内部の事故で放射能の脅威はないとみる。死者5人がすべて施設内で出た点を根拠に挙げる。", "b": "慎重論を唱える側は、核関連施設ほど情報が遅く出て、縮小されうるとみる。原因と測定資料が公開される前は、危険がないと断定しにくいという。", "say": "確認されたのは、死者5人と、当局の脅威なしという発表だ。事故の原因と放射能の数値は、まだ確認されていない。死者の身元と独立した測定値が公開されるかを見ること。", "src": "聯合ニュース(ロシア核研究施設の事故、12/4) · 京郷新聞(サロフの爆発事故、12/4) · BBC(爆発物事故の報道、12/4) · The Guardian(火災の報道、12/4)"},
+    "b1":{"kick": "金融 · 暗号資産 · ✓ 5社 · 暗号体系が実際に破られたという根拠は未確認", "title": "ビットコイン、1日で10.7%暴落して5万ドルすれすれ…「AIが暗号を解ける」恐怖", "what": "ビットコインの価格は、4日の韓国時間午後5時半時点で50,001ドルとなり、24時間前より10.7%下がった。約6620万ウォンの水準だ。一時5万ドルを下回り、2年余りぶりの最低水準という報道が出た。人工知能の発展でビットコインの暗号体系が破られうるという懸念が広がった。ある報道は、3兆ウォン台のポジションが強制清算されたと伝えた。マスク・テスラCEOは、当面は危険がないという趣旨で語った。暗号が実際に破られたという確認は報じられていない。", "why": "ビットコインは、銀行なしで暗号技術によって取引記録の真偽を保証する資産なので、暗号が揺らぐという話そのものが価値の根拠に触れる。量子コンピューターが十分に強くなれば既存の暗号を解けるという理論があるが、その時点は不確実だ。価格が急落すると、借りて投資したポジションが強制的に整理され、下落を大きくする。", "me": "暗号資産に投資していたなら、1日で10%を超える変動が現実だと確認した日だ。直接投資していなくても、暗号資産取引所の株価や、関連するセキュリティ業種に影響が及びうる。", "a": "リスクを大きくみる側は、暗号体系が一度疑われると、アップグレードに合意するのに時間がかかり、市場の不安が長引くとみる。運営主体が別にない構造が弱点だという指摘も出た。", "b": "リスクを小さくみる側は、当面解ける根拠はなく、懸念は誇張されているとみる。マスクが当面は危険がないと語ったのがこうした見方で、一部は特定企業のマーケティングとまで評価した。", "say": "確認されたのは、価格の下落幅と、懸念がきっかけだという点だ。暗号が実際に破られた証拠はない。価格が5万ドルの線を守るかと、暗号のアップグレードの議論が具体化するかを見ること。", "src": "東亜日報(ビットコイン5万ドル、12/4) · SBS(暗号無力化の恐怖、12/4) · Yonhap Infomax(売りの継続、12/4) · 聯合ニュース(3兆ウォン台の強制清算、12/4) · Cryptopolitan(マスクの発言、12/4)"},
+    "t1":{"kick": "国際 · 米国司法 · ✓ 4社 · 実際の罰金額と控訴の有無は未確認", "title": "トランプ前国家安全保障担当補佐官ボルトン、機密の不法保有で懲役6か月の宣告…トランプ「当然のこと」", "what": "ジョン・ボルトン前ホワイトハウス国家安全保障担当補佐官が、4日(現地時間)に懲役6か月の宣告を受けた。容疑は、国防関連の機密情報の不法保有だ。ボルトンは6月26日に法廷で、もともと起訴された18件のうち1件について有罪答弁をした。当時の合意は、懲役刑の上限を5年と勧告し、罰金225万ドルを払う内容だった。宣告がより重ければ有罪答弁を撤回できるという条件が付いた。トランプ大統領は、これは起こるべきことだという趣旨で反応した。実際の罰金額と控訴の有無は確認されていない。", "why": "前最高位の安保参謀が機密管理の違反で実刑を受けた例なので、機密取り扱いの規範の基準線になる。合意の上限5年よりずっと軽い6か月が出た点は、裁判部が刑量を定めるとき、合意にとらわれなかったことを示している。", "me": "米国の政治と安保政策を扱った回顧録や批判的発言の法的な境界を推し量る手がかりだ。韓国でも、元官僚の機密取り扱いが論争になるとき、比べる事例になる。", "a": "宣告を歓迎する側は、機密を扱う人は職位にかかわりなく同じ基準が適用されるべきだとみる。トランプ大統領の反応もこの見方に近い。", "b": "慎重な側は、政権を批判する人物に対する処罰が政治的動機に由来していないか、確かめるべきだとみる。容疑が18件から1件に減った過程も争点に挙げられる。", "say": "確認されたのは、懲役6か月の宣告と、6月の有罪答弁だ。実際に服役するかと罰金は、まだ確認されていない。控訴の有無と執行の時点が公開されるかを見ること。", "src": "聯合ニュース(宣告のニュース、12/5) · The Hill(トランプの反応、12/4) · NPR(有罪答弁、6/26) · PBS(有罪答弁、6/26)"},
+    "h1":{"kick": "産業 · ✓ 報道1件", "title": "SKハイニックス、米ニューヨーク州の450億ドルのNANDフラッシュ工場計画を撤回と海外メディアが報道、会社の確認はまだ", "what": "海外メディアは、SKハイニックスの米国孫会社ソリダイムがニューヨーク州マーシー地域で進めていたNANDフラッシュ工場の建設を中止することにしたと、4日に伝えた。複数の情報筋を引用した報道だ。投資規模は450億ドルで、約59兆4000億ウォンだ。会社の公式の立場は確認されていない。国内の報道は、この海外メディアの内容をそのまま引用した。ソリダイムがニューヨーク州マーシー地域に建てるとしていた計画として知られる事業だ。", "why": "工場建設は数年にわたる大規模投資なので、撤回が事実なら、米国内の生産計画と半導体支援政策に波紋がある。NANDフラッシュは、保存用のメモリー半導体だ。ただ、単一の出所の報道なので、会社の発表を待たなければならない。", "me": "半導体の業況は、韓国の輸出と株価に直接影響する。関連企業の株価を見る読者は、会社の公示と説明を確認しなければならない。", "a": "撤回が事実なら、投資環境や需要見通しが変わったという信号だとみる見方だ。大規模な海外投資も、条件が変われば調整されるという。", "b": "会社の確認がない単一の情報筋の報道なので、断定は早いという見方だ。計画の一部の調整や延期を、撤回と伝えた可能性もあるとみる。", "say": "確認されたのは、海外メディアが撤回を報じたという事実だけだ。撤回の理由と規模は未確認だ。会社の公式の立場と、米国の支援金の条件がどう変わるかを見ること。", "src": "聯合ニュース(情報筋を引用した海外メディアの報道を伝えた記事、12/4、朝鮮日報も同じ海外メディアを引用して報道)"},
+    "h2":{"kick": "技術 · ✓ 報道4件", "title": "エヌビディアのジェンスン・ファン、米上院公聴会でAIチップの中国への密輸を初めて認める…超党派で追及", "what": "ジェンスン・ファン・エヌビディアCEOは、3日(現地時間)、米上院銀行委員会の公聴会に出席した。公聴会は、AIチップの中国への流出を扱った。ファンCEOは、エヌビディアのAIチップが中国へ密輸された事実を初めて認めたと伝えられた。議員らは与野党を問わず質問した。チップの流出が国家安全保障に直結するという問題意識が根底にある。輸出統制を担う米商務省の責任論も出た。サムスン電子とSKハイニックスも影響圏に入りうるという分析が出た。", "why": "AI半導体の輸出統制は、米中の技術競争の中核手段だ。最大企業のCEOが流出を認めれば、統制がより強まりうるし、エヌビディアにメモリーを売る韓国企業にも波及する。", "me": "半導体業種の株式やファンドを持つ読者は、米国の規制の水準が変わりうる点を知っておく必要がある。為替と輸出にも影響しうる。", "a": "厳しい規制を求める側は、認められた流出は安保の脅威なので、輸出統制と責任の究明が必要だとみる。超党派の追及がその根拠だ。", "b": "産業側は、過度な規制が米国企業の競争力を損ないうるとみる。公聴会が政治ショーに近かったという評価も一部から出た。", "say": "確認されたのは、公聴会で流出の事実を認めたという点だ。流出の経路と責任は、まだ確認されていない。米商務省の後続措置と規制の発表を見ること。", "src": "BBC(公聴会の要旨、12/4) · SBS(チップ流出を認める、12/4) · ZDNet Korea(密輸を認める、12/4) · Hankyoreh(超党派の追及、12/4)"},
+    "h3":{"kick": "社会 · ✓ 報道2件", "title": "ファスン全南大学病院のシステム障害、ランサムウェア攻撃と推定…診療は通常どおり", "what": "全羅南道ファスンのがん専門病院であるファスン全南大学病院で、2日午後2時ごろ、院内のシステム障害が発生した。患者情報を照会できない状態になった。病院は、ランサムウェア攻撃と推定されると明らかにした。4日現在、診療は通常どおり行われている。当局が真相の把握に乗り出した。正確な感染経路と患者情報の流出の有無は確認されていない。病院は、障害の事実を4日になって公に説明した。", "why": "病院のネットワークは、診療記録、処方、検査結果とつながっているので、障害が長引けば、診療に直接影響する。ランサムウェアは、ファイルを暗号化してお金を要求する悪性コードなので、患者情報がともに流出したかが核心の争点になる。", "me": "当該病院の患者は、予約と記録の照会に遅れがありうるので、訪問の前に病院に確認するのがよい。個人情報の流出の有無は、病院と当局の発表を待たなければならない。", "a": "病院側は、診療が通常どおりだという点を掲げる。迅速な対応で患者の不便を減らしたという立場だ。", "b": "懸念する側は、障害の発生から2日がたって知らされた点を指摘する。患者情報の流出の有無が確認される前は、安心しにくいとみる。", "say": "確認されたのは、2日のシステム障害と通常の診療、ランサムウェアの推定だ。攻撃の確定と流出の有無は未確認だ。当局の調査結果と、病院の個人情報流出の有無の告知を見ること。", "src": "聯合ニュース(病院のシステム障害、12/4) · 京郷新聞(病院の説明、12/4)"},
+    "h4":{"kick": "政治 · ✓ 報道2件", "title": "チャン・ドンヒョク「党員掲示板のシャットダウン、ハン・ドンフン代表側の指示を確認」対 ハン・ドンフン「DDoS点検をごまかしている」", "what": "国民の力のチャン・ドンヒョク代表は4日、ハン・ドンフン議員の除名事由である党員掲示板の事件に関して、掲示板のシャットダウンをハン代表側が指示した事実を確認したと主張した。無所属のハン・ドンフン議員は、DDoS点検をごまかしていると反論した。ハン議員は、匿名性の保護とDDoS点検であり、党で書き込みを削除していないと説明した。二人は、同じ事実を互いに違うように説明している。双方の主張を分ける公式の調査結果は、まだ出ていない。ハン議員の除名は、この事件を事由に行われた。", "why": "党員掲示板の事件は、ハン議員の除名の根拠なので、事実関係が変われば、除名の正当性をめぐる論争に広がりうる。DDoS点検と削除指示は、法的判断の対象になりうる。", "me": "政党内部の対立が、政治日程と公認、政策協議に影響しうる。ただ、いまは双方の主張だけが出ている段階なので、どちらか一方の話を事実として受け入れるのは早い。", "a": "チャン代表側は、内部の確認の結果、ハン代表側の指示があったとみる。これを除名事由の核心の根拠とする。", "b": "ハン議員側は、点検だけで削除ではないとみる。むしろ事実を歪めて除名の名分を作っていると対抗する。", "say": "確認されたのは、双方が公然と相反する主張をしたという点だ。指示の有無と削除の有無は、確認されていない。党務監査や捜査結果の発表を見ること。", "src": "聯合ニュース(チャン・ドンヒョクとハン・ドンフンの攻防、12/4) · Maeil Shinmun(ハン・ドンフンの反論、12/4)"},
+    "h5":{"kick": "政治 · ✓ 報道4件", "title": "イ・ジェミョン大統領、12・3戒厳2年の翌日に内乱特別捜査本部を訪問「予算・人員を支援、通報の報奨を検討」", "what": "イ・ジェミョン大統領は4日、内乱特別捜査本部の事務室を訪れた。12・3戒厳2年の翌日だ。大統領は、だれも敢えて内乱を夢見ることができないよう、徹底的に捜査せよと求めた。12・3の真相究明は決して止めないと語った。予算と人員を支援すると述べた。通報と情報提供を増やすための報奨も検討すると明らかにした。報奨の具体的な規模と時期は公開されていない。訪問は、戒厳宣布2年のすぐ翌日に行われた。", "why": "特別捜査本部の捜査は、戒厳に関連する責任者の処罰の範囲を左右する。大統領が直接訪れて支援を約束したのは、捜査の意志を公に示す信号だが、捜査の独立性をめぐる論争の余地もある。支援の範囲が定まる時点が、次の確認対象だ。", "me": "捜査が拡大すれば、関連する裁判の日程と政界の攻防が続きうる。通報の報奨制が導入されれば、情報提供の手続きが新たに生まれうるので、関連する制度の変更は、政府の発表で確認しなければならない。", "a": "支持する側は、戒厳の責任を最後まで明らかにしなければならないので、予算と人員の支援が必要だとみる。", "b": "批判する側は、大統領の直接の訪問が捜査への圧力に映りうるとみる。報奨制の乱用の可能性も指摘する。", "say": "確認されたのは、大統領の訪問と支援の約束、報奨の検討の発言だ。報奨制の具体案は未確認だ。政府の後続の支援策と、特別捜査本部の捜査結果を見ること。", "src": "Financial News(特別捜査本部の訪問、12/4) · 朝鮮日報(捜査の要請、12/4) · KBS News(報奨の検討、12/4) · Newsis(訪問速報、12/4)"}
+  };
+  const G = {
+    "非農業部門雇用者数":{"f": "経済", "d": "農業を除く職場で給料をもらう人の数。毎月、米労働省が発表する。", "w": "11月に6000人減った。"},
+    "失業率":{"f": "経済", "d": "働く意思のある人のうち、仕事がない人の割合。", "w": "11月に4.0%で、予想より低かった。"},
+    "予想値":{"f": "経済", "d": "専門家の調査などで集めた、発表前の見通しの平均。", "w": "集計によって8万6000～9万人と異なった。"},
+    "連邦準備制度":{"f": "金融", "d": "米国の中央銀行。基準金利を決める。", "w": "雇用の発表で、利上げ期待が弱まったという報道がある。"},
+    "国債":{"f": "金融", "d": "政府がお金を借りるために発行する債券。", "w": "発表のあと、国債の値が上がったという報道がある。"},
+    "弾劾訴追案":{"f": "法", "d": "弾劾を求める議案。国会が議決すれば、憲法裁判所が審判する。", "w": "民主党が草案を完成させた。"},
+    "棄却":{"f": "法", "d": "裁判所や憲法裁判所が、請求を受け入れないこと。", "w": "与野党が、弾劾の棄却後をめぐって舌戦を繰り広げた。"},
+    "全国法院長会議":{"f": "法", "d": "各級の法院長が集まり、司法行政の懸案を議論する会議。", "w": "4日、弾劾に反対する声明を出した。"},
+    "全国裁判官代表会議":{"f": "法", "d": "全国の裁判官の代表が集まり、司法の懸案に意見を出す会議。", "w": "11月30日に糾弾の立場を出した。"},
+    "司法の独立":{"f": "法", "d": "裁判が外部の圧力なしに行われるべきだという原則。", "w": "声明の核心の表現だ。"},
+    "党の公式方針":{"f": "政治", "d": "政党が公式に定めた立場。", "w": "民主党が弾劾の推進を党の公式方針と定めた。"},
+    "院内代表":{"f": "政治", "d": "国会で、所属政党の議員を代表する役職。", "w": "チョン・ジョムシク院内代表が対抗した。"},
+    "放射性物質":{"f": "科学", "d": "放射線を出す物質。漏れれば、人と環境に害を及ぼしうる。", "w": "当局は脅威はないとしたが、独立した測定値はない。"},
+    "ランサムウェア":{"f": "技術", "d": "ファイルを暗号化したうえで、元に戻す代価としてお金を要求する悪性コード。", "w": "ファスン全南大学病院の障害の原因と推定される。"},
+    "DDoS":{"f": "技術", "d": "大量のアクセスを起こして、サーバーをまひさせる攻撃。", "w": "党員掲示板の点検の名分として挙げられた。"},
+    "強制清算":{"f": "金融", "d": "借りて行った投資が、損失で強制的に整理されること。", "w": "ビットコインの急落中に、3兆ウォン台の強制清算が報じられた。"},
+    "量子コンピューター":{"f": "技術", "d": "量子現象を利用して、特定の計算をきわめて速く行うコンピューター。", "w": "既存の暗号を解けるという懸念の背景だ。"},
+    "NANDフラッシュ":{"f": "技術", "d": "電源が切れてもデータを保存する、保存用のメモリー半導体。", "w": "ニューヨーク州の工場建設計画が撤回されたという報道が出た。"},
+    "有罪答弁":{"f": "法", "d": "被告人が容疑を認める手続き。裁判が簡素化される。", "w": "ボルトンが6月に、一つの容疑について有罪答弁をした。"},
+    "戒厳":{"f": "法", "d": "戦争や非常時に、軍が治安を担う措置。", "w": "12・3戒厳から2年だ。"},
+    "特別捜査本部":{"f": "法", "d": "特定の事件を捜査するために設けた、特別な捜査本部。", "w": "内乱事件を捜査する。"},
+    "公聴会":{"f": "政治", "d": "議会が証人を呼んで意見を聞く、公開の手続き。", "w": "ファンCEOが米上院の公聴会に出席した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
