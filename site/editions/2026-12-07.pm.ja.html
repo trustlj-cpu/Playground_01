@@ -1,0 +1,330 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,223.94</b>KOSPI · 12月7日 · 通常取引の終了 · 前日比 -0.34%</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>707.27</b>KOSDAQ · 12月7日 · 通常取引の終了 · 前日比 -0.58%</div>
+    </div>
+    <div class="dateline"><span>第64号 · 夕刊</span><b>2026年12月7日 月曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">産業 · サイバーセキュリティ<span>✓ 4社 · 攻撃の方法・被害規模・再開時期は未確認</span></div>
+      <h2 class="hl">LGエネルギーソリューション、サイバー攻撃で世界の生産を中断…再開時期は未定</h2>
+      <p class="deck">7日、全事業所の生産活動を緊急に中断…会社は被害規模を明らかにしていない</p>
+      <div class="body">
+        <p>LGエネルギーソリューションが7日にサイバー攻撃を受け、世界の事業所の生産活動を緊急に中断した。会社は生産をいつ再開するかを決められておらず、被害規模も公開していない。電池工場は設備と生産管理システムが電算網につながっているため、電算網が止まると機械が無事でも作業を続けにくい。今回の中断は特定の工場にとどまらず、世界の事業所に及んでいる点が特徴だ。同じ日にLG電子が緊急のセキュリティ点検に入り、グループのITサービス系列会社LG CNSも、グループ会社のクラウドPCでサイバー攻撃の形跡をつかんでシステムを緊急に遮断したとの報道が出た。</p>
+        <p>攻撃がどんな方法だったのか、誰が仕掛けたのかは確認されていない。顧客情報や技術資料が流出したかどうかも分かっていない。クラウドPCは、社員が事務所のコンピューターの代わりにサーバーへ接続して使う仮想のコンピューターで、一か所が破られると同じサーバーを使う系列会社へ広がりうる。ただし、LG CNSの遮断がLGエネルギーソリューションの件と同じ攻撃から始まったのかは確認されていない。今後の焦点は、生産の再開時期と、会社が示す被害規模だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">国際 · 中東政治<span>✓ 4社 · 議会の信任投票の日程は未確認</span></div>
+      <h3 class="hl">イスラエル野党のアイゼンコット「新政権の樹立」を宣言…ネタニヤフ失脚が現実味</h3>
+      <div class="one">
+        <p>イスラエルの野党指導者アイゼンコットが6日(現地時間)、新政権を樹立したと宣言した。複数の政党が手を組んでつくる連立政権の構成期限が迫っていた時点で、実現すれば19年近く続いたネタニヤフ首相の時代が終わる。ただし、宣言だけで政権が発足するわけではない。議会120議席の過半数である61議席の信任を得て初めて正式に発足するが、投票の日程は確認されていない。ネタニヤフ首相側の公式な対応も確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>10大グループ会社のうち9社、今年の社債を約16兆ウォン純償還…金利上昇で調達の負担</b><em>国内の10大グループ会社が今年、社債を約16兆ウォン純償還した。金利が上がり、お金を借りて使う負担が大きくなったという集計だ。</em><span>経済 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>高麗亜鉛、ゲルマニウム価格上昇の恩恵への期待で場中に急騰</b><em>中国の輸出規制の可能性で重要鉱物のゲルマニウムの値が上がる中、高麗亜鉛の生産能力が期待として株価に反映された。</em><span>株式 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>金融委員会、新産業・政策ファンドの投融資の免責を拡大…対象は442兆ウォン</b><em>人工知能・半導体・宇宙などの新産業の創業企業への融資と政策ファンドの投融資で、担当者の責任を軽くする範囲を広げる。</em><span>金融 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>中区庁、ソウル市議会前の新型コロナワクチン合同焼香所を7日に強制撤去</b><em>ソウルの中区庁が、4年ほど座り込みが続いてきた新型コロナワクチン犠牲者の合同焼香所を、7日午前に強制的に撤去した。</em><span>社会 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>警察の試験不正行為タスクフォース、47件を調査中…独自の情報で3件を捜査</b><em>警察のタスクフォースが試験の不正行為47件を調べており、このうち独自の情報で3件を捜査している。</em><span>社会 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">社会 · 司法<span>✓ 4社 · 弾劾案の処理日程は未確認</span></div>
+      <h3 class="hl">ソウル中央地裁の判事も曺喜大の弾劾への対応を協議…1日2回、連続で会議</h3>
+      <div class="body">
+        <p>与党が進める曺喜大大法院長の弾劾をめぐり、裁判官の集団協議が全国最大の裁判所に広がった。ソウル中央地裁は7日に単独判事会議を開いて弾劾への対応を話し合い始め、1日2回の会議を続ける。6日には裁判所長たちが弾劾に反対する立場を示し、これに対して共に民主党は集団的な政治行為だと批判し、国民の力は民主党の自己嫌悪だと切り返した。全国の判事が7日からリレー形式で会議を開くという報道も出た。祖国革新党は弾劾案を10日に処理するよう民主党に求めたが、処理の日程は確定していない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">政治 · 外交安保<span>✓ 3社 · 制限解除の範囲・時期は未確認</span></div>
+      <h3 class="hl">青瓦台「韓米の対北朝鮮情報共有の制限、相当部分が解除…人事交代の影響ではない」</h3>
+      <div class="body">
+        <p>青瓦台は7日、韓国と米国の間で対北朝鮮の情報共有にかかっていた制限が相当部分解除されたと明らかにした。情報共有の制限とは、北朝鮮に関する情報を両国がやり取りする範囲を狭めておく措置を指す。青瓦台は、今回の解除が最近の人事交代によるものではないと一線を画した。同じ日、ハン・ジュンホ行政安全部長官候補者をめぐる論議については、特別な立場はないと明らかにした。制限がどんな事由でかかったのか、まだ残っている部分がどこなのかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">南北 · 文化<span>✓ 3社 · ユネスコの登録手続きは未確認</span></div>
+      <h3 class="hl">北朝鮮、テコンドーのユネスコ無形文化遺産への登録を伝える…統一部「共同登録へ努力」</h3>
+      <div class="body">
+        <p>北朝鮮が7日、テコンドーがユネスコの無形文化遺産に登録されたと伝えた。無形文化遺産は、伝統的な技術や遊び、武芸のように形のないまま受け継がれてきた文化を、ユネスコが保護の対象に掲げる制度だ。北朝鮮の報道は、平壌テッキョンをルーツに掲げたと伝えられた。統一部は、テコンドーが韓国と北朝鮮の共同で登録されるよう、関係省庁と協力すると明らかにした。</p>
+        <p>登録がどんな手続きで行われたのか、共同登録が実際に可能なのかは確認されていない。テコンドーは韓国で国技と呼ばれる種目であり、誰が登録の主体なのかが今後、南北間の争点になりうる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>無形文化遺産<i>文化</i></b><p>ユネスコが、伝統的な技術・武芸・公演のように目に見えない文化を保護の対象に掲げる制度</p></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>LGエネルギーソリューションのサイバー攻撃で、顧客・社員の情報がすでに流出した</b> <span>会社は被害規模を公開しておらず、情報流出の有無は確認されていない。攻撃の方法と主体も明らかになっていない。</span></div>
+        <div><b>韓米の情報共有の制限は、人事交代のために解除された</b> <span>青瓦台は7日、制限が相当部分解除されたとしつつ、人事交代の影響ではないと明らかにした。制限の事由と残りの範囲は確認されていない。</span></div>
+        <div><b>北朝鮮がテコンドーを単独でユネスコに登録し、韓国が排除された</b> <span>統一部は、共同登録のために関係省庁と協力すると明らかにした。登録の手続きと主体は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 月 12月7日</b><span>LGエネルギーソリューションが生産の再開時期と被害規模を明らかにするか、ソウル中央地裁の判事会議の結論が出るかを見守りたい。青瓦台の晩さん会が予定されている。</span><b>今週</b><span>祖国革新党が求めた10日の弾劾案処理の可否が分かれる。同じ日に米国の金利決定と国内のデリバティブ満期日が重なるという報道がある。</span><b>あとで</b><span>イスラエル議会の新政権の信任投票の日付と、テコンドーのユネスコ登録の公式な確認が残っている。</span><b>読者へ</b><span>会社のアカウントのパスワードを別のサービスと同じにしているなら、きょう変えておこう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "産業 · サイバーセキュリティ · ✓ 4社 · 攻撃の方法・被害規模・再開時期は未確認", "title": "LGエネルギーソリューション、サイバー攻撃で世界の生産を中断…再開時期は未定", "what": "LGエネルギーソリューションは7日、サイバー攻撃を受けて世界の事業所の生産活動を緊急に中断した。生産を再開する時期は決まっていない。会社は被害規模を公開していない。LG電子が緊急のセキュリティ点検に入ったという報道が出た。LG CNSがグループ会社のクラウドPCでサイバー攻撃の形跡をつかみ、システムを緊急に遮断したという報道も出た。攻撃の方法と攻撃の主体、情報流出の有無は確認されていない。", "why": "電池工場は設備が生産管理の電算網とつながっているため、電算が止まるとライン全体が止まらざるをえない。完成車・ESSの顧客企業は納品日程を守るために再開時期を知る必要があり、中断が長引くほど影響が大きくなる。系列会社のシステムまで点検に入ったのは、攻撃がグループの電算網を伝って広がる可能性を検討しているということだ。", "me": "LGの電池が入った電気自動車やエネルギー貯蔵装置を使う消費者や企業は、納品遅延の告知がないか見ておく価値がある。個人は、会社のアカウントと同じパスワードを別のサービスで使っていないか点検するのがよい。", "a": "世界の事業所を一斉に止めたのは、被害の拡大を防ぐための先制的な遮断だという見方がある。この見方では、中断は長くなく、まもなく再稼働すると見る。会社が迅速に遮断を選んだ点は、情報保護にはむしろ有利だという話だ。", "b": "中断の範囲が世界に広いだけに、攻撃がすでに中核の生産電算網まで入り込んでいたという見方もある。この見方では、再開時期が未定であることと被害規模の非公開を根拠に、復旧に時間がかかりうると見る。顧客企業の納品の支障が業績に波及しかねないという懸念も伴う。", "say": "確認されたのは、生産の中断と再開時期の未定、被害規模の非公開だ。攻撃の方法、主体、情報流出、LG CNSの件との結びつきは確認されていない。今夜とあすに見るのは、会社の再開日程の告知と被害規模の公開の有無だ。", "src": "SBS(生産中断と再開時期の未定、12/7) · 東亜日報(世界の工場の生産中断、12/7) · 電子新聞(LG電子のセキュリティ点検、12/7) · ZDNet Korea(LG CNSのシステム遮断、12/7)"},
+    "s2":{"kick": "国際 · 中東政治 · ✓ 4社 · 議会の信任投票の日程は未確認", "title": "イスラエル野党のアイゼンコット「新政権の樹立」を宣言…ネタニヤフ失脚が現実味", "what": "イスラエルの野党指導者アイゼンコットが6日(現地時間)、新政権を樹立したと宣言した。連立政権の構成期限が迫った時点で出た発表だ。実現すれば、19年近く続いたネタニヤフ首相の時代が終わる。正式な発足には、議会120議席のうち61議席以上の信任が必要だ。投票の日程は確認されていない。ネタニヤフ首相側の公式な対応も確認されていない。", "why": "イスラエルは1つの政党が過半数を得るのが難しく、連立政権の交渉が政権を左右する。樹立の宣言は交渉がまとまったというシグナルだが、議会の投票を越えるまでは約束に近い。ガザ戦争やイランの問題を扱う対外路線が変わりうるため、周辺国や韓国企業にも影響が及ぶ。", "me": "今すぐ韓国の読者の日常が変わることはない。ただし、中東情勢は原油価格と為替に影響を与えるため、政権交代の行方はエネルギー価格の見通しとつながる。投票結果が出る日には、国際原油価格の動きもあわせて見ればよい。", "a": "政権交代が現実味を帯びたという見方は、宣言そのものが決定的な分岐点だと見る。期限内に連立を組んだことが弾みとなり、投票も越えられるという話だ。", "b": "慎重な見方は、連立政権の合意が緩く、投票で造反票が出うると見る。ネタニヤフ首相の側が投票を阻む手を使う可能性も排除しない。", "say": "確認されたのは6日の樹立宣言で、投票の日程とネタニヤフ首相側の対応は確認されていない。宣言と発足は別だ。きょう見るのは、議会が信任投票の日付を決めるかどうかだ。", "src": "聯合ニュース(連立の期限が迫る、12/6) · 京郷新聞(新政権の構成を終える、12/7) · 東亜日報(政権樹立の宣言、12/7) · Guardian(新政権樹立の発表、12/6)"},
+    "s3":{"kick": "社会 · 司法 · ✓ 4社 · 弾劾案の処理日程は未確認", "title": "ソウル中央地裁の判事も曺喜大の弾劾への対応を協議…1日2回、連続で会議", "what": "ソウル中央地裁は7日に単独判事会議を開いて曺喜大大法院長の弾劾への対応を話し合い始め、1日2回の連続会議を行う。全国の判事が7日からリレー形式で会議を開くという報道が出た。6日には裁判所長たちが弾劾に反対する立場を示した。民主党はこれを集団的な政治行為だと言った。国民の力は、集団行動は民主党の自己嫌悪だと言った。祖国革新党は弾劾案を10日に処理するよう民主党に求めた。", "why": "判事たちの集団的な意見表明は、裁判の独立をめぐる論争を大きくする。裁判所内部の反対が強まるほど、与党は政治的な負担を抱え、裁判所は政治に介入するという批判を受けかねない。弾劾案の処理日程がかかっており、今週の国会日程とかみ合う。", "me": "裁判を受ける市民にとって、今すぐ変わることはない。ただし、司法府への信頼の問題とつながっているため、今週の国会の採決と裁判所の立場をあわせて見守る価値がある。", "a": "弾劾に反対する立場は、司法の独立を守ろうとする判事たちの正当な意見表明だという見方だ。この見方では、大法院長の弾劾が裁判に圧力をかける前例になりうると懸念する。", "b": "与党側の見方は、裁判官たちの集団行動そのものが政治的だと見る。弾劾は国会の憲法上の権限なのに、裁判所が事前に反対の声を集めるのは不適切だという話だ。", "say": "確認されたのは、7日のソウル中央地裁の会議の開始と6日の裁判所長たちの立場表明、与野党の相反する反応だ。弾劾案の処理日程と判事会議の結論は確認されていない。きょう見るのは、会議の結果の発表と、10日の処理要求に対する民主党の答えだ。", "src": "聯合ニュース(ソウル中央地裁の判事会議、12/7) · 京郷新聞(裁判所長たちの声明と与野党の反応、12/6) · 朝鮮日報(判事のリレー会議、12/7) · 東亜日報(ソウル中央地裁の判事会議、12/7)"},
+    "s4":{"kick": "政治 · 外交安保 · ✓ 3社 · 制限解除の範囲・時期は未確認", "title": "青瓦台「韓米の対北朝鮮情報共有の制限、相当部分が解除…人事交代の影響ではない」", "what": "青瓦台は7日、韓米間の対北朝鮮の情報共有の制限が相当部分解除されたと明らかにした。青瓦台は、これが人事交代の影響で行われたものではないと説明した。同じ日、ハン・ジュンホ行政安全部長官候補者をめぐる論議については、特別な立場はないと明らかにした。制限がかかった事由と、解除されず残った部分は確認されていない。", "why": "情報共有とは、北朝鮮のミサイルと核に関する情報を両国がやり取りすることだ。制限が解除されれば対北朝鮮対応の速度と正確さが上がるが、どの範囲まで解除されたかによって実質が変わる。人事と結びつける解釈が出るのは、情報への信頼が人によって左右されるという認識があるからだ。", "me": "一般の読者の日常に直接触れることはないが、北朝鮮の挑発の際に韓米の連携がどれだけ速いかと関係する。今週の安保関連のブリーフィングで具体的な範囲が出るかを見る価値がある。", "a": "政府側の説明は、制限の解除は実務協議の結果であり、人事とは無関係だという立場だ。韓米の信頼が回復しつつあるというシグナルと読む。", "b": "批判的な見方は、人事交代の直後に制限が解除されたという時間的な重なりを問題にする。範囲と事由が公開されていない以上、人事との関連を完全に排除するのは難しいと見る。", "say": "確認されたのは、青瓦台の相当部分の解除という説明と、人事とは無関係という立場だ。事由、残る制限、解除の時期は確認されていない。きょう見るのは、大統領室が範囲を具体的に明らかにするかどうかだ。", "src": "京郷新聞(韓米の情報共有とハン・ジュンホの立場、12/7) · Etoday(対北朝鮮情報の共有制限の解除、12/7) · 聯合ニュースTV(情報共有制限の解除、12/7)"},
+    "s5":{"kick": "南北 · 文化 · ✓ 3社 · ユネスコの登録手続きは未確認", "title": "北朝鮮、テコンドーのユネスコ無形文化遺産への登録を伝える…統一部「共同登録へ努力」", "what": "北朝鮮が7日、テコンドーがユネスコの無形文化遺産に登録されたと伝えた。北朝鮮の報道は、平壌テッキョンをルーツに掲げたと伝えられた。統一部は、テコンドーの共同登録のために関係省庁と協力すると明らかにした。無形文化遺産は、ユネスコが伝統的な武芸や技術のように形のないまま伝わってきた文化を保護の対象に掲げる制度だ。登録の手続きと共同登録の可能性は確認されていない。", "why": "テコンドーは韓国で国技とされる種目で、北朝鮮にも国際テコンドー連盟系統の組織があるため、起源と主体をめぐる解釈が分かれる。ユネスコの登録が誰の名義で行われたかは、外交と文化政策に影響する。", "me": "テコンドーを習ったり教えたりする人にとっては、登録の主体と名称が、今後の教材や対外広報で使われる表現につながりうる。統一部と文化体育観光部の後続の説明を見る価値がある。", "a": "韓国政府側は、共同登録を進めるという立場だ。両国が一緒に登録する方式なら、名称と起源の論争を減らせるという話だ。", "b": "別の見方は、北朝鮮が先に単独登録を伝えた点を問題にする。登録の経緯が確認されていない以上、韓国が後れをとったという懸念が出ている。", "say": "確認されたのは、北朝鮮の7日の報道と、統一部の共同登録への努力という立場だ。ユネスコの公式な手続きと共同登録の可能性は確認されていない。きょう見るのは、ユネスコ側の公式な確認が出るかどうかだ。", "src": "聯合ニュース(北朝鮮のテコンドー登録の報道、12/7) · 京郷新聞(平壌テッキョンをルーツとする主張、12/7) · KBS(統一部の共同登録への協力、12/7)"},
+    "i1":{"kick": "経済 · ✓ 報道1件", "title": "10大グループ会社のうち9社、今年の社債を約16兆ウォン純償還…金利上昇で調達の負担", "what": "国内の10大グループ会社のうち9社が、今年に入って社債を純償還した。純償還の規模は合わせて約16兆ウォンだ。純償還は、新たに発行した社債より返した社債のほうが多かったという意味だ。金利が上がり、お金を借りて使う負担が大きくなったという集計が出た。人工知能ブームの中で、半導体企業の資金調達の事情が変わったという説明もあわせて出た。", "why": "社債を減らせば、企業は利払いの負担を軽くできるが、投資の余力が減りうる。債券市場には、優良企業の発行が減って供給が枯れる効果がある。金利が高くなった局面での大企業の選択は、市場全体の資金の流れを映す。", "me": "預金や債券に投資する個人は、優良な社債の供給が減ると、利回りの選択肢が狭まりうる。融資を受けようとする人は、金利上昇の方向を引き続き確認する必要がある。", "a": "企業が負債を減らすのは、財務の健全性を固めるシグナルだという見方がある。金利が高いときに借金を返すのは、利子コストを節約する合理的な選択だという説明だ。信用度の高いグループほど、こうした選択がはっきりしていると見る。", "b": "逆に、投資を先送りしているシグナルかもしれないという見方もある。新たに借りずに返すだけなら、設備投資の意欲が弱いという意味かもしれない。債券市場の供給が減る点も懸念として挙げる。", "say": "確認されたのは、9社の純償還と約16兆ウォンという集計だ。グループ別の詳細と償還の理由は確認されていない。1社の報道に基づく数値で、集計の基準によって変わりうる。", "src": "聯合ニュース(10大グループの社債の純償還、12/7)"},
+    "i2":{"kick": "株式 · ✓ 報道1件", "title": "高麗亜鉛、ゲルマニウム価格上昇の恩恵への期待で場中に急騰", "what": "高麗亜鉛の株価が7日、場中に急騰した。中国の輸出規制の可能性で、重要鉱物であるゲルマニウムの価格が上昇を続けている。ゲルマニウムは、半導体と光通信の素材に使われる鉱物だ。高麗亜鉛がゲルマニウムの生産能力を備えている点が、恩恵への期待として反映されたという報道が出た。", "why": "重要鉱物は、特定の国が輸出を止めると供給がたちまち揺らぐ。中国が輸出規制を強める可能性が高まれば、代替の供給先を持つ企業の価値が上がる。ただし、期待で上がった株価は、実際の販売と生産量が追いつかなければ元に戻りうる。", "me": "株式に投資する個人は、テーマ性の急騰が短期の期待に基づくものか業績の改善かを見分ける必要がある。半導体素材の価格は、産業全般のコストにも影響を与える。", "a": "恩恵への期待は合理的だという見方がある。中国への依存度を減らそうとするサプライチェーンの再編が続いているためだ。国内で生産能力を備えた企業は希少だという点も根拠に挙げる。", "b": "過熱を懸念する見方もある。輸出規制は可能性の段階であり、実際の措置が出なければ期待がくじかれうるという話だ。鉱物の価格は変動が大きく、恩恵の規模を見積もるには早いという説明も伴う。", "say": "確認されたのは、場中の急騰とゲルマニウムの価格上昇だ。大引けの終値と中国の実際の措置は確認されていない。1社の報道なので、上昇幅は書かなかった。", "src": "聯合ニュース(高麗亜鉛のゲルマニウムの恩恵への期待、12/7)"},
+    "i3":{"kick": "金融 · ✓ 報道1件", "title": "金融委員会、新産業・政策ファンドの投融資の免責を拡大…対象は442兆ウォン", "what": "金融委員会が、新産業と政策ファンドに対する投融資の免責の範囲を広げる。免責の対象規模は442兆ウォンだ。人工知能、半導体、宇宙などの新産業の創業企業への融資と、政策性ファンドの投融資の業務が含まれる。免責は、業務の担当者が定められた手続きを守ったなら、結果が悪くても責任を問わない制度だ。7日の発表の内容だ。", "why": "金融界の担当者は、不良債権が出ると責任を問われる構造のため、リスクの高い新産業の融資を避けてきた。免責を広げればこの負担が減り、資金が新産業へより流れうる。反対に、責任の基準が緩んで不良債権が増えうる点もあわせて問われる。", "me": "創業を準備する人は、政策ファンドや融資のハードルが下がる可能性がある。税金が入ったファンドの不良をどう管理するかは、納税者にも関係する。", "a": "新産業への投資を増やすには、担当者が安心して判断できなければならないという見方がある。結果が悪くても手続きを守ったなら責任を問わない仕組みがあってこそ、リスクの高い融資にも挑むという説明だ。そうしてこそ創業企業に資金が回ると見る。", "b": "責任を軽くすれば、審査がずさんになりうるという懸念もある。政策ファンドには税金が入っており、損失が大きくなれば負担が国民に回るという指摘だ。免責の要件を厳しく定めるべきだと見る。", "say": "確認されたのは、免責の拡大方針と対象の442兆ウォンだ。適用の時期と細かい要件は確認されていない。1社の報道に基づく内容だ。", "src": "聯合ニュース(金融委員会の投融資の免責の拡大、12/7)"},
+    "i4":{"kick": "社会 · ✓ 報道1件", "title": "中区庁、ソウル市議会前の新型コロナワクチン合同焼香所を7日に強制撤去", "what": "ソウルの中区庁が7日午前、ソウル市議会前にあった新型コロナワクチン犠牲者の合同焼香所を強制撤去した。この焼香所は、4年ほど座り込みが続いてきた場所だ。焼香所は、ワクチン接種のあとに死亡したと主張する遺族と支持者が設置した。撤去の過程での衝突や負傷者の有無は確認されていない。", "why": "公共の場所での長期の座り込み施設は、不法占拠の論争と表現の自由がぶつかる案件だ。自治体が行政代執行で撤去すれば、手続きの正当性と遺族への配慮がともに試される。ワクチンとの因果関係の判断は、別の制度で扱われてきた。", "me": "公共空間を利用する市民は、集会と施設物の設置についての基準を知っておく必要がある。遺族支援制度に該当する人は、関連する手続きを確認する価値がある。", "a": "区庁側の見方は、公共用地の不法占拠をこれ以上放置できなかったというものだ。長期間施設物が置かれていると、市民の通行や利用の不便が大きいと見る。撤去は法に基づく行政手続きだという立場だ。", "b": "遺族側の見方は、4年間の座り込みの意味に背を向けた一方的な措置だというものだ。犠牲を悼む空間を強制的になくしたのは、傷を深めると見る。協議と代案づくりが先だったはずだという立場だ。", "say": "確認されたのは、7日午前の撤去の事実だ。撤去の事由の説明と現場での衝突の有無は確認されていない。1社の報道に基づく内容だ。", "src": "聯合ニュース(ワクチン合同焼香所の強制撤去、12/7)"},
+    "i5":{"kick": "社会 · ✓ 報道1件", "title": "警察の試験不正行為タスクフォース、47件を調査中…独自の情報で3件を捜査", "what": "警察の試験不正行為タスクフォースが47件を調べている。このうち3件は、警察が独自の情報で捜査に入った。タスクフォースは、試験の不正行為を専門に調べる臨時の組織だ。調査の対象に含まれる試験の種類と捜査の結果は確認されていない。", "why": "試験の不正行為は公正さの問題に直結し、社会的な波紋が大きい。スマート機器や無線装置を使った手口が増えれば、摘発も難しくなる。警察が情報を自ら集めて捜査に乗り出すのは、通報だけに頼らないという意味だ。", "me": "受験生と保護者は、試験会場への持ち込み禁止品をあらためて確認する必要がある。不正行為が確認されれば、合格の取り消しと刑事罰が伴いうる。", "a": "厳正な捜査が公正さを守るという見方がある。不正行為はほかの受験生の機会を奪うことなので、摘発と処罰が抑止力を持つという説明だ。独自の情報で捜査に乗り出す点も肯定的に見る。", "b": "過度な監視が受験生の負担を大きくするという見方もある。試験会場の取り締まりが強まるほど、無実の誤解が生まれうるという懸念だ。捜査の範囲と基準を透明に明らかにすべきだと見る。", "say": "確認されたのは、47件の調査と3件の独自捜査だ。残りの件がどんな経路で受け付けられたかは確認されていない。試験ごとの内訳と処罰の水準は確認されていない。1社の報道に基づく内容だ。", "src": "聯合ニュース(警察の試験不正行為TF、12/7)"}
+  };
+  const G = {
+    "連立政権":{"f": "政治", "d": "複数の政党が手を組んで議会の過半数をつくり、組織する政権。", "w": "アイゼンコットが樹立したと宣言した政権の形だ。"},
+    "信任":{"f": "政治", "d": "議会が、新しい政権に任せてよいと認めること。", "w": "新政権が発足するには61議席が必要だ。"},
+    "弾劾":{"f": "法", "d": "高位の公職者を、国会が罷免しようと訴追する手続き。", "w": "大法院長の弾劾をめぐり判事会議が開かれる。"},
+    "単独判事会議":{"f": "法", "d": "1人で裁判する単独事件を担当する判事たちが集まる会議。", "w": "ソウル中央地裁が7日に開いた。"},
+    "裁判所長":{"f": "法", "d": "各級の裁判所の行政を取りまとめる判事。", "w": "6日に弾劾に反対する立場を示した。"},
+    "クラウドPC":{"f": "技術", "d": "サーバー上の仮想のコンピューターに接続して使う業務用のPC。", "w": "LG CNSがグループ会社のクラウドPCで攻撃の形跡をつかんだという報道。"},
+    "サイバー攻撃":{"f": "安保", "d": "電算網を破ったりまひさせたりして被害を与える行為。", "w": "LGエネルギーソリューションの生産中断の原因だ。"},
+    "情報共有":{"f": "安保", "d": "情報機関の間で情報をやり取りする協力。", "w": "韓米の対北朝鮮の情報共有の制限が解除された。"},
+    "無形文化遺産":{"f": "文化", "d": "ユネスコが、目に見えない伝統文化を保護の対象に掲げる制度。", "w": "北朝鮮がテコンドーの登録を伝えた。"},
+    "社債":{"f": "金融", "d": "企業が投資家からお金を借りるときに発行する債券。", "w": "10大グループが純償還した。"},
+    "純償還":{"f": "金融", "d": "新たに発行した金額より、返した金額のほうが多い状態。", "w": "社債を約16兆ウォン純償還した。"},
+    "ゲルマニウム":{"f": "産業", "d": "半導体と光通信の素材に使われる鉱物。", "w": "価格の上昇が高麗亜鉛の株価を押し上げた。"},
+    "輸出規制":{"f": "貿易", "d": "特定の物資の海外販売を、国が止めたり制限したりする措置。", "w": "中国の可能性が価格を押し上げた。"},
+    "重要鉱物":{"f": "産業", "d": "供給が途絶えると先端産業が揺らぐ鉱物。", "w": "ゲルマニウムがこれに入る。"},
+    "政策ファンド":{"f": "金融", "d": "政府の資金が入り、政策の目的に投資するファンド。", "w": "金融委員会が投融資の免責を広げる。"},
+    "免責":{"f": "金融", "d": "定められた手続きを守ったなら、結果が悪くても責任を問わないこと。", "w": "免責の対象は442兆ウォン。"},
+    "タスクフォース":{"f": "行政", "d": "特定の問題を解決するためにつくった臨時の組織。", "w": "警察の試験不正行為タスクフォース。"},
+    "行政安全部":{"f": "行政", "d": "地方自治と治安・安全を取りまとめる省庁。", "w": "ハン・ジュンホ候補者が長官候補者となっている省庁。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
