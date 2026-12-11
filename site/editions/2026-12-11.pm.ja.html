@@ -1,0 +1,336 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,064.32</b>KOSPI · 12月11日 · 終値 · 前営業日(12月10日)比5.36%下落 · 相場は単一出典</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>KOSDAQ · 12月11日 · 終値 · 相場の値が前日終値と合わないため掲載せず</div>
+    </div>
+    <div class="dateline"><span>第68号 · 夕刊</span><b>2026年12月11日 金曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="k0">
+      <div class="kick">政治 · 国会・司法<span>✓ 2社 · 賛否の票数・表決終了時刻は1社・憲法裁判所の結論の時期は未定</span></div>
+      <h2 class="hl">国会、チョ・ヒデ大法院長の弾劾訴追案を可決…憲政史上初の大法院長職務停止、憲法裁判所の審判始まる</h2>
+      <p class="deck">国会が10日夕方、チョ・ヒデ大法院長の弾劾訴追案を可決し、現職の大法院長の職務が初めて停止された。憲法裁判所は同日、事件番号を付け、国民の力は11日に憲法裁判所前で議員総会と集会を開く。</p>
+      <div class="body">
+        <p>国会が10日、チョ・ヒデ大法院長の弾劾訴追案を可決した。立法府が司法府の首長を弾劾したのは憲政史上初めてで、可決とともにチョ大法院長の職務が停止された。本会議は午後4時に予定されていたが、国民の力の議員らが国会議長室前の廊下で座り込みを行い、1時間以上遅れた。ある報道によると、表決は午後6時2分に終わった。前日に議案が本会議に報告されてから約27時間後だ。無記名投票には、国民の力が欠席するなか、在籍議員299人のうち180人が参加したと伝えられた。賛成と反対の票数は確認されていない。弾劾訴追は国会が罷免を求める手続きにすぎず、実際に退かせるかどうかは憲法裁判所が判断する。</p>
+        <p>チョ大法院長は可決直後の午後6時半ごろ、予定になかった7分間の記者会見を開き、弾劾訴追事由6つがすべて不当だと反論した。12・3非常戒厳の当日、幹部会議で戒厳が違憲・違法だと指摘し、戒厳司令部の要請に応じるなと指示したと語った。憲法裁判所は同日夕、事件に「2026憲ナ1」の番号を付け、早ければ11日に主審の裁判官を決め、できるだけ早く審理する方針だ。チョ大法院長の定年退任日は来年6月5日だ。国民の力は「弾劾すべき人はイ・ジェミョン大統領だ」として、11日に憲法裁判所前で議員総会と大規模な院外集会を開き、棄却を求めると表明した。憲法裁判所の結論がいつ出るかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="k1">
+      <div class="kick">国際 · 中東<span>✓ 4社 · 票数・調査委設置の発言は1社</span></div>
+      <h3 class="hl">イスラエル議会、アイゼンコット連立政権を信任…ネタニヤフ19年の首相時代に幕</h3>
+      <div class="one">
+        <p>イスラエル議会(クネセト)が10日(現地時間)、ガディ・アイゼンコット(66)ヤシャル党代表が率いる新連立政権の構成案を承認した。軍参謀総長を務めたアイゼンコットはイスラエルの15人目の首相となり、今回の政権は38番目の政府だ。ある報道によると、表決は賛成58票、反対50票、棄権12票だった。イスラエルの信任投票は、賛成が過半数に届かなくても反対より多ければ通る。三度にわたり通算19年間首相を務めたベンヤミン・ネタニヤフは、これで失脚した。アイゼンコット首相は議会演説で「国家的分裂」を癒やし、イスラエルの国際的地位を取り戻すと述べた。ある報道は、アイゼンコット首相が10・7惨事の調査委員会を設置すると述べ、ネタニヤフがこれを「詐欺と欺瞞」と批判したと伝えた。イランへの追加攻撃を控える立場が示されたという報道もある。超正統派政党が連立に加わったと伝えられた。戦争の出口をどう見つけるかが、新政権の最初の試金石だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="m1"><b>カン・グムシル国家情報院長候補者・カン・ユジョン文化体育観光部長官候補者、11日に人事聴聞会</b><em>カン・グムシル国家情報院長候補者とカン・ユジョン文化体育観光部長官候補者に対する国会の人事聴聞会が、11日にそれぞれ開かれる。両候補者の聴聞結果は確認されていない。</em><span>政治 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m2"><b>米軍サイバー司令部のネットワークに外国の敵対勢力が侵入したと米放送が報道</b><em>米軍のサイバー作戦を統括するサイバー司令部のネットワークに最近、外国の敵対勢力が侵入したという報道が10日に出た。侵入の経緯と被害の範囲は確認されていない。</em><span>安全保障 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m3"><b>ナイジェリア中北部の学校でまた集団拉致…生徒25人が連れ去られ教師1人が殺害</b><em>ナイジェリア中北部のある学校でまたも拉致事件が起き、教師1人が殺害され、生徒25人が拉致されたと伝えられた。拉致の主体は確認されていない。</em><span>国際 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m4"><b>ノーベル平和賞受賞者のピレイ判事、演説で「米国・ロシアによるICCへの攻撃は恥ずべきこと」</b><em>国際司法裁判所の判事ナビ・ピレイ(85)が、今年のノーベル平和賞の受賞演説で、米国とロシアによる国際刑事裁判所への攻撃は恥ずべきことだと述べた。</em><span>国際 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m5"><b>カナダ政府、米国との対立のなか海外情報機関を創設…安全保障上の主権を強化</b><em>カナダ政府がトランプ政権と対立するなか、海外情報機関を新たにつくり、安全保障上の主権の強化に乗り出すと伝えられた。発足時期は確認されていない。</em><span>国際 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="k2">
+      <div class="kick">経済 · 株式市場<span>✓ 2社 · KOSPI終値は相場の単一出典・下落の理由は未確認</span></div>
+      <h3 class="hl">ニューヨーク株、S&amp;P500が2.91%・ナスダックが3.03%急落…11日にKOSPIは5.36%下落し5,064.32で終了(相場基準)</h3>
+      <div class="body">
+        <p>10日(現地時間)、ニューヨーク株式市場が急落した。相場基準で、S&amp;P500指数は2.91%下げて7,046.57、ナスダック指数は3.03%下げて23,334.34で取引を終えた。米国の高い物価が続くなかで追加の金融引き締めへの懸念が強まった上、人工知能(AI)投資の資金調達への不安がハイテク株を押さえたという説明が出た。金融引き締めとは、中央銀行が金利を上げて資金の流れを絞ることだ。FRBが9日に基準金利を0.25%ポイント引き上げたのに続く下落だ。トランプ大統領はトゥルース・ソーシャルで、FRBの金利政策は「正気の沙汰ではない(INSANE)」として、金利を下げるべきだと主張した。</p>
+        <p>翌日の11日、KOSPIは5.36%下げて5,064.32で取引を終えた。10日の終値5,351.09より約287ポイント低い。この終値は単一の相場の値で、下落の理由を示した公式の説明は確認されていない。KOSPIは10日には1.71%上昇した。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="k3">
+      <div class="kick">外交 · 安全保障<span>✓ 2社 · 会議の日付と議題の範囲は未確認</span></div>
+      <h3 class="hl">ウィ・ソンラク国家安保室長「米国と原潜・核燃料濃縮の協議を速やかに再開することで合意」…ワシントンで2回目の実務会議</h3>
+      <div class="body">
+        <p>訪米中のウィ・ソンラク国家安保室長は10日(現地時間)、ワシントンDCのユニオン駅で韓国の特派員らと会い、訪米日程を締めくくるにあたり、米国と原子力潜水艦(原潜)の建造、使用済み核燃料の濃縮・再処理など安全保障分野の協議を速やかに再開することにしたと明らかにした。原潜は原子炉で動き、長く水中にとどまれる潜水艦だ。濃縮は核燃料中のウランの割合を高める工程で、再処理は使い終えた燃料から再び使える物質を取り出すことだ。これらの案件は韓米首脳が合意した内容で、後続の協議が止まっていた。</p>
+        <p>協議は、ワシントンで開かれる2回目の実務会議につながる。会議の日付と扱う議題の範囲は伝えられていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="k4">
+      <div class="kick">産業 · 半導体・安全保障<span>✓ 3社 · 聴聞内容の全体と謝罪発言の範囲は未確認</span></div>
+      <h3 class="hl">エヌビディアのジェンスン・フアン、下院情報委の非公開聴聞会に出席…「チップの所有権を維持し中国への流出を防ぐ」</h3>
+      <div class="body">
+        <p>エヌビディアのジェンスン・フアン最高経営責任者(CEO)が10日(現地時間)、ワシントンDCの議会に再び呼び出された。下院情報委員会が非公開で開いた聴聞会で、中国のスパイ活動と先端技術の保護が争点だった。フアンCEOは冒頭発言で、エヌビディアのチップが中国に横流しされたことがあったと認め、複雑なサプライチェーンは流出が起きる過程を説明する助けにはなっても免責にはならないと語ったと伝えられた。ある報道によると、十日間で三度目の出席だ。先週は15時間にわたり質問を受けたという報道がある。</p>
+        <p>エヌビディアは、チップをばら売りする代わりに完成したコンピューターシステムを供給して所有権を維持し、使用先を追跡する案を示した。海外の顧客にチップを貸し出す方式に事業を切り替えていれば密輸の問題を避けられただろうと議員らに説明したという報道がある。フアンCEOが情報委での証言で「判断ミス」があったと謝罪したという報道も出た。ある報道は、フアンCEOが不倫を安全保障上の判断ミスとして認めたと伝えたが、この内容はほかでは確認されていない。聴聞会が非公開のため、交わされた質疑の全容は伝えられていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>輸出管理<i>安全保障</i></b><p>先端半導体のような機微な技術が特定の国に渡らないよう、政府が販売と移転を制限する制度。</p></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>チョ・ヒデ大法院長が弾劾ですでに罷免されたという話が出回っている。</b> <span>可決で職務が停止されたところまでが確認された事実だ。罷免されるかどうかは憲法裁判所の審判結果次第で、憲法裁判所は事件番号を付けて審理に入っただけで、結論は出ていない。</span></div>
+        <div><b>イスラエルの新政権が圧倒的な過半数の信任を得たという話が出回っている。</b> <span>ある報道によると、表決は賛成58票、反対50票、棄権12票だった。イスラエルの信任投票は、賛成が過半数に届かなくても反対より多ければ通る方式で、票数だけでは圧倒的とは見がたい。</span></div>
+        <div><b>11日のKOSPI急落はFRBのせいだという話が出回っている。</b> <span>相場基準でKOSPIは11日に5.36%下げたが、理由を示した公式の説明は確認されていない。先のニューヨーク株急落の背景としては、追加の金融引き締めへの懸念とAI投資への不安が挙げられた。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>今夜 · 金 12月11日</b><span>憲法裁判所が主審の裁判官を決めたか、国民の力の憲法裁判所前での集会のあとに政局がどう動くかを見たい。カン・グムシル国家情報院長候補者とカン・ユジョン文化体育観光部長官候補者の聴聞会の結果も関心事だ。ニューヨーク株が続けて下げ幅を広げるかも見守りたい。</span><b>今週末</b><span>チョ大法院長の職務停止後、大法院がどう運営されるかが伝えられるかもしれない。ウィ・ソンラク国家安保室長が明らかにした韓米2回目の実務会議の日程が公開されるかも見どころだ。</span><b>あとで</b><span>憲法裁判所の弾劾審判の結論は、チョ大法院長の定年退任日である来年6月5日がかかった問題だ。イスラエル新政権の10・7惨事調査委員会の構成は、その後の日程だ。</span><b>読者へ</b><span>株式相場の変動が大きい日は、その日の値だけを見ず、数日の流れもあわせて見ればいい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "k0":{"kick":  "政治 · 国会・司法 · ✓ 2社 · 賛否の票数・表決終了時刻は1社・憲法裁判所の結論の時期は未定", "title": "国会、チョ・ヒデ大法院長の弾劾訴追案を可決…憲政史上初の大法院長職務停止、憲法裁判所の審判始まる", "what": "国会は10日、チョ・ヒデ大法院長の弾劾訴追案を可決した。立法府が司法府の首長を弾劾したのは憲政史上初めてで、可決とともにチョ大法院長の職務が停止された。国民の力が国会議長室前の廊下で座り込みを行い、本会議は1時間以上遅れた。ある報道によると表決は午後6時2分に終わり、無記名投票には在籍議員299人のうち180人が参加した。賛成と反対の票数は確認されていない。チョ大法院長は午後6時半ごろ7分間の記者会見を開き、弾劾訴追事由6つが不当だと反論した。憲法裁判所は同日夕、「2026憲ナ1」の事件番号を付け、早ければ11日に主審を決める。国民の力は11日に憲法裁判所前で議員総会と集会を開く。", "why": "大法院長はすべての裁判の最終判断を担う司法府の首長であり、職務停止は大法院の意思決定の構造にすぐ影響する。憲法裁判所が審理を急げば政治日程と絡み、定年退任日である来年6月5日までに結論が出るかが変数になる。表決過程での衝突と院外集会の予告は、憲法裁判所の決定後も対立が続きうることを示している。", "me": "大法院に事件がかかっているなら、裁判部の構成や宣告日程が変わるかどうか、担当の裁判所に確認しておくといい。憲法裁判所前と国会周辺で集会が開かれるので、その時間帯の交通と安全の情報を確認するのがよい。", "a": "弾劾を進めた側は、12・3非常戒厳の局面で司法府の首長が責任を果たしたかを見極めるべきだと見る。国会が憲法の与えた弾劾権限を行使したのであり、最終判断は憲法裁判所に委ねたと説明する。", "b": "反対する側は、議席の多い側が司法府の首長を追い出す前例は三権分立を揺るがすと見る。チョ大法院長は戒厳当日に違憲・違法を指摘したとして、弾劾事由は不当だと反論した。", "say": "確認されているのは、可決で職務が停止され、憲法裁判所が事件番号を付けたことだ。確認されていないのは、賛否の票数、表決終了時刻の正確な値、憲法裁判所の結論の時期だ。主審の割り当てと最初の審理日程、11日の集会後の与野党の対応が次に見る場面だ。", "src": "東亜日報(憲政初の大法院長弾劾と職務停止、12/11) · 聯合ニュース(憲法裁判所の主審配当と弾劾審判の着手、12/11)"},
+    "k1":{"kick":  "国際 · 中東 · ✓ 4社 · 票数・調査委設置の発言は1社", "title": "イスラエル議会、アイゼンコット連立政権を信任…ネタニヤフ19年の首相時代に幕", "what": "イスラエル議会(クネセト)は10日(現地時間)、ガディ・アイゼンコット(66)ヤシャル党代表が率いる新連立政権の構成案を承認した。アイゼンコットは軍参謀総長を務め、イスラエルの15人目の首相となった。今回の政権は38番目の政府だ。ある報道によると、表決は賛成58票、反対50票、棄権12票だった。イスラエルの信任投票は、賛成が過半数に届かなくても反対より多ければ通る。ベンヤミン・ネタニヤフは三度にわたり通算19年間首相を務めた。アイゼンコットは国家的分裂を癒やすと述べ、ある報道は10・7惨事の調査委員会を設置する方針を伝えた。", "why": "19年近く続いた首相体制が変われば、戦争の遂行、人質・停戦交渉、イラン対応の方向が変わりうる。連立が複数の政党の合算であるため、政権がどれだけ持つかは不確かだ。調査委の設置をめぐる衝突は、新政権の発足当初から政治的対立が大きいことを示す信号だ。", "me": "中東情勢は原油価格や為替、韓国企業の現地事業に影響する。イランへの追加攻撃を控える立場が守られるかによってエネルギー価格の変動幅が変わりうるので、見ておく価値がある。", "a": "政権交代を歓迎する側は、長期政権の疲れと、戦争の長期化を終わらせる新しい指導者が必要だったと見る。軍の指揮経験のある首相が、安全保障と外交の信頼をともに扱えると期待する。", "b": "慎重な側は、連立が異質な政党の連合であり、政策合意が難しいと見る。ネタニヤフ側は調査委の設置を政治的攻勢だと反発した。", "say": "確認されているのは、信任投票の通過と首相の交代だ。確認されていないのは、正確な連立の構成と調査委の権限の範囲だ。新政権の最初の戦争関連の決定と、イランに対する立場がどう具体化するかを見たい。", "src": "聯合ニュース(アイゼンコット政権交代とネタニヤフ失脚、12/11) · 東亜日報(アイゼンコット新首相と表決結果、12/11) · 朝鮮日報(イスラエル新首相アイゼンコット、12/11) · Guardian(アイゼンコット首相就任宣誓、12/10)"},
+    "k2":{"kick":  "経済 · 株式市場 · ✓ 2社 · KOSPI終値は相場の単一出典・下落の理由は未確認", "title": "ニューヨーク株、S&P500が2.91%・ナスダックが3.03%急落…11日にKOSPIは5.36%下落し5,064.32で終了(相場基準)", "what": "10日(現地時間)、ニューヨーク株式市場は急落し、相場基準でS&P500指数が2.91%下げて7,046.57、ナスダック指数が3.03%下げて23,334.34で取引を終えた。米国の高い物価が続くことで追加の金融引き締めへの懸念が強まり、人工知能投資の資金調達への不安がハイテク株を押さえたという説明が出た。FRBは9日、基準金利を0.25%ポイント引き上げた。トランプ大統領はトゥルース・ソーシャルで、FRBの金利政策は「正気の沙汰ではない」として利下げを主張した。11日のKOSPIは相場基準で5.36%下げ、5,064.32で取引を終えた。10日の終値は5,351.09だった。KOSPI下落の理由を示した公式の説明は確認されていない。", "why": "米国の金利見通しが上がればリスク資産から資金が抜けやすく、AI投資の資金調達への不安は、これまで指数を引っ張ってきたハイテク株のバリュエーションを揺さぶる。KOSPIは直前の取引日に急騰したあとで、変動幅が大きかった。大統領と中央銀行の公開の衝突は、金利の経路の不確実性を高める。", "me": "株式口座の評価額が一日で大きく変わりうる。借り入れで投資しているなら、担保比率と反対売買の条件を点検し、年金・ファンドは一日の値より期間の収益率で見るのがよい。", "a": "金融引き締めを支持する側は、物価が抑えられない限り金利を上げるべきで、市場の調整は避けられないと見る。過熱したAI投資のバブルを取り除く過程だという見方もある。", "b": "引き締めに反対する側は、利上げが成長と資産市場を過度に押さえつけると見る。トランプ大統領のように、利下げで負担を軽くすべきだと主張する。", "say": "確認されているのは、ニューヨークの二つの指数の急落と11日のKOSPI終値だ。確認されていないのは、KOSPI下落の直接の原因だ。米国株が下げ幅を広げるのか、FRBと政府の追加発言が出るのかを見たい。", "src": "聯合ニュース(ニューヨーク株、追加の金融引き締めとAI不安で急落、12/11) · ブルームバーグ(米国株急落とウォール街の反応、12/10)"},
+    "k3":{"kick":  "外交 · 安全保障 · ✓ 2社 · 会議の日付と議題の範囲は未確認", "title": "ウィ・ソンラク国家安保室長「米国と原潜・核燃料濃縮の協議を速やかに再開することで合意」…ワシントンで2回目の実務会議", "what": "ウィ・ソンラク国家安保室長は10日(現地時間)、ワシントンDCのユニオン駅で韓国の特派員らと会った。訪米日程を締めくくるにあたり、米国と原子力潜水艦の建造、使用済み核燃料の濃縮・再処理など安全保障分野の協議を速やかに再開することにしたと明らかにした。これらの案件は韓米首脳が合意した内容だ。協議は、ワシントンで開かれる2回目の実務会議につながる。原潜は原子炉で動く潜水艦だ。濃縮は核燃料中のウランの割合を高める工程で、再処理は使い終えた燃料から再び使える物質を取り出すことだ。会議の日付と議題の範囲は確認されていない。", "why": "原潜の建造と濃縮・再処理は、核物質の利用を制限してきた韓米原子力協力の枠組みと接しており、首脳合意が実務協議で具体化する段階が重要だ。協議を早く再開することにしたのは、合意が止まっていないという信号だが、結果を意味するわけではない。", "me": "協議が進めば、造船・原子力産業の仕事と技術協力の構図が変わりうる。一般の市民にすぐ変わる点はなく、関連業種に投資しているなら、会議日程と合意内容を確認する価値がある。", "a": "協議の再開を歓迎する側は、安全保障環境の変化に合わせて原潜と燃料サイクルの能力を確保すべきだと見る。首脳合意を実務協議につなげていくことが重要だと説明する。", "b": "慎重な側は、核拡散防止の懸念と国際規範の問題がついて回ると見る。韓米間に異論が残っていて、協議が長引きかねないと懸念する。", "say": "確認されているのは、協議を速やかに再開することにしたというウィ室長の発言と、2回目の実務会議の計画だ。確認されていないのは、会議の日付と合意された議題の範囲だ。会議日程が公開されるか、米国側が同じ立場を示すかが次に見る場面だ。", "src": "聯合ニュース(ウィ・ソンラク、原潜と濃縮の協議の速やかな再開で合意、12/11) · 京郷新聞(ウィ・ソンラク、ワシントンで2回目の実務会議、12/11)"},
+    "k4":{"kick":  "産業 · 半導体・安全保障 · ✓ 3社 · 聴聞内容の全体と謝罪発言の範囲は未確認", "title": "エヌビディアのジェンスン・フアン、下院情報委の非公開聴聞会に出席…「チップの所有権を維持し中国への流出を防ぐ」", "what": "ジェンスン・フアン エヌビディアCEOは10日(現地時間)、ワシントンDCで下院情報委員会の非公開聴聞会に出席した。中国のスパイ活動と先端技術の保護が争点だった。フアンCEOは冒頭発言で、エヌビディアのチップが中国に渡ったことがあったと認め、サプライチェーンが複雑でも免責されるわけではないと語ったと伝えられた。エヌビディアは完成したコンピューターシステムを供給して所有権を維持し、チップの使用先を追跡する案を示した。海外の顧客にチップを貸し出す方式なら密輸の問題を避けられただろうと説明したという報道がある。情報委での証言で「判断ミス」を謝罪したという報道もある。先週は15時間の質問を受けたという報道がある。", "why": "先端AIチップの中国への流出は、米国の輸出管理の実効性を左右する問題であり、メーカーが販売後も所有権を握るという案は、半導体事業のやり方そのものを変えうる。議会が一か月以内に何度もCEOを呼び出したことは、この案件が安全保障の争点として扱われていることを示している。", "me": "エヌビディアのチップに依存する国内のAI・半導体企業の購入とリースの条件が変わりうる。関連株を持っているなら、輸出管理の強化のニュースで価格が大きく動きうることを知っておくといい。", "a": "規制を強化すべきだという側は、チップが軍事・監視に使われれば安全保障上の脅威になると見る。メーカーが責任を持って追跡する仕組みが必要だと主張する。", "b": "慎重な側は、所有権を維持するモデルは顧客離れと売上減を招きうると見る。過度な規制が米国企業の競争力を損ねかねないと懸念する。", "say": "確認されているのは、フアンCEOが非公開聴聞会に出席し、エヌビディアが流出防止案を示したことだ。確認されていないのは、聴聞内容の全体と謝罪発言の正確な範囲だ。議会が後続の聴聞や立法につなげるのかを見たい。", "src": "聯合ニュース(ジェンスン・フアン、十日間で三度目の議会出席、12/11) · フィナンシャル・タイムズ(フアン、情報委証言で判断ミスを謝罪、12/10) · ブルームバーグ(フアン、非公開聴聞会に出席、12/10)"},
+    "m1":{"kick":  "政治 · ✓ 報道1件", "title": "カン・グムシル国家情報院長候補者・カン・ユジョン文化体育観光部長官候補者、11日に人事聴聞会", "what": "カン・グムシル国家情報院長候補者とカン・ユジョン文化体育観光部長官候補者に対する国会の人事聴聞会が、11日にそれぞれ行われる。人事聴聞会は、大統領が指名した候補者の資質と道徳性を国会が検証する手続きだ。両候補者の聴聞日程は同じ日に別々に組まれた。聴聞結果と報告書の採択の可否は確認されていない。", "why": "国家情報院長は国家の情報活動を統括し、文化体育観光部長官は文化・スポーツ・観光政策を担う役職で、聴聞会は二つの役職の方向性と資質を測る最初の公開検証だ。大法院長弾劾の政局と同じ日に開かれ、政治的緊張のなかで進む。", "me": "国家情報院の改革や文化政策の変化を期待したり懸念したりする市民は、候補者の答弁を確認する価値がある。日常がすぐ変わる手続きはない。聴聞会は国会中継で見られるので、関心のある分野の質疑を直接確認できる。", "a": "検証の強化を求める側は、聴聞会で候補者の職務理解度と道徳性を徹底的に問うべきだと見る。情報機関も文化政策も、国民の信頼が重要な役職だと説明する。", "b": "候補者を擁護する側は、職務遂行能力を中心に評価すべきで、政争に流れてはならないと見る。政策ビジョンを聞く場になるべきだと主張する。", "say": "確認されているのは、両候補者の聴聞会が11日に開かれることだ。確認されていないのは、聴聞結果だ。きょうは候補者らの核心の答弁と報告書の採択の可否、任命の時期が次に見る場面だ。", "src": "聯合ニュース(カン・グムシルとカン・ユジョン候補者の人事聴聞会日程、12/11)"},
+    "m2":{"kick":  "安全保障 · ✓ 報道1件", "title": "米軍サイバー司令部のネットワークに外国の敵対勢力が侵入したと米放送が報道", "what": "米軍のサイバー作戦を統括するサイバー司令部のネットワークに最近、外国の敵対勢力が侵入したという報道が10日に米国で出た。サイバー司令部は、米国がサイバー攻撃と防御の作戦を担う軍組織だ。侵入した主体が誰か、どんな情報が露出したかは確認されていない。米軍や政府の公式の立場も確認されていない。", "why": "サイバー戦を指揮する組織の網が破られたなら、軍の作戦情報と防御体系の脆弱性が露呈したことになる。侵入が外国の敵対勢力の仕業と報じられ、外交・安全保障上の対立に発展しうる。", "me": "軍組織へのハッキングは一般の利用者に直接の被害を与えないが、同じ手口が企業や公共機関にも使われうる。アカウントのセキュリティ設定を点検しておくといい。パスワードをサービスごとに変え、2段階認証をオンにしておくのが基本だ。", "a": "セキュリティの強化を求める見方は、中核の軍のネットワークが破られた以上、点検と責任の究明が必要だと見る。侵入経路を公開し、再発防止策を示すべきだと求める。", "b": "過度な解釈を戒める見方は、侵入の範囲と被害が確認されていないため、断定は早いと見る。", "say": "確認されているのは、侵入したという報道が出たことだ。確認されていないのは、侵入の主体、時期、被害の範囲だ。米当局の公式の説明が出るかを見たい。", "src": "聯合ニュース(米サイバー司令部のハッキング報道、12/11)"},
+    "m3":{"kick":  "国際 · ✓ 報道1件", "title": "ナイジェリア中北部の学校でまた集団拉致…生徒25人が連れ去られ教師1人が殺害", "what": "ナイジェリア中北部のある学校で、またも集団拉致が発生した。教師1人が殺害され、生徒25人が拉致されたと伝えられた。この国では学校を狙った拉致が繰り返されている。拉致の主体と生徒らの現在の状態は確認されていない。政府の公式の対応も確認されていない。", "why": "学校が繰り返し標的になれば、生徒は登校をあきらめ、地域の教育が揺らぐ。拉致が身代金の要求や武装勢力の活動資金と結びつくことがあり、治安問題の中心にある。", "me": "韓国で直接体感する変化はない。海外の救護団体への寄付や、当該地域への旅行・出張の計画があるなら、外交部の旅行警報を確認する価値がある。西アフリカ地域に事業関係のある企業なら、現地職員の安全指針も点検する必要がある。", "a": "政府に責任を問う見方は、学校の警備と軍の配置が足りないと見る。拉致を防ぐ治安対策が必要だと求める。生徒の救出のための即時の作戦が優先だと主張する。", "b": "構造的な原因を見る見方は、武装勢力の活動地域が広く、貧困と紛争が絡み合っていると見る。短期の対策だけでは解きにくいと説明する。", "say": "確認されているのは、教師1人の殺害と生徒25人の拉致だ。確認されていないのは、拉致の主体と生徒らの安全だ。救出や解放の知らせが出るかを見たい。", "src": "聯合ニュース(ナイジェリアの学校で集団拉致、12/11)"},
+    "m4":{"kick":  "国際 · ✓ 報道1件", "title": "ノーベル平和賞受賞者のピレイ判事、演説で「米国・ロシアによるICCへの攻撃は恥ずべきこと」", "what": "国際法の擁護への貢献で今年のノーベル平和賞を受けたナビ・ピレイ(85)国際司法裁判所判事が、受賞演説を行った。ピレイ判事は演説で、米国とロシアが国際刑事裁判所を攻撃することは恥ずべきことだと述べた。国際刑事裁判所は、戦争犯罪や人道に対する罪を扱う常設の裁判所だ。演説の全文は確認されていない。", "why": "国際裁判所に向けた大国の攻勢は、国際法の執行力を弱める。受賞者が授賞式で直接批判したことは、国際規範をめぐる対立が大きくなったことを示している。", "me": "韓国も国際規範に依存する貿易・安全保障国家であり、国際法の弱体化は間接的に影響する。いまの日常で変わる点はない。国際紛争が裁判所に持ち込まれる流れが弱まれば、海運や輸出企業の紛争解決の手段も減りうる。", "a": "国際法の擁護を強調する見方は、大国も裁判所の権威を尊重すべきだと見る。裁判所が弱まれば、戦争犯罪の責任を問う仕組みがなくなると懸念する。", "b": "裁判所を批判する見方は、政治的意図が介入すると主張し、管轄権を問題にする。自国民を裁く権限は国家にあると反論する。", "say": "確認されているのは、受賞演説で両国の攻撃を批判したことだ。確認されていないのは、両国の公式の反応だ。当該政府が立場を示すかを見たい。", "src": "聯合ニュース(ピレイのノーベル平和賞受賞演説、12/10)"},
+    "m5":{"kick":  "国際 · ✓ 報道1件", "title": "カナダ政府、米国との対立のなか海外情報機関を創設…安全保障上の主権を強化", "what": "カナダ政府が海外情報機関を新設すると伝えられた。ドナルド・トランプ米政権と対立するなか、安全保障上の主権を強化しようとする措置だ。海外情報機関は、他国で安全保障情報を収集する組織だ。発足時期と規模、予算は確認されていない。", "why": "米国との情報共有に大きく依存してきたカナダが、独自の情報収集能力を備えるという信号だ。同盟国の間でも情報の自立の動きが出ていることを示している。", "me": "韓国でいま体感できる変化はない。同盟と情報協力のあり方が変わる流れを理解する参考になる。韓国も米国と情報協力を結んでおり、同盟国が独自に情報を確保する動きは、長期的には似た議論を呼びうる。", "a": "賛成する見方は、情報の自立が安全保障上の主権の基本だと見る。外部の情報だけに頼る構造は危険だと説明する。同盟と対立が生じても、情報収集が途切れないようにすべきだと見る。", "b": "慎重な見方は、新機関をつくるには費用と時間がかかり、既存の同盟との協力が弱まりうると見る。専門人材をそろえるのに長い期間がかかると指摘する。", "say": "確認されているのは、創設の方針が伝えられたことだ。確認されていないのは、発足時期と規模だ。法的根拠と予算、情報共有協定との関係が公開されるかを見たい。", "src": "聯合ニュース(カナダの海外情報機関創設、12/11)"}
+  };
+  const G = {
+    "弾劾訴追案":{"f": "法", "d": "国会が高位公職者の罷免を憲法裁判所に求める手続きを始める議案。", "w": "チョ・ヒデ大法院長の弾劾訴追案が10日に可決された。"},
+    "本会議":{"f": "国会", "d": "国会議員全員が集まり、議案を最終的に表決する会議。", "w": "本会議は午後4時に予定されていたが、遅れた。"},
+    "座り込み":{"f": "政治", "d": "席に座ったり横になったりして、要求を通そうと粘る抗議の方式。", "w": "国民の力の議員らが議長室前で座り込みを行った。"},
+    "無記名投票":{"f": "国会", "d": "投票者の名前を書かずに行う秘密投票。", "w": "弾劾訴追案は無記名投票で表決された。"},
+    "在籍議員":{"f": "国会", "d": "欠員なく国会に籍を置く議員の総数。", "w": "在籍議員299人のうち180人が投票に参加したと伝えられた。"},
+    "職務停止":{"f": "法", "d": "弾劾訴追が可決されると、審判の結果が出るまで権限の行使が止まること。", "w": "チョ大法院長の職務が停止された。"},
+    "憲法裁判所":{"f": "法", "d": "法律や弾劾など憲法の問題を最終的に判断する機関。", "w": "憲法裁判所が罷免するかどうかを審判する。"},
+    "棄却":{"f": "法", "d": "裁判所が請求を受け入れず、退ける決定。", "w": "国民の力が弾劾審判の棄却を求めた。"},
+    "議員総会":{"f": "政治", "d": "ある政党の所属議員が集まり、立場を決める会議。", "w": "国民の力が憲法裁判所前で議員総会を開く。"},
+    "非常戒厳":{"f": "法", "d": "戦時や事変のときに軍が治安を担う非常措置。", "w": "チョ大法院長が12・3非常戒厳の当日の対応を説明した。"},
+    "信任投票":{"f": "政治", "d": "議会が政府の構成案や内閣を信頼して任せるかを問う表決。", "w": "イスラエル議会が信任投票を通した。"},
+    "連立政権":{"f": "政治", "d": "複数の政党が手を組んで、共同で構成した政府。", "w": "アイゼンコットが新連立政権を率いる。"},
+    "クネセト":{"f": "国際", "d": "イスラエル議会の名称。", "w": "クネセトが新政権の構成案を承認した。"},
+    "金融引き締め":{"f": "金融", "d": "中央銀行が金利を上げたり通貨の量を減らしたりして、物価を抑える政策。", "w": "追加の金融引き締めへの懸念がニューヨーク株を押さえた。"},
+    "基準金利":{"f": "金融", "d": "中央銀行が定める金利で、市中の貸出・預金金利の出発点。", "w": "FRBが9日に基準金利を0.25%ポイント引き上げた。"},
+    "原子力潜水艦":{"f": "安全保障", "d": "原子炉を動力に使い、長く水中にとどまれる潜水艦。", "w": "韓米が原子力潜水艦の建造協議を再開する。"},
+    "濃縮":{"f": "安全保障", "d": "核燃料中のウランの割合を高める工程。", "w": "使用済み核燃料の濃縮協議が再開される。"},
+    "再処理":{"f": "安全保障", "d": "使い終えた核燃料から、再び使える物質を取り出すこと。", "w": "濃縮・再処理が協議の議題に挙がった。"},
+    "使用済み核燃料":{"f": "安全保障", "d": "原子炉で使い終えた核燃料。", "w": "使用済み核燃料の濃縮・再処理の協議が再開される。"},
+    "サプライチェーン":{"f": "産業", "d": "原料から最終製品まで続く、生産と流通のつながり。", "w": "フアンCEOは、複雑なサプライチェーンは免責にならないと語った。"},
+    "人事聴聞会":{"f": "行政", "d": "公職の候補者の資質と道徳性を、国会が検証する手続き。", "w": "カン・グムシル、カン・ユジョン両候補者の人事聴聞会が11日に開かれる。"},
+    "国際刑事裁判所":{"f": "国際", "d": "戦争犯罪や人道に対する罪を扱う常設の国際裁判所。", "w": "ピレイ判事がこの裁判所への攻撃を批判した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
