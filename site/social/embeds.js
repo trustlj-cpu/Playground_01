@@ -108,6 +108,8 @@
         var tall = m[1] !== 'track' && m[1] !== 'episode';
         return iframe('https://open.spotify.com/embed/' + m[1] + '/' + m[2], '100%', tall ? 352 : 152, { title: 'Spotify' });
       } },
+    { name: 'video', re: /^https?:\/\/[^\s?#]+\.(mp4|webm|mov|m4v|ogv)(?:[?#][^\s]*)?$/i,
+      make: function (m, url) { return el('video', { src: url, controls: '', playsinline: '', preload: 'metadata', style: 'max-width:100%;max-height:70vh;border-radius:12px;display:block;background:#000' }); } },
     { name: 'vimeo', re: /^https?:\/\/(?:www\.)?vimeo\.com\/(\d+)/i,
       make: function (m) { return iframe('https://player.vimeo.com/video/' + m[1] + '?dnt=1', 560, 315, { title: 'Vimeo' }); } }
   ];
@@ -152,5 +154,11 @@
   st.textContent = '.dd-embed{margin:8px 0;max-width:min(560px,100%)}.dd-embed blockquote{margin:0}.dd-embed iframe{width:100%}';
   (document.head || document.documentElement).appendChild(st);
 
-  window.DDEmbed = { render: render, card: card, services: RULES.map(function (r) { return r.name; }) };
+  function videoFile(file) {
+    if (!file || !/^video\//.test(file.type)) return null;
+    var v = el('video', { controls: '', playsinline: '', preload: 'metadata', style: 'max-width:100%;max-height:70vh;border-radius:12px;display:block;background:#000' });
+    v.src = URL.createObjectURL(file);
+    return el('div', { class: 'dd-embed dd-embed-upload' }, [v]);
+  }
+  window.DDEmbed = { render: render, card: card, videoFile: videoFile, services: RULES.map(function (r) { return r.name; }) };
 })();
