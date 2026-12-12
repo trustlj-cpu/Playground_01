@@ -676,6 +676,7 @@ fs.writeFileSync(path.join(OUT, '404.html'), HEAD('데일리드롭 — 없는 �
 fs.copyFileSync(path.join(__dirname, 'og.png'), path.join(OUT, 'og.png')); fs.copyFileSync(path.join(__dirname, 'og2.png'), path.join(OUT, 'og2.png'));
 if (fs.existsSync(path.join(__dirname, 'og'))) fs.cpSync(path.join(__dirname, 'og'), path.join(OUT, 'og'), { recursive: true }); // 판별 공유 이미지
 fs.cpSync(path.join(__dirname, 'brand'), path.join(OUT, 'brand'), { recursive: true });
+fs.cpSync(path.join(__dirname, 'social'), path.join(OUT, 'social'), { recursive: true }); // 소셜 링크 임베드 (채팅용)
 // 앱용 호 목록(공개 JSON). 앱은 이 파일을 폴링해 새 호를 받는다.
 fs.writeFileSync(path.join(OUT, 'editions.json'), JSON.stringify({ site: SITE, generated_at: new Date().toISOString(), latest: latest.date, ...(latest.slot ? { latest_slot: latest.slot } : {}), editions: [...byRegion('KR')].reverse().map(e => ({ date: e.date, ...(e.slot ? { slot: e.slot, id: e.dkey } : {}), no: e.no, title: `제 ${e.no} 호 · ${fmt(e.date)} ${KO_ED(e.dkey)}`, blurb: e.blurb || '', url: `${SITE}/${e.dkey}/`, html: `${SITE}/${e.dkey}/index.html` })) }, null, 1));
 // 앱용 콘텐츠 API(/app/v1, 스펙 ops/app/API.md): 공개된 호만. 실패해도 사이트 빌드는 계속
