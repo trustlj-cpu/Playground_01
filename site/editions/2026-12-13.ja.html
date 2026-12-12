@@ -1,0 +1,340 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>7,066.17</b>S&amp;P 500 · 12月11日(米国) · 終値 · 前営業日比0.28%上昇 · 相場は単一出典</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>23,587.96</b>ナスダック総合 · 12月11日(米国) · 終値 · 前営業日比1.09%上昇 · 相場は単一出典</div>
+    </div>
+    <div class="dateline"><span>第70号 · 朝刊</span><b>2026年12月13日 日曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="a0">
+      <div class="kick">社会 · 個人情報<span>✓ 4社 · 流出項目の全体と攻撃経路、当局への届け出の有無は未確認</span></div>
+      <h2 class="hl">プルムウォン顧客57万人の個人情報が流出…共同玄関の暗証番号も流出の可能性のある項目に</h2>
+      <p class="deck">プルムウォンが12日、顧客57万人の個人情報が流出したと知らせた。9日に外部の攻撃者がシステムに不正にアクセスし、流出の可能性のある項目には、名前・IDと共同玄関の暗証番号が含まれている。</p>
+      <div class="body">
+        <p>総合食品企業のプルムウォンで、顧客57万人の個人情報が流出した。プルムウォンは12日、オンラインショップのお知らせと個別のショートメッセージで、9日午後8時32分ごろに外部の攻撃者がシステムに不正にアクセスし、顧客の個人情報を無断閲覧した事実が確認されたと知らせた。流出の可能性のある項目には、名前とID、共同玄関の暗証番号が含まれている。共同玄関の暗証番号は、マンションなど集合住宅の出入り口を開ける番号で、配達員が建物に入れるよう、配達の要望欄に書いておく場合が多い。ある報道によると、この暗証番号が流出の対象に入った顧客は5,800人だ。57万人のうち約1%にあたる規模だ。</p>
+        <p>不正アクセスがあった9日夜からお知らせまでは、三日ほどが過ぎた。個人情報保護法は、企業が流出の事実を知った場合、情報主体に知らせ、個人情報保護委員会などに届け出るよう定めている。プルムウォンが当局に届け出たかどうかと、攻撃が行われた経路は確認されていない。名前とID以外に電話番号や住所が含まれているかも、お知らせだけでは分からない。名前と連絡先が一緒に漏れると、宅配業者を装ったメッセージや電話などのスミッシング・ボイスフィッシングに使われうるという点が、こうした流出の一般的な危険だ。プルムウォンが追加の措置と被害確認の結果をどう明らかにするかは、まだ出ていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="a1">
+      <div class="kick">社会 · 交通事故<span>✓ 4社 · 急発進の主張の真偽と令状審査の日程は未確認</span></div>
+      <h3 class="hl">薬水駅の交差点で歩道に突っ込み、歩行者2人死亡…警察、60代の運転者の拘束令状を請求</h3>
+      <div class="one">
+        <p>11日午後、ソウル中区の薬水駅の交差点で、60代の男性が運転する乗用車が速度を上げながら歩道に突っ込んだ。この事故で、50代の男性と60代の女性が死亡し、1人が重傷を負った。警察は12日、運転者について拘束令状を請求した。拘束令状は、被疑者を拘束して捜査したり、裁判に回したりできるよう、裁判所に許可を求める書類で、発付するかどうかは裁判所が審査して決める。運転者は、アクセルペダルを踏んでいないのに車がひとりでに加速した、いわゆる急発進を主張していると報じられた。急発進かどうかは、車に付いた事故記録装置の速度・ペダルの記録と現場の映像などを分析して見極める。事故の原因はまだ確定しておらず、令状審査の日程は伝えられていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="b1"><b>イ・チャンドン監督『可能な愛』、英国の公共放送が選ぶ今年の最高の映画26本に</b><em>英国の公共放送が11日(現地時間)に2026年の最高の映画26本を発表し、『可能な愛』が入った。批評家のニコラス・バーバーは、パク・チャヌク、ポン・ジュノ両監督の話題作と並べて言及した。一社の報道で確認された。</em><span>文化 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="b2"><b>オープンAI、初のAI機器の年内公開を見送り…来年の発売に延期し、中国にサプライチェーン子会社を設立</b><em>オープンAIの初の人工知能ハードウェア機器の年内公開が見送られ、発売は来年に延期された。同社は中国本土に初の子会社を設け、機器のサプライチェーン管理を任せる。</em><span>技術 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="b3"><b>ドイツ・ザクセン・アンハルト州政府を握った極右AfD、初の週末に全国で「禁止せよ」集会</b><em>極右傾向のドイツのための選択肢(AfD)がザクセン・アンハルト州政府を握ってから初の週末となる12日(現地時間)、ドイツ全土で「AfDを禁止せよ」という集会が開かれた。参加規模は確認されておらず、一社の報道で確認された。</em><span>国際 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="b4"><b>トランプ、G20最終日の15日に習近平と夕食会…ホワイトハウス「別途の発表はない」</b><em>ドナルド・トランプ米大統領が14~15日に米国マイアミで開かれるG20首脳会議の最終日の15日、習近平中国国家主席と夕食会を行う。ホワイトハウスは12日、別途の発表はないと明らかにし、貿易休戦の延長が話し合われる可能性が取り沙汰された。</em><span>国際 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="b5"><b>米ミルウォーキーのイスラムセンター前で銃撃、1人死亡…ナチスの紋章入り防弾チョッキの19歳の容疑者も死亡</b><em>11日(現地時間)、米ウィスコンシン州ミルウォーキーのイスラムセンター前での銃撃で、21歳の若者が死亡し、1人が負傷した。ナチスの紋章入りの防弾チョッキを着た19歳の容疑者も死亡し、警察はイスラム教徒を狙った標的攻撃だと明らかにした。ヘイトクライムとみられる。</em><span>国際 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="a2">
+      <div class="kick">政治 · 憲法裁判所・司法<span>✓ 3社 · 集会の参加規模と国民の力の主張に対する憲法裁判所の立場は未確認</span></div>
+      <h3 class="hl">弾劾可決の初の週末、ソウル都心で賛否の集会が対峙…国民の力は大規模糾弾大会、ろうそく行動は罷免を促す</h3>
+      <div class="body">
+        <p>チョ・ヒデ大法院長の弾劾訴追案が国会を通過した後の初の週末となる12日、ソウル都心の各所で、弾劾をめぐる賛否の集会が相次いで開かれた。進歩系団体のろうそく行動は午後4時、ソウル瑞草区のソウル中央地方公訴庁で、弾劾を促す集会を開き「司法府改革」を叫んだ。弾劾に反対する側は「国が台無しだ」というスローガンで対抗した。街では、大法院長を罷免せよという要求と、弾劾を棄却せよという要求が並んで出た。同じ日、政府の大規模開発事業の中止を促す環境団体の記者会見と行進も、都心で一緒に行われた。</p>
+        <p>国民の力は12日、共に民主党主導で弾劾訴追案が強行処理されたとして、これを糾弾する大規模集会を開いた。国民の力は、与党議員である兄が送った訴追案を、弟である憲法裁判所長が判断することになったと主張した。憲法裁判所の弾劾審判はすでに始まっており、国会側の当然職の訴追委員を務める法制司法委員会の与党系議員らは、来週に予定していた中国訪問を取りやめ、審判に備えることにした。憲法裁判所が弾劾を認容するには、裁判官9人のうち6人以上が賛成しなければならない。結論が出る時点は伝えられていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="a3">
+      <div class="kick">スポーツ · Kリーグ<span>✓ 3社 · 得点の順序と時間帯ごとの試合内容は報道ごとに異なり未確定</span></div>
+      <h3 class="hl">光州、昇降プレーオフ第2戦で延長の末2-1の逆転勝ち…Kリーグ1残留、ソウルEランドの昇格3度目の挑戦も実らず</h3>
+      <div class="body">
+        <p>光州FCは12日午後2時、光州ワールドカップ競技場で行われたハナ銀行Kリーグ2026の昇降プレーオフ第2戦で、ソウルEランドを延長の接戦の末に2-1で下した。昇降プレーオフは、1部の下位チームと2部の上位チームがホーム・アンド・アウェーで二試合を戦い、1部の座を争う試合だ。9日にソウル・木洞で行われた第1戦が1-1だったため、光州が二試合合計で上回り、Kリーグ1残留を決めた。光州のファン・フルーンスベンが同点ゴールを決め、勝負は延長でソウルEランドのオウンゴールが出て傾いた。</p>
+        <p>Kリーグ1最下位だった光州は、ある報道によると、この日の前まで28試合連続で勝てなかった。イ・ジョンギュ光州監督は「本当につらかった。今も申し訳ない」と語った。クラブ初の昇格を狙っていたソウルEランドのキム・ドギュン監督は「期待に届かず申し訳ない」と述べた。ソウルEランドは今回も1部の敷居をまたげなかった。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="a4">
+      <div class="kick">国際 · ロシア・ウクライナ<span>✓ 2社 · 停戦の期間・回数と捕虜交換の日付は未確認</span></div>
+      <h3 class="hl">露・ウ年末年始の停戦を推進、捕虜3,404人の交換を準備…停戦期間は双方の主張が食い違い</h3>
+      <div class="body">
+        <p>ウクライナのゼレンスキー大統領は11日(現地時間)、Xに「米国の大統領は停戦を提案し、ウクライナはこれを支持する」と書き込み、クリスマスと新年に合わせた停戦に賛成すると明らかにした。議論されている日付としては、12月24~26日、12月31日~1月2日、1月6~8日が挙がった。トランプ大統領は、ウラジーミル・プーチン・ロシア大統領が年末年始の停戦に同意したと述べ、ロシア大統領府のクレムリンはこれをプーチンの提案だと説明した。双方は、捕虜3,404人を互いに引き渡す交換も準備していると伝えられた。</p>
+        <p>ただ、停戦の形は決まっていない。米国の仲介でロシアとウクライナがそれぞれクリスマス停戦を発表したが、互いに合意したと主張する停戦期間が異なり、紛争の火種が残った。停戦の回数と開始時点、捕虜交換の日付は確認されていない。停戦は戦闘を一定期間止める約束であり、戦争そのものを終わらせる終戦合意とは別だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>3,404人</b><span>交換を準備中の捕虜</span></div>
+        <div><b>12/24~26</b><span>挙がった停戦期間のうち最初</span></div>
+        <div><b>1/6~8</b><span>挙がった停戦期間のうち最後</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>プルムウォン顧客57万人の共同玄関の暗証番号がすべて盗まれたという話が出回っている。</b> <span>確認されているのは、顧客57万人の個人情報が流出し、流出の可能性のある項目に共同玄関の暗証番号が含まれているというプルムウォンのお知らせだ。暗証番号の流出対象が5,800人だという報道はあるが、一社だけから出た数値であり、確認されていない。</span></div>
+        <div><b>薬水駅の事故が急発進と確認されたという話が出回っている。</b> <span>確認されているのは、警察が12日に運転者について拘束令状を請求したという点と、運転者が急発進を主張していると報じられたという点だ。急発進かどうかは確認されていない。</span></div>
+        <div><b>ロシアとウクライナのクリスマス停戦がすでに始まったという話が出回っている。</b> <span>確認されているのは、ゼレンスキー大統領が11日に停戦提案への支持の意思を示し、クレムリンがこれをプーチンの提案だと説明したという点だ。停戦期間は双方の主張が異なり確定しておらず、始まったことは確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 日 12月13日</b><span>ロシアとウクライナが停戦期間を一つにそろえるか、捕虜交換の日付が出るかを見たい。プルムウォンが流出項目と当局への届け出の有無を追加で明らかにするか、薬水駅の運転者の拘束令状の審査日程が出るかも関心事だ。</span><b>今週</b><span>14~15日に米国マイアミでG20首脳会議が開かれ、15日にはトランプ大統領と習近平主席の夕食会が予定されている。貿易休戦の延長の話し合いが出るかが注目点だ。</span><b>あとで</b><span>停戦の候補期間のうち最も早い12月24~26日が近づく。オープンAIの初の機器は、来年の発売に延期された。</span><b>読者へ</b><span>流出のお知らせを受け取ったなら、お知らせに書かれた項目が自分の情報と重なるかをまず確認し、共同玄関の暗証番号が使われていた場所があれば、変えておくといい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "a0":{"kick": "社会 · 個人情報 · ✓ 4社 · 流出項目の全体と攻撃経路、当局への届け出の有無は未確認", "title": "プルムウォン顧客57万人の個人情報が流出…共同玄関の暗証番号も流出の可能性のある項目に", "what": "プルムウォンは12日、オンラインショップのお知らせと個別のショートメッセージで、顧客の個人情報流出を知らせた。9日午後8時32分ごろ、外部の攻撃者がシステムに不正にアクセスし、顧客の個人情報を無断閲覧した事実が確認された。流出の可能性のある顧客は57万人だ。流出の可能性のある項目には、名前とID、共同玄関の暗証番号が含まれている。ある報道によると、共同玄関の暗証番号が流出の対象に入った顧客は5,800人だ。当局への届け出の有無と攻撃経路は確認されていない。", "why": "共同玄関の暗証番号は、暗証番号でありながら住まいの位置とつながる情報であり、一般のアカウント情報より生活に近い。名前・IDと一緒に漏れると、なりすましのメッセージや電話に使われうるため、2次被害の余地がある。流出を知った企業の通知と届け出の義務が実際に守られるかが、こうした事故への対応の基準になる。", "me": "プルムウォンのサービスを使ったことがあるなら、お知らせのメッセージを受け取ったか確認するといい。共同玄関の暗証番号を配達の要望欄に書いておいた場所があるなら、番号を変えたほうがいい。同じIDとパスワードをほかのサービスで使っているなら、そちらも点検しなければならない。", "a": "企業の責任を問うべきだという見方は、三日遅れたお知らせと、当局への届け出の有無がまだ確認されていない点を指摘する。保管する情報の範囲とセキュリティーの水準が適正だったか、検証が必要だという主張だ。", "b": "全体の流出対象のうち、共同玄関の暗証番号が含まれる顧客は一部だという点を見るべきだという見方もある。項目の全体ではなく、確認された範囲の中で対応してこそ、不要な不安を減らせるという説明だ。", "say": "確認されているのは、9日の不正アクセス、57万人の流出の可能性、共同玄関の暗証番号が項目に含まれているというプルムウォンのお知らせだ。確認されていないのは、5,800人という数値が一致するか、当局への届け出、攻撃経路だ。きょうは、プルムウォンが追加のお知らせで項目の全体と届け出の有無を明らかにするかを見たい。", "src": "聯合ニュース(57万人流出、12/12) · SBS(共同玄関の暗証番号の流出、12/12) · 京郷新聞(9日の不正アクセス、12/12) · KBS(暗証番号5,800人、12/12)"},
+    "a1":{"kick": "社会 · 交通事故 · ✓ 4社 · 急発進の主張の真偽と令状審査の日程は未確認", "title": "薬水駅の交差点で歩道に突っ込み、歩行者2人死亡…警察、60代の運転者の拘束令状を請求", "what": "11日午後、ソウル中区の薬水駅の交差点で、60代の男性が運転する乗用車が速度を上げながら歩道に突っ込んだ。この事故で、50代の男性と60代の女性が死亡し、1人が重傷を負った。警察は12日、運転者について拘束令状を請求した。拘束令状は、裁判所が発付するかどうかを審査する。運転者は急発進を主張していると報じられた。事故の原因は確定しておらず、令状審査の日程は伝えられていない。", "why": "急発進の主張は、運転者の供述と車の記録が食い違う場合が多く、結論までに時間がかかる。令状の請求は、警察が逃亡や証拠隠滅のおそれと事案の重大性を裁判所に説明しようとする段階であり、有罪の判断とは別だ。", "me": "ソウル都心の横断歩道や歩道を行き来する人なら、交差点の周辺で車の動きを確かめる習慣が必要だ。運転者なら、急加速の状況でどう対応するか、普段から思い浮かべておくといい。", "a": "厳正な対応が必要だという見方は、歩行者2人が死亡し、歩道に突っ込んだ事故である以上、身柄を拘束しての捜査が適切だと見る。責任の所在を明らかにする最初の段階だという説明だ。", "b": "慎重であるべきだという見方は、運転者が急発進を主張している以上、事故記録装置の分析が出る前には、原因を断定しにくいと見る。拘束は、証拠の確保と逃亡のおそれを基準に判断すべきだという立場だ。", "say": "確認されているのは、歩道への突入事故、歩行者2人の死亡と1人の重傷、警察の12日の拘束令状の請求だ。確認されていないのは、急発進かどうかと令状審査の日程だ。きょうは、裁判所の審査日程が出るかを見たい。", "src": "聯合ニュース(2人死亡、拘束令状、12/12) · SBS(令状請求、12/12) · 京郷新聞(速度を上げて突入、12/12) · MBC(3人死傷、12/12)"},
+    "a2":{"kick": "政治 · 憲法裁判所・司法 · ✓ 3社 · 集会の参加規模と国民の力の主張に対する憲法裁判所の立場は未確認", "title": "弾劾可決の初の週末、ソウル都心で賛否の集会が対峙…国民の力は大規模糾弾大会、ろうそく行動は罷免を促す", "what": "チョ・ヒデ大法院長の弾劾訴追案が可決された後の初の週末となる12日、ソウル都心で賛否の集会が相次いで開かれた。ろうそく行動は午後4時、瑞草区のソウル中央地方公訴庁で弾劾を促した。反対する側は「国が台無しだ」というスローガンで対抗した。同じ日、環境団体の記者会見と行進も行われた。国民の力は大規模な糾弾集会を開き、兄が与党議員で、弟が憲法裁判所長だと主張した。法制司法委員会の与党系議員らは、中国訪問を取りやめた。弾劾の認容には、裁判官6人以上の賛成が必要だ。", "why": "弾劾審判は裁判官の評議で結論を出す手続きであり、街の世論がすぐに結果を決めるわけではない。ただ、双方が同じ日に都心で勢いを誇示することで、憲法裁判所の決定の時点と結論に、政治的な負担が積み重なる構図だ。", "me": "週末の都心の集会で、交通や移動が不便になることがある。憲法裁判所の結論は、司法府の運営とその後の政治日程に影響を与える事案であるため、手続きがどこまで進んだか確認しておくといい。", "a": "弾劾を促す側は、司法府改革が必要だと見て、国会の訴追を正当な手続きと評価する。罷免の決定が出なければならないという要求だ。", "b": "弾劾に反対する側は、訴追が強行処理されたとして、憲法裁判所が棄却すべきだと見る。兄弟の関係を根拠に、審判の公正さに疑問を投げかける主張も、この見方に含まれている。", "say": "確認されているのは、12日の都心の賛否の集会、国民の力の糾弾集会と兄弟の関係の主張、法制司法委員会の議員らの中国訪問の取りやめだ。確認されていないのは、集会の規模と憲法裁判所の決定の時点だ。きょうは、双方の集会が続くかを見たい。", "src": "聯合ニュース(弾劾初の週末の賛否の集会、12/12) · SBS(罷免対棄却、12/12) · 京郷新聞(週末の都心の賛否の集会、12/12)"},
+    "a3":{"kick": "スポーツ · Kリーグ · ✓ 3社 · 得点の順序と時間帯ごとの試合内容は報道ごとに異なり未確定", "title": "光州、昇降プレーオフ第2戦で延長の末2-1の逆転勝ち…Kリーグ1残留、ソウルEランドの昇格3度目の挑戦も実らず", "what": "光州FCが12日午後2時、光州ワールドカップ競技場で行われた昇降プレーオフ第2戦で、ソウルEランドを延長の末に2-1で下した。9日にソウル・木洞で行われた第1戦は1-1だった。光州のファン・フルーンスベンが同点ゴールを決め、延長でソウルEランドのオウンゴールが出た。光州はKリーグ1に残り、ソウルEランドは昇格できなかった。ある報道によると、光州は28試合連続で勝てなかった。イ・ジョンギュ光州監督とキム・ドギュン・ソウルEランド監督は、ともに申し訳ないと述べた。", "why": "昇降プレーオフは1部と2部の境目を分ける試合であるため、一試合の結果がクラブの予算と選手団の構成を大きく変える。最下位のチームが延長の末に生き残ったため、来シーズンの戦力補強の方向が関心を集める。", "me": "Kリーグを応援しているなら、来シーズンの光州とソウルEランドの所属リーグが決まった点を知っておけばいい。昇降制は毎シーズン同じ方式で続く。", "a": "劇的な残留を評価する見方は、28試合未勝利の不振の中でも、終盤の集中力を見せた点を挙げる。勝負どころで耐え抜いた点が意味があるという説明だ。", "b": "ソウルEランドの3度目の挑戦の失敗を惜しむ見方は、昇格が目前だっただけに、悔しさが大きいと見る。監督が期待に届かなかったと述べた点とも通じる。", "say": "確認されているのは、第2戦の延長2-1、第1戦の1-1、光州の残留とソウルEランドの昇格逸失だ。確認されていないのは、得点の順序と試合内容の細部だ。きょうは、両チームのシーズン終了の発表を見たい。", "src": "聯合ニュース(光州の逆転勝ちと残留、12/12) · 朝鮮日報(延長の死闘の末に2対1、12/12) · 聯合ニュースTV(光州Kリーグ1残留、12/12)"},
+    "a4":{"kick": "国際 · ロシア・ウクライナ · ✓ 2社 · 停戦の期間・回数と捕虜交換の日付は未確認", "title": "露・ウ年末年始の停戦を推進、捕虜3,404人の交換を準備…停戦期間は双方の主張が食い違い", "what": "ウクライナのゼレンスキー大統領は11日(現地時間)、Xに、トランプ大統領が提案した停戦を支持すると投稿した。議論されている日付としては、12月24~26日、12月31日~1月2日、1月6~8日が挙がった。トランプ大統領は、プーチン・ロシア大統領が年末年始の停戦に同意したと述べた。クレムリンはこれをプーチンの提案だと説明した。双方は、捕虜3,404人を互いに引き渡す交換も準備していると伝えられた。米国の仲介で双方がそれぞれクリスマス停戦を発表したが、合意したと主張する期間が異なる。", "why": "停戦期間が異なると、一方が約束を破ったという非難が出やすい。捕虜交換は、停戦より確認と履行が容易な合意であり、信頼を築く最初の一歩として使われることもある。", "me": "国内の生活に直接関わることは多くない。ただ、戦争の停戦の有無は、原油価格や穀物価格、為替の雰囲気に影響しうるため、交渉の進行状況を確認しておくといい。", "a": "停戦を歓迎する見方は、短い期間でも銃声がやめば、民間人の被害を減らせ、捕虜交換のような後続の合意の扉が開くと見る。", "b": "懐疑的な見方は、互いに異なる日付を主張している状態では、停戦はすぐに破れうるし、戦闘をしばらく止める約束が終戦につながる保証はないと見る。", "say": "確認されているのは、ゼレンスキー大統領の支持の意思、クレムリンの説明、捕虜3,404人の交換の準備だ。確認されていないのは、停戦の回数と開始時点、交換の日付だ。きょうは、双方が停戦期間を一つにそろえるかを見たい。", "src": "聯合ニュース(異なるクリスマスの停戦主張、12/12) · 京郷新聞(ゼレンスキーの停戦支持、12/12)"},
+    "b1":{"kick": "文化 · ✓ 報道1件", "title": "イ・チャンドン監督『可能な愛』、英国の公共放送が選ぶ今年の最高の映画26本に", "what": "英国の公共放送が11日(現地時間)に2026年の最高の映画26本を発表した。イ・チャンドン監督の『可能な愛』がこのリストに入った。批評家のニコラス・バーバーは、パク・チャヌク監督の映画とポン・ジュノ監督の映画など、韓国映画の話題作と並べて、この作品に言及した。リストには全部で26本が挙がった。この知らせは、一社の報道で確認された。", "why": "海外放送の年末の総括リストは、映画が劇場を離れた後も関心をつなぐ窓口になる。韓国の監督の作品が相次いで言及されると、海外での上映や購入への関心に広がりうる。批評家の一言が、作品に初めて触れる観客の道しるべになることもある。", "me": "まだ見ていないなら、上映館やストリーミングの日程を探すきっかけになる。批評家たちの選定評が気になるなら、原文のリストを開いてみるといい。一緒に言及されたほかの韓国映画も合わせて探せば、比べながら見る楽しみがある。", "a": "歓迎する見方は、独自の視点の韓国映画が、海外の批評界で注目され続けている点を挙げる。", "b": "冷静に見ようという見方は、一つの媒体の年末リストが、作品の興行とすぐにつながるわけではないと見る。", "say": "確認されているのは、英国の公共放送の11日の発表と『可能な愛』の掲載だ。確認されていないのは、ほかの批評界の評価と興行への影響だ。きょうは、国内の公開と上映日程が出るかを見たい。", "src": "京郷新聞(今年の最高の映画26本に選定、12/12)"},
+    "b2":{"kick": "技術 · ✓ 報道2件", "title": "オープンAI、初のAI機器の年内公開を見送り…来年の発売に延期し、中国にサプライチェーン子会社を設立", "what": "オープンAIの初の人工知能ハードウェア機器の年内公開が見送られた。発売は来年に延期された。オープンAIは、中国本土に初の子会社を設けることにした。この子会社は、機器のサプライチェーンの管理を任される。サプライチェーンは、部品を集めて製品を作り出す過程の全体を指す。", "why": "ソフトウェア企業が機器を出すには、部品の調達と組み立てを任せる先が必要だ。機器はサービスと違い、一度出荷すると直しにくく、日程管理が難しい。中国本土に法人を置くのは、製造の現場に近い場所で日程を管理するという選択と見ることができる。", "me": "新しいAI機器を待っていた消費者なら、購入の計画が来年に先送りされる。国内の部品メーカーにも供給日程が変わりうるため、関連の知らせに注目しておくといい。機器の価格や仕様が公開される時点も、合わせて確認しておくといい。", "a": "発売の延期を慎重な選択と見る見方は、完成度を高め、サプライチェーンを整えてから出すほうがいいと見る。", "b": "懸念する見方は、競合他社の機器とサービスが先に市場を押さえうるし、中国の拠点が対立の変数になりうると見る。", "say": "確認されているのは、年内公開の見送り、来年の発売への延期、中国本土の子会社の設立だ。確認されていないのは、機器の正確な発売時点と価格だ。きょうは、会社が追加の説明を出すかを見たい。", "src": "聯合ニュース(AI機器の発売、来年に延期、12/13) · AI Times(中国本土の子会社の設立、12/12)"},
+    "b3":{"kick": "国際 · ✓ 報道1件", "title": "ドイツ・ザクセン・アンハルト州政府を握った極右AfD、初の週末に全国で「禁止せよ」集会", "what": "極右傾向のドイツのための選択肢が、ドイツのザクセン・アンハルト州政府を握った。その後の初の週末となる12日(現地時間)、ドイツ全土で「AfDを禁止せよ」という集会が開かれた。集会の参加規模は確認されていない。この知らせは、一社の報道で確認された。", "why": "政党の禁止は、ドイツ基本法に基づき、憲法裁判所が判断する、非常に重い手続きだ。州政府の権力を握った政党をめぐる対立が街に広がると、連邦レベルの論争につながる。集会のスローガンがそのまま法的な手続きにつながるわけではない点も、知っておくべきところだ。", "me": "ドイツと取引したり、留学・旅行の計画があったりするなら、現地の政治状況をときどき確認しておくといい。ヨーロッパの極右政党の拡大の流れを理解する参考事例になる。ドイツの政治は、欧州連合全体の政策の方向にも影響を与えるため、知らせを継続して見るといい。", "a": "禁止を求める側は、極右勢力が州政府まで握った以上、民主主義の防衛手段を使わなければならないと見る。", "b": "反対する側は、選挙で選ばれた政党を法で阻むのは、支持層の反発を強めうるため、政治的な競争で解決すべきだと見る。両方の見方とも、ドイツの憲法が定めた手続きの中で判断が行われるべきだという前提を置く。", "say": "確認されているのは、ザクセン・アンハルト州政府の変化と12日の反極右集会だ。確認されていないのは、参加規模と禁止手続きの着手の有無だ。きょうは、後続の集会が続くかを見たい。", "src": "聯合ニュース(ドイツの反極右集会、AfD禁止要求、12/13)"},
+    "b4":{"kick": "国際 · ✓ 報道2件", "title": "トランプ、G20最終日の15日に習近平と夕食会…ホワイトハウス「別途の発表はない」", "what": "ドナルド・トランプ米大統領は、14~15日に米国マイアミで開かれるG20首脳会議の最終日の15日、習近平中国国家主席と夕食会を行う。ホワイトハウスは12日、別途の発表はないと明らかにした。両首脳の夕食会では、貿易休戦の延長が話し合われる可能性が取り沙汰された。首脳会議の開催地はマイアミだ。", "why": "米国と中国の貿易休戦は、関税の引き上げを一定期間先送りする約束であり、期限が近づくと市場の関心が高まる。首脳が直接会って延長の可否を話し合う場であるため、合意のシグナルが出うる。ただ、ホワイトハウスが別途の発表をしないとしている以上、結果の公開方法は変わりうる。", "me": "輸出中心の韓国経済は、米中関係に敏感だ。関税と通商の知らせは、為替や株式市場、輸出業種の流れに影響を与えるため、15日以降の発表を確認しておくといい。輸出企業なら、関税の日程が変わるかにとくに気を配る必要がある。", "a": "期待する見方は、首脳が直接会う以上、貿易休戦が延長される可能性が高いと見る。", "b": "慎重な見方は、ホワイトハウスが別途の発表はないと明らかにしただけで、議題と結果が決まったわけではないと見る。", "say": "確認されているのは、15日の夕食会の予定とホワイトハウスの別途の発表がないことだ。確認されていないのは、議題と合意内容だ。きょうは、G20の日程に変化があるかを見たい。", "src": "聯合ニュース(15日に習近平と夕食会、12/13) · 朝鮮日報(貿易休戦の延長の話し合いの可能性、12/13)"},
+    "b5":{"kick": "国際 · ✓ 報道2件", "title": "米ミルウォーキーのイスラムセンター前で銃撃、1人死亡…ナチスの紋章入り防弾チョッキの19歳の容疑者も死亡", "what": "11日(現地時間)、米ウィスコンシン州ミルウォーキーのイスラムセンター前で銃撃があった。21歳の若者が死亡し、1人が負傷した。ナチスの紋章が刻まれた防弾チョッキを着た19歳の容疑者も死亡した。警察は、イスラム教徒を狙った標的攻撃だと明らかにした。ヘイトクライムとみられるという報道が出た。", "why": "宗教施設を狙った攻撃は、特定の集団全体に不安を与える点で、一般の犯罪と違って扱われる。容疑者が過激主義の象徴を示していたなら、犯行の動機と背後を調べる捜査が長引きうる。容疑者が死亡し、直接の供述を聞きにくい点も、捜査の変数になる。", "me": "国内で直接影響を受けることは少ない。ただ、海外旅行中に宗教施設や集会の場所の周辺では、現地の警察の案内に従うのが安全だ。現地の知らせは、公式発表を基準に確認するのがいい。", "a": "ヘイトクライムに厳正に対応すべきだという見方は、宗教施設の警備と過激主義の監視を強化すべきだと見る。", "b": "慎重な見方は、容疑者が死亡して動機を明らかにしにくくなった以上、断定を避け、捜査結果を待つべきだと見る。", "say": "確認されているのは、11日のミルウォーキーのイスラムセンター前の銃撃と死者の発生、警察の標的攻撃との規定だ。確認されていないのは、犯行の動機と背後だ。きょうは、捜査当局の追加の発表を見たい。", "src": "聯合ニュース(ミルウォーキーのモスクで銃乱射、12/12) · 京郷新聞(イスラム教徒を狙った銃撃、12/12)"}
+  };
+  const G = {
+    "共同玄関の暗証番号":{"f": "セキュリティー", "d": "集合住宅の建物の出入り口を開ける番号。", "w": "流出の可能性のある項目に含まれた。"},
+    "無断閲覧":{"f": "セキュリティー", "d": "権限なくシステムに入り込み、情報を開いて見ること。", "w": "外部の攻撃者が顧客の情報を閲覧した。"},
+    "個人情報保護法":{"f": "法・制度", "d": "個人情報の収集・保管・流出への対応を定めた法律。", "w": "流出時に通知と届け出の義務がある。"},
+    "情報主体":{"f": "法・制度", "d": "個人情報の持ち主である当事者。", "w": "流出を知った企業が知らせるべき相手だ。"},
+    "個人情報保護委員会":{"f": "法・制度", "d": "個人情報の保護政策と流出事故を扱う政府機関。", "w": "届け出の有無が確認されていない。"},
+    "スミッシング":{"f": "セキュリティー", "d": "メッセージ内のリンクで情報を抜き取ったり、金をだまし取ったりする手口。", "w": "流出した情報が2次犯罪に使われうる。"},
+    "ボイスフィッシング":{"f": "セキュリティー", "d": "電話で人をだまし、金や情報をだまし取る犯罪。", "w": "流出した情報が利用されうる。"},
+    "拘束令状":{"f": "法・制度", "d": "被疑者を拘束できるよう、裁判所に許可を求める書類。", "w": "警察が運転者について請求した。"},
+    "急発進":{"f": "交通", "d": "ペダルを踏んでいないのに車が急に速度を出す現象、またはその主張。", "w": "運転者が急発進を主張した。"},
+    "事故記録装置":{"f": "交通", "d": "事故の前後の速度やペダル操作などを保存する車の装置。", "w": "急発進かどうかの分析に使われる。"},
+    "弾劾訴追":{"f": "法・制度", "d": "国会が高位公職者の罷免を求め、審判を請求する手続き。", "w": "大法院長の弾劾訴追案が国会を通過した。"},
+    "弾劾審判":{"f": "法・制度", "d": "憲法裁判所が弾劾訴追された公職者を罷免するかどうかを判断する裁判。", "w": "憲法裁判所の弾劾審判がすでに始まった。"},
+    "訴追委員":{"f": "法・制度", "d": "弾劾審判で国会を代表して訴追を担当する人。", "w": "法制司法委員会の議員らが審判に備える。"},
+    "認容":{"f": "法・制度", "d": "裁判で請求を受け入れる決定。", "w": "弾劾の認容には裁判官6人以上の賛成が必要だ。"},
+    "昇降プレーオフ":{"f": "リーグ制度", "d": "1部の下位チームと2部の上位チームが1部の座をかけて戦う試合。", "w": "光州がソウルEランドを下した。"},
+    "停戦":{"f": "安保", "d": "戦争中、一定期間、戦闘を止めると決める約束。", "w": "ロシアとウクライナが年末年始の停戦を推進する。"},
+    "捕虜交換":{"f": "安保", "d": "戦争中に捕らえた相手の兵士を互いに返す合意。", "w": "捕虜3,404人の交換を準備中だ。"},
+    "クレムリン":{"f": "国際", "d": "ロシアの大統領府で、ロシア大統領府を指す言葉。", "w": "停戦をプーチンの提案だと説明した。"},
+    "終戦合意":{"f": "安保", "d": "戦争そのものを終わらせると決める合意。", "w": "停戦とは別だ。"},
+    "貿易休戦":{"f": "経済", "d": "貿易摩擦の中にある国々が、関税の引き上げのような措置を一定期間先送りすると決めた約束。", "w": "G20の夕食会で延長の話し合いが取り沙汰された。"},
+    "サプライチェーン":{"f": "経済", "d": "部品の調達から生産・流通まで、製品が作られる過程の全体。", "w": "オープンAIが中国に管理を担う子会社を設ける。"},
+    "ヘイトクライム":{"f": "法・制度", "d": "人種・宗教など特定の集団への偏見から行われる犯罪。", "w": "ミルウォーキーの銃撃がヘイトクライムとみられる。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

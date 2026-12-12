@@ -1,0 +1,338 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>KOSPI · 12/7 · 期間内に完了した終値の相場なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>ウォン/ドル為替レート · 12/7 · 期間内に完了した終値の相場なし</div>
+    </div>
+    <div class="dateline"><span>第65号 · 朝刊</span><b>2026年12月8日 火曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">産業 · サイバーセキュリティ<span>✓ 4社 · 残る5か所の再開時期・流出の有無は未確認</span></div>
+      <h2 class="hl">LGエネルギーソリューション、生産施設15か所のうち10か所が再稼働…サイバー攻撃後に順次復旧</h2>
+      <p class="deck">サイバー攻撃で世界の生産を止めていたLGエネルギーソリューションが、7日夜の時点で15か所のうち10か所を再び稼働させている。残る5か所がいつ戻るかは、まだ伝えられていない。</p>
+      <div class="body">
+        <p>LGエネルギーソリューションがサイバー攻撃を受けて世界の生産施設の稼働を止めたあと、7日に順次再開している。会社はこの日午後3時に米国内の生産施設7か所を先に再稼働させ、午後10時時点で世界15か所のうち10か所が稼働中だと明らかにした。15か所のうち10か所なら、3分の2が戻った計算だ。攻撃はシステムを暗号でロックしたうえで見返りを要求するランサムウェアとみられるという報道が出たが、攻撃の方法と主体は確定していない。会社は被害の拡大を防ぐため、複数の国の生産施設を一斉に止める道を選び、今回の事故は会社の歴史上初めての全面的な稼働停止と伝えられた。</p>
+        <p>被害規模は公開されていない。止まっていた施設の稼働率がどれだけ早く上がるかによって、生産の遅れの大きさが変わる。まだ再開していない5か所がいつ戻るのか、攻撃で技術や顧客情報が流出したのかは確認されていない。LG電子も今回の事故のあと、緊急のセキュリティ点検に入ったと伝えられた。前号で伝えたとおり、生産が止まったのは7日より前のことで、いまの焦点は正常な軌道にどれだけ早く復帰するかだ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>ランサムウェア<i>サイバーセキュリティ</i></b><p>コンピューターシステムのファイルを暗号でロックしたうえで、解除する見返りに金銭を要求する悪意のあるプログラムだ。</p></div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">文化 · 映画<span>✓ 3社 · 授賞式の結果は来年1月</span></div>
+      <h3 class="hl">『可能な愛』ゴールデン・グローブ賞4部門でノミネート…チョン・ドヨン、韓国の俳優として初の主演女優賞候補</h3>
+      <div class="one">
+        <p>イ・チャンドン監督の映画『可能な愛』が米国のゴールデン・グローブ賞のノミネートに入った。ノミネートの発表は韓国時間の7日夜にあり、この映画は作品賞、チョン・ドヨンの主演女優賞、非英語脚本賞、外国語作品賞など4部門に名を連ねた。チョン・ドヨンは韓国の俳優として初めてゴールデン・グローブ賞の主演女優賞候補になった。この映画はネットフリックスが公開した作品で、韓国映画がゴールデン・グローブ賞で4部門の候補に入ったのも初めてという報道が出た。今年のドラマ部門の主演女優賞候補6人のうち5人が非英語圏の作品から出た点も目を引く。チョン・ドヨンはこれに先立ち、ニューヨークとロサンゼルスの映画批評家協会の演技賞も受けたと伝えられた。授賞式は来年1月に開かれる予定で、受賞の行方はそのときに分かる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>米政府閉鎖の期限は11日…イラン戦争の予算が最大の焦点に浮上</b><em>米議会は11日(現地時間)までに暫定予算で合意してこそ、政府閉鎖を避けられる。イラン戦争の追加予算をどこまで認めるかをめぐり、合意する時間が足りないという見通しが出ている。</em><span>国際 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>慶尚北道ヨンドクのフェドン貯水池で堤防の一部が流失、下流の住民が避難…ポハンにも避難メッセージ</b><em>7日に降った冬の豪雨でヨンドクのフェドン貯水池の堤防の一部が流失して住民が避難し、ポハンのチャミョン川周辺にも避難メッセージが出された。どちらも人的被害は報告されていない。</em><span>社会 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>陳吉寧の失脚で、後任の上海党書記に張国清副首相…次期指導部の候補に挙がる</b><em>調査を受けている陳吉寧の後任の上海党書記に、張国清副首相が発表された。張副首相は副首相の職にとどまったまま上海を担当すると伝えられている。</em><span>国際 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>アン・セヨン、BWF年間最優秀女子選手に4年連続受賞…史上初</b><em>アン・セヨンが7日、世界バドミントン連盟の授賞式で女子シングルスの年間最優秀選手に選ばれ、4年連続で受賞した。この部門の連続受賞記録としては史上初だ。</em><span>スポーツ · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>オランダの通商相、ASMLを締め付けるマッチ法を阻止するため訪米</b><em>マッチ法は、ASMLの対中輸出規制を広げる米国の法案だ。年内に処理される国防授権法に盛り込まれる可能性が高まったという報道が出ると、オランダが緊急対応に乗り出した。</em><span>国際 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">政治 · 与党<span>✓ 3社 · 二人の直接の立場は未確認</span></div>
+      <h3 class="hl">イ・ジェミョン大統領、与党の当選4回の重鎮との晩さん会のあと、キム・ミンソク、チョン・チョンレと別途会談…党内対立の収拾を要請</h3>
+      <div class="body">
+        <p>イ・ジェミョン大統領は7日、青瓦台で共に民主党の当選4回の重鎮議員13人と約4時間30分にわたって晩さん会をし、続いてキム・ミンソク、チョン・チョンレの二人と80分間、別途会った。晩さん会に先立ち、チョン・チョンレが記者会見でキム・ミンソクを狙った批判を出し、党内の対立が大きくなっていた。イ大統領は重鎮たちに、小さな違いを超えて歴史的な使命感を持つべきだとして党内の対立を解いてほしいと要請し、両極端の白黒論理と二分法から抜け出すべきだとも述べたと青瓦台が伝えた。</p>
+        <p>青瓦台は、別途の会談でチョン・チョンレがいわゆる「反・分・新」、つまり反明・分裂主義・新天地の3者連合という主張で被害を受けた党員への謝罪と責任、再発防止を求め、キム・ミンソクがこれを積極的に受け入れたと明らかにした。青瓦台の発表のほかに、二人が直接出した立場はまだ確認されていない。対立が実際に収まったのか、党としての後続措置が出るのかは、これから見守るところだ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">国際 · 企業<span>✓ 3社 · 合算の企業価値の推計は報道ごとに異なる</span></div>
+      <h3 class="hl">テスラ・スペースX、合併協議が終了…企業価値の評価で最後まで合意できず</h3>
+      <div class="body">
+        <p>テスラとスペースXは7日(現地時間)、合併協議を終えたと、それぞれ米証券取引委員会に出した開示で明らかにした。テスラは企業価値の評価など取引条件で合意できなかったとし、スペースXも価格とその他の条件で合意できなかったとした。両社は10月に合併の検討のために設けた特別委員会を、それぞれ解散した。合併していれば合算の企業価値が3兆5千億ドル前後の超大型企業になるところだったが、推計は報道ごとに少しずつ異なる。</p>
+        <p>核心の争点は、テスラの株主が株式1株当たりスペースXの株式をどれだけ受け取るかを決める交換比率だった。テスラの取り分を高く見積もるほど、スペースXの既存株主の持ち分が減る構造のため、双方とも高い評価額を掲げて平行線をたどったと伝えられた。スペースXは今後、独自の事業戦略に集中すると明らかにした。ニューヨーク株式市場の取引開始直後にテスラ株が大きく下げたという報道も出たが、下げ幅は報道ごとに異なる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">国際 · 安全保障<span>✓ 4社 · 正確な経緯は調査中</span></div>
+      <h3 class="hl">ホルムズ近くで墜落した米F-16、別の米軍機の「誤った標的指定」が原因…中央軍が暫定結論</h3>
+      <div class="body">
+        <p>米中央軍は、ホルムズ海峡付近で墜落したF-16が、同じ米軍の別の航空機が標的を誤って指定したために撃墜されたという暫定結論を発表した。パイロットは12月4日に緊急脱出したあと救助され、健康状態は良好だ。当時F-16は、イランのドローンとミサイルの脅威から船舶を守る任務中だったと伝えられた。墜落地点はオマーン沿岸の近くだ。</p>
+        <p>イランは当初、自国の防空網が撃墜したと主張したが、これを取り下げ、その後、防空網の資料に米軍の別のF-16が撃ったミサイルが現れていると明らかにしたと伝えられている。一部の報道によると、米軍は友軍による射撃という表現の代わりに「誤った標的指定」という用語を使っている。正確な経緯は調査が進行中で、結果は出ていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>12月4日</b><span>パイロットの緊急脱出・救助</span></div>
+        <div><b>1機</b><span>墜落機を誤って狙った別の米軍機</span></div>
+        <div><b>調査中</b><span>正確な経緯はまだ未確認</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>LGエネルギーソリューションがハッキングで技術と顧客情報を奪われたという話が出回っている。</b> <span>会社が情報流出を公式に確認したことはない。攻撃の方法もランサムウェアとみられるという程度で、被害規模は公開されていない。</span></div>
+        <div><b>テスラとスペースXの合併協議がまもなく再開されるという話が出回っている。</b> <span>両社はそれぞれ出した開示で、合意できず協議を終えたと明らかにし、特別委員会も解散した。再開の計画は開示に盛り込まれていない。</span></div>
+        <div><b>墜落した米軍のF-16をイランが撃墜したという主張が広がった。</b> <span>米中央軍は、別の米軍機の誤った標的指定が原因だという暫定結論を出した。イランも最初に出した撃墜の主張を取り下げたと伝えられている。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 火 12月8日</b><span>LGエネルギーソリューションがまだ再開できていない5か所の生産施設の稼働日程を明らかにするか、ヨンドクのフェドン貯水池の堤防流失の原因調査が始まるかが注目点だ。民主党では、青瓦台での会談のあと、チョン・チョンレとキム・ミンソクが直接立場を出すかが見どころだ。</span><b>今週</b><span>米議会の暫定予算協議の期限は現地時間11日だ。合意できなければ、連邦政府の一部業務が止まる政府閉鎖が始まりうる。争点はイラン戦争の追加予算だ。</span><b>あとで</b><span>ゴールデン・グローブ賞の授賞式が来年1月に開かれ、『可能な愛』とチョン・ドヨンの受賞の行方が分かる。オランダと米国のマッチ法の交渉の結果は、国防授権法の処理の過程で明らかになる。</span><b>読者へ</b><span>大雨で河川や貯水池の水位が上がった地域では、自治体の災害メッセージと避難案内をまず確認し、サイバー事故の知らせが出たら、会社の告知以外の出所不明のリンクは開かないほうがよい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる二社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "産業 · サイバーセキュリティ · ✓ 4社 · 残る5か所の再開時期・流出の有無は未確認", "title": "LGエネルギーソリューション、生産施設15か所のうち10か所が再稼働…サイバー攻撃後に順次復旧", "what": "LGエネルギーソリューションはサイバー攻撃を受けたあと、世界15か所の生産施設の稼働を止めた。7日午後3時に米国内の生産施設7か所が先に再開された。同日午後10時時点で15か所のうち10か所が稼働中だと会社が明らかにした。攻撃はランサムウェアとみられるという報道が出た。被害規模は公開されていない。LG電子は緊急のセキュリティ点検に入ったと伝えられた。", "why": "バッテリー工場は、複数の国の設備が一つの管理システムで結ばれているため、一か所が破られると他に広がりうる。そのため被害の拡大を防ごうと、あえてすべてを止める選択が出てくる。止まっていた期間の生産の遅れは、在庫と稼働率の回復速度によって大きさが変わる。", "me": "電気自動車やエネルギー貯蔵装置に使われるバッテリーの納入を受ける企業とその部品の協力会社には、納期の遅れの知らせが続くかもしれない。株価や取引先の知らせを見るときは、会社が公式に発表した再開か所数をまず確認すればよい。", "a": "早い再稼働を評価する見方は、15か所のうち10か所が一日のうちに戻ったのは初期対応が機能した兆しだと見る。システムを切り離して拡大を防いだ判断が被害を減らしたという解釈だ。", "b": "慎重な見方は、攻撃の方法と情報流出の有無が確認されておらず、5か所が残っている点を指摘する。世界の施設が一斉に止まったこと自体がセキュリティ構造の弱点を示しているという指摘だ。", "say": "確認されたのは、7日夜の時点での10か所の再開と、被害規模の未公開だ。確認されていないのは、攻撃の主体と方法、情報流出の有無、残る5か所の再開時期だ。きょうは、会社が再開か所数をさらに増やして発表するか、被害額が公開されるかを見ればよい。", "src": "聯合ニュース(生産再稼働の手順、12/7) · 京郷新聞(15か所のうち10か所再稼働、12/7) · 韓国経済(10か所で生産再開、12/7) · 毎日経済(7か所で生産再開、12/7)"},
+    "s2":{"kick": "文化 · 映画 · ✓ 3社 · 授賞式の結果は来年1月", "title": "『可能な愛』ゴールデン・グローブ賞4部門でノミネート…チョン・ドヨン、韓国の俳優として初の主演女優賞候補", "what": "イ・チャンドン監督の映画『可能な愛』が米国のゴールデン・グローブ賞のノミネートに入った。ノミネートの発表は韓国時間の7日夜にあった。この映画は、作品賞、チョン・ドヨンの主演女優賞、非英語脚本賞、外国語作品賞など4部門に指名された。チョン・ドヨンは韓国の俳優として初めて主演女優賞の候補になった。映画はネットフリックスが公開した作品だ。今年のドラマ部門の主演女優賞候補6人のうち5人が非英語圏の作品から出たという。", "why": "ゴールデン・グローブ賞は米国の映画・放送界が贈る賞なので、ノミネートだけでも北米市場で作品が知られるきっかけになる。韓国の俳優がこの部門の候補に入った前例がなかった点で、意味が大きい。", "me": "ネットフリックスでこの映画を見られる読者なら、授賞式の前に見てみる価値がある。授賞式の日程は来年1月なので、これから数週間、関連の知らせが続くだろう。", "a": "祝福の見方は、非英語圏の映画が米国の賞で存在感を高める流れの延長線上にあると見る。4部門でのノミネートは作品全体が認められたという意味だという評価だ。", "b": "冷静な見方は、ノミネートと受賞は別の問題だと指摘する。同じ部門に非英語圏の候補が5人も集まり、競争が激しい点も挙げられる。", "say": "確認されたのは、4部門のノミネートと、チョン・ドヨンの韓国の俳優初の主演女優賞候補という記録だ。受賞の結果はまだ決まっていない。今後は、授賞式の日付と、ほかの賞のノミネート発表を見ればよい。", "src": "聯合ニュース(チョン・ドヨン初の候補、12/7) · 韓国経済(4部門でノミネート、12/7) · 京郷新聞(作品賞など4部門でノミネート、12/7)"},
+    "s3":{"kick": "政治 · 与党 · ✓ 3社 · 二人の直接の立場は未確認", "title": "イ・ジェミョン大統領、与党の当選4回の重鎮との晩さん会のあと、キム・ミンソク、チョン・チョンレと別途会談…党内対立の収拾を要請", "what": "イ・ジェミョン大統領は7日、青瓦台で共に民主党の当選4回の重鎮議員13人と晩さん会をした。晩さん会は約4時間30分続いた。続いてキム・ミンソク、チョン・チョンレの二人と80分間、別途会談した。青瓦台は、大統領が重鎮たちに党内の対立を解いてほしいと要請したと明らかにした。青瓦台は、チョン・チョンレが謝罪と責任、再発防止を求め、キム・ミンソクがこれを積極的に受け入れたと伝えた。晩さん会に先立ち、チョン・チョンレは記者会見を開いてキム・ミンソクを批判した。", "why": "与党内の対立は、国政運営と立法日程に直接影響する。大統領が自ら仲裁に乗り出したことは、対立が党運営の負担として大きくなったという兆しでもある。", "me": "政党内部の対立は、すぐには生活に関わらないように見えるが、予算と法案の処理速度を左右する。今回の会談の結果が後続の立法日程にどう影響するかが、読者にとって重要な点だ。", "a": "収拾を評価する見方は、大統領が二人を直接呼んで、謝罪の受け入れまで引き出した点を挙げる。対立が大きくなる前に線を引いた措置だという評価だ。", "b": "懐疑的な見方は、青瓦台の発表だけが出て、当事者の直接の立場がない点を指摘する。根本的な対立が残っていて、形式的な収拾にとどまりうるという懸念だ。", "say": "確認されたのは、晩さん会の時間と、青瓦台が明らかにした謝罪の受け入れだ。確認されていないのは、二人の直接の立場と、党としての後続措置だ。きょうは、二人が公の発言を出すかを見ればよい。", "src": "聯合ニュース(青瓦台の発表、12/8) · 朝鮮日報(6時間の晩さん会、12/8) · 週刊京郷(チョン・チョンレの記者会見、12/7)"},
+    "s4":{"kick": "国際 · 企業 · ✓ 3社 · 合算の企業価値の推計は報道ごとに異なる", "title": "テスラ・スペースX、合併協議が終了…企業価値の評価で最後まで合意できず", "what": "テスラとスペースXは7日(現地時間)、合併協議を終えたと発表した。テスラは米証券取引委員会に出した開示で、企業価値の評価など取引条件で合意できなかったと明らかにした。スペースXも開示で、価格とその他の条件で合意できなかったと明らかにした。両社は10月に設けた特別委員会を、それぞれ解散した。スペースXは独自の事業戦略に集中すると述べた。合算の企業価値の推計は3兆5千億ドル前後で、報道ごとに少しずつ異なる。", "why": "合併協議では、交換比率が一方の株主の持ち分の希薄化の幅を決める。テスラの価値を高く見積もるほどスペースXの株主の取り分が減り、双方が譲りにくい構造だった。合併が成立しなければ、両社はそれぞれ市場の評価を受ける道に戻る。", "me": "テスラやスペースX関連の銘柄を持つ投資家なら、合併への期待が織り込まれていた価格が調整を受けうる。合併の知らせに応じて動いた株価は、事実を確認してから判断するのがよい。", "a": "合併への期待がくじかれたことを否定的に見る見方は、両社の資源と技術を合わせる構想が止まったと評価する。市場の衝撃も避けられないという立場だ。", "b": "慎重な見方は、合併がなくてもそれぞれの事業が独立して回る点を挙げる。互いに高すぎる評価額を提示した点で、無理な合併を避けた結果だという解釈だ。", "say": "確認されたのは、両社の開示に盛り込まれた協議の終了と特別委員会の解散だ。合算価値の推計と株式市場の反応の幅は、報道ごとに異なる。今後は、両社の後続の開示と株価の動きを見ればよい。", "src": "聯合ニュース(合併不成立、12/7) · 韓国経済(合併挫折、12/7) · 京郷新聞(合併決裂、12/7)"},
+    "s5":{"kick": "国際 · 安全保障 · ✓ 4社 · 正確な経緯は調査中", "title": "ホルムズ近くで墜落した米F-16、別の米軍機の「誤った標的指定」が原因…中央軍が暫定結論", "what": "米中央軍は、ホルムズ海峡付近で墜落したF-16が、別の米軍航空機の誤った標的指定のために撃墜されたという暫定結論を示した。パイロットは12月4日に緊急脱出し、救助された。健康状態は良好だという。当時F-16は、イランのドローンとミサイルから船舶を守る任務中だった。イランは当初、防空網による撃墜を主張したが、取り下げた。正確な経緯は調査中だ。", "why": "中東の海域で米軍の戦力が密集して動く状況では、識別や標的指定がずれると、味方どうしで被害を出しうる。イランの責任の有無をめぐる外交・軍事上の対立の解釈を変えうる案件だ。", "me": "ホルムズ海峡は原油輸送の重要な通り道だ。ここでの軍事的緊張は、原油価格と為替に影響しうるので、エネルギー価格を気にする読者にとって意味がある。", "a": "イランの責任ではないという結論に安心する見方は、偶発的な衝突が拡大する危険が減ったと見る。事故の原因を迅速に公開した点も評価する。", "b": "警戒する見方は、暫定結論にすぎず、調査の結果が変わりうると指摘する。用語を和らげているという報道を挙げて、透明性をめぐる論争も提起されている。", "say": "確認されたのは、中央軍の暫定結論とパイロットの生存だ。確認されていないのは、調査の最終結果と責任の所在だ。きょうは、中央軍の追加発表とイランの公式の立場を見ればよい。", "src": "京郷新聞(味方への誤認射撃、12/7) · 東亜日報(標的の誤認、12/7) · Reuters(米軍機撃墜、12/6) · AP(誤った標的指定、12/6)"},
+    "i1":{"kick": "国際 · ✓ 報道2件", "title": "米政府閉鎖の期限は11日…イラン戦争の予算が最大の焦点に浮上", "what": "米連邦議会は現地時間11日までに予算案で合意してこそ、政府閉鎖を避けられる。政府閉鎖は、予算が途切れて連邦政府の一部業務が止まることだ。議会はイラン戦争の追加予算をどこまで認めるかをめぐって協議している。合意する時間が足りないという見通しが出た。予算が期限内に通らなければ、連邦政府の一部業務が止まる。", "why": "イラン戦争の費用をすべて承認するのか制限するのかは、議会と行政府が戦争の継続の可否にどんな線を引くかと直結している。予算協議が戦争政策の採決に変わった格好だ。米議会が予算案を期限内に処理できなかった例は以前にもあり、そのたびに連邦公務員の一時帰休と一部サービスの中断が続いた。", "me": "政府閉鎖が起きると、米国の経済指標の発表や、航空・国立公園のようなサービスに支障が出うる。米国の株式市場と為替の変動を見る投資家は、11日の前後の知らせを気にかけておく価値がある。今回の争点は、予算協議がイラン戦争の政策論争に広がった点だ。", "a": "与党側の見方は、国防費の支援が必要で、防衛目的に限った折衷で接点を見いだせると見る。", "b": "野党側の見方は、戦争費用を無制限に承認できないとして、使用制限の文言を求める。", "say": "確認されたのは、11日の期限とイラン戦争予算の争点だ。合意の有無と内容は決まっていない。11日までに暫定予算が通るかを見ればよい。", "src": "聯合ニュース(政府閉鎖の期限が迫る、12/8) · 京郷新聞(政府閉鎖D-5、12/7)"},
+    "i2":{"kick": "社会 · ✓ 報道2件", "title": "慶尚北道ヨンドクのフェドン貯水池で堤防の一部が流失、下流の住民が避難…ポハンにも避難メッセージ", "what": "7日、慶尚北道ヨンドク郡のフェドン貯水池で堤防の一部が流失した。下流の住民は避難した。同日、ポハンのチャミョン川周辺にも避難メッセージが出された。事故は7日に降った冬の豪雨のなかで起きた。どちらも人的被害は報告されていない。堤防が流失した原因は確認されていない。", "why": "冬に大雨が降り、貯水池と河川が一斉に増水した点が異例だ。堤防が流失すると下流の村が短い時間で危険になるため、迅速な避難案内が重要だ。復旧作業が始まれば、下流の住民が戻る時期と補償の問題も続いて議論されるだろう。", "me": "雨の多い地域に住む読者は、自治体の災害メッセージと避難所の位置をあらかじめ確認しておくとよい。貯水池や河川の周辺の道路は、水位が下がってもしばらくは通行に注意が必要だ。貯水池の近くの道路が通れなくなれば通勤の道が変わりうるので、自治体の案内を確認するのがよい。", "a": "防災対応を評価する見方は、災害メッセージと避難指示が早く出て人的被害を防いだと見る。", "b": "点検が必要だという見方は、堤防がなぜ流失したのか、原因調査が必要だと指摘する。施設の管理に問題がなかったか確認すべきだという立場だ。", "say": "確認されたのは、堤防の一部の流失と住民の避難、人的被害の未報告だ。流失の原因は確認されていない。きょうは、原因調査の着手と復旧の状況を見ればよい。", "src": "聯合ニュース(ヨンドク貯水池の緊急措置、12/7) · 京郷新聞(フェドン貯水池の流失、12/7)"},
+    "i3":{"kick": "国際 · ✓ 報道2件", "title": "陳吉寧の失脚で、後任の上海党書記に張国清副首相…次期指導部の候補に挙がる", "what": "中国共産党は、陳吉寧の後任の上海党書記に張国清国務院副首相を発表した。陳吉寧は調査を受けている。張国清は副首相の職にとどまったまま上海党書記を務めると伝えられている。張国清は次期指導部の候補に挙がる。陳吉寧の容疑の内容は確認されていない。", "why": "上海党書記は、中国で最も重みのある地方の職位の一つとされる。後任人事は、来年の党大会を控えた指導部の構図に影響する。兼職の構造は、後任の選定が急だったことを示すという解釈もある。", "me": "上海は韓国企業の中国事業の拠点が多い所だ。中国の政治の変化は投資や規制の環境に影響しうるので、中国事業の関係者は後続の人事を見守る価値がある。中国の指導部の交代期には経済政策の方向も取り沙汰されるので、韓国の輸出企業は上海地域の規制の変化を確認してみる価値がある。", "a": "安定的な人事と見る見方は、経験豊富な副首相を投入して空白を素早く埋めたと評価する。", "b": "別の見方は、高官が相次いで調査を受ける状況が、指導部内部の緊張を示していると指摘する。", "say": "確認されたのは、張国清の任命と兼職だ。陳吉寧の容疑の具体的な内容は確認されていない。今後、党大会を控えた追加の人事発表と、上海地域の知らせを引き続き確認すればよい。後任人事が地域政策の基調に変化をもたらすかも関心事だ。", "src": "聯合ニュース(上海党書記に張国清、12/7) · SCMP(上海の新しい党書記、12/7)"},
+    "i4":{"kick": "スポーツ · ✓ 報道2件", "title": "アン・セヨン、BWF年間最優秀女子選手に4年連続受賞…史上初", "what": "アン・セヨンが7日、世界バドミントン連盟の授賞式で、女子シングルスの年間最優秀選手に選ばれた。この賞を4年連続で受けたのは初めてだという。この部門の連続受賞記録としては史上初という説明が出た。授賞式の知らせは7日に伝えられた。", "why": "シングルス種目で4年連続の最優秀選手に選ばれたことは、一人の選手の時代が続いていることを示す。種目全体の人気と後援にも影響する。連続受賞は、毎年の成績が安定して最高水準だったという意味だ。", "me": "バドミントンを楽しむ読者には、国際大会の中継と代表チームの知らせが増えるきっかけになる。ワールドツアー・ファイナルズなど残りの試合日程を確認してみる価値がある。この賞は、世界バドミントン連盟が一年の成績を総合して授賞式で発表するものだ。", "a": "記録を高く評価する見方は、連続受賞が圧倒的な競技力の結果だと見る。", "b": "慎重な見方は、個人の記録に加えて、選手のけがの管理と日程の負担をあわせて見る必要があると指摘する。", "say": "確認されたのは、4年連続の受賞だ。今年の戦績の数値は、報道によって表記が違うことがある。今後は、残りの大会の結果を見ればよい。今後続く国際大会でもこの記録が続くかが関心事だ。受賞の発表のあと、選手の次の大会の日程と体調、そして所属チームと協会の日程管理もあわせて取り沙汰されるだろう。", "src": "聯合ニュース(BWF4連覇、12/7) · 日刊スポーツ(アン・セヨン受賞、12/8)"},
+    "i5":{"kick": "国際 · ✓ 報道2件", "title": "オランダの通商相、ASMLを締め付けるマッチ法を阻止するため訪米", "what": "オランダの通商相が米国へ向かう。米議会が進めるマッチ法を阻止するための訪問だ。マッチ法は、ASMLの対中販売を制限する内容だ。法案が通れば、輸出規制の範囲が広がりうる。法案が年内に処理される国防授権法に盛り込まれる可能性が高まったという報道が出た。オランダ政府はこれに緊急対応に乗り出した。", "why": "ASMLは先端半導体装置を作る中核企業なので、販売制限は半導体サプライチェーン全体に影響する。オランダは、法案が自国の利益を侵害すると見ている。ASMLの装置は、多くの国の半導体工場で使われる中核設備だ。", "me": "サムスン電子やSKハイニックスのような韓国の半導体企業もASMLの装置を使っている。装置の輸出規制が広がれば、装置の調達や中国工場の運営に影響しうる。法案の処理の過程で、韓国企業の装置調達に影響があるか確認する必要がある。", "a": "米国側の見方は、中国の先端半導体の製造能力を遅らせるには、規制を広げるべきだと見る。", "b": "オランダ側の見方は、法案が企業と国家主権を侵害すると見る。同じ時期にほかの企業の対中輸出が認められているのと釣り合わないという主張だ。", "say": "確認されたのは、オランダの通商相の訪米と、法案の国防授権法への盛り込みの可能性の報道だ。法案が通るかどうかは決まっていない。今後は、議会の日程を見ればよい。", "src": "聯合ニュース(通商相の訪米、12/8) · DutchNews(マッチ法のロビー活動、12月)"}
+  };
+  const G = {
+    "ランサムウェア":{"f": "サイバーセキュリティ", "d": "コンピューターのファイルを暗号でロックしたうえで、解除する見返りに金銭を要求する悪意のあるプログラム。", "w": "LGエネルギーソリューションへの攻撃がこの型とみられるという報道。"},
+    "稼働率":{"f": "製造", "d": "設備が実際に動いた割合。", "w": "再開後に稼働率が上がってこそ、生産の遅れが減る。"},
+    "開示":{"f": "金融", "d": "会社が重要な情報を法に従って公開すること。", "w": "テスラ・スペースXが合併の終了を開示で明らかにした。"},
+    "証券取引委員会":{"f": "金融", "d": "米国で証券市場を監督する機関。", "w": "両社が開示を出した先。"},
+    "特別委員会":{"f": "ガバナンス", "d": "取締役会が利益相反の案件を別に検討するために設ける委員会。", "w": "合併を検討するための委員会が解散された。"},
+    "交換比率":{"f": "金融", "d": "合併のとき、一方の株式1株を相手の株式何株に替えるかを定めた比率。", "w": "合併協議の核心の争点だった。"},
+    "企業価値":{"f": "金融", "d": "会社全体の価値を金額で見積もった値。", "w": "評価の食い違いが合併不成立の理由だった。"},
+    "合併":{"f": "金融", "d": "二つの会社を一つにまとめること。", "w": "テスラとスペースXの協議が終わった。"},
+    "政府閉鎖":{"f": "財政", "d": "予算が途切れて政府業務の一部が止まること。", "w": "米国で11日の期限が近づく。"},
+    "暫定予算":{"f": "財政", "d": "正式な予算が通るまでの間、政府が使えるよう暫定的に定める予算。", "w": "11日までに合意が必要だ。"},
+    "マッチ法":{"f": "国際通商", "d": "米国が同盟国の対中半導体装置販売まで縛ろうとする法案。", "w": "オランダが阻止しようとしている。"},
+    "輸出規制":{"f": "国際通商", "d": "技術や装置を海外に売れなくしたり、制限したりする制度。", "w": "ASMLの装置が対象だ。"},
+    "国防授権法":{"f": "安全保障", "d": "米国の国防政策と予算の上限を定める毎年の法律。", "w": "マッチ法がこの法に盛り込まれうる。"},
+    "標的指定":{"f": "軍事", "d": "攻撃する対象を決めて兵器に知らせること。", "w": "誤って指定され、味方の航空機が撃たれた。"},
+    "緊急脱出":{"f": "軍事", "d": "危急の状況でパイロットが航空機の外に脱出すること。", "w": "パイロットが救助された。"},
+    "防空網":{"f": "軍事", "d": "敵の航空機とミサイルを探知して迎撃する体系。", "w": "イランが撃墜の主張をしたが、取り下げた。"},
+    "党書記":{"f": "政治", "d": "中国で地域や組織の共産党の最高責任者。", "w": "張国清が上海を担当する。"},
+    "重鎮":{"f": "政治", "d": "国会で当選回数が多く、重みのある議員。", "w": "当選4回の重鎮13人が晩さん会に招かれた。"},
+    "堤防":{"f": "土木", "d": "水があふれないように築いた土手。", "w": "ヨンドクの貯水池の堤防の一部が流失した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

@@ -1,0 +1,335 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,241.55</b>KOSPI · 12月4日 · 終値 · 前日比-5.01%</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>711.39</b>KOSDAQ · 12月4日 · 終値</div>
+    </div>
+    <div class="dateline"><span>第61号 · 夕刊</span><b>2026年12月4日 金曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">経済 · 株式市場<span>✓ 5社 · 急落の原因は報道ベース、オープンAIの公式確認なし</span></div>
+      <h2 class="hl">コスピ5.01%急落の5,241.55で引け…連続上昇は終わり、オープンAIの売上不振報道でAI株が動揺</h2>
+      <p class="deck">コスピは4日、上昇して始まったが、昼から向きを変え、前営業日より276.72ポイント下がった5,241.55で引けた。コスダックは711.39で取引を終えた。</p>
+      <div class="body">
+        <p>コスピが4日、5,241.55で取引を終えた。3日の終値5,518.27より276.72ポイント、5.01%低い値だ。朝は上がったが、昼の12時前後に下落へ転じ、午後になるほど下げ幅が広がって、連続上昇が止まった。コスピを100ウォンに見立てると、1日で5ウォン分が消えた計算だ。</p>
+        <p>方向を変えたきっかけとして、米国の経済メディアの3日(現地時間)の報道が挙げられる。報道によると、オープンAIの11月末の年換算売上は500億ドルで、2か月前と同程度であり、会社が第4四半期に見込んでいた内部見通しより約20%低い。年換算売上は、今の売上の勢いが1年続くとみて引き延ばした値だ。情報筋らは、9月以降に出したGPT-6.2の不振な成果を原因に挙げた。この知らせが伝わると、アジア株式市場で半導体などAI関連株が取引時間中に下落へ転じた。ただ、売上の数値は情報筋を引用した報道で、オープンAIが直接公開したものではないため、コスピの急落がこの報道だけによるのかは確認されていない。証券業界は、来週8～9日の米連邦公開市場委員会(FOMC)を経て不確実性が解けるか、見守る必要があるとみている。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">社会 · 司法<span>✓ 4社 · 3日に宣告、今号で初掲載</span></div>
+      <h3 class="hl">大法院、キム・ゴンヒ『官職売買』懲役5年確定…追徴2440万ウォン、3990万ウォンの時計の受領は無罪のまま</h3>
+      <div class="one">
+        <p>大法院第2部は3日、特定犯罪加重処罰法違反(あっせん収賄)の容疑で起訴されたキム・ゴンヒさんの上告審で、キム・ゴンヒさんと特別検察の双方の上告をいずれも棄却した。1審の懲役7年が2審で懲役5年に減り、大法院がこれをそのまま固めた。刑が減った理由は、3990万ウォン相当の時計を受け取ったという容疑が2審で無罪に変わったためで、大法院もこの部分の無罪を維持した。歳寒図の複製品の受領容疑も、2審で無罪だった。あっせん収賄は、公務に関して頼みを聞くと言って金品を受け取る罪で、追徴は、犯罪で得た利益を国が取り上げる処分だ。今回の確定で、刑は先に確定した懲役4年と合わせて9年になったと伝えられた。キム・ゴンヒさんの弁護団は、判決を尊重するとして、心配をかけた点を謝罪し、官職売買という枠組みは無理だという立場も示した。この日は12・3非常戒厳から2年だった。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>ビットコイン、AI発の暗号脅威論に10%超の急落、一時5万ドル前後</b><em>3日に10%を超えて下がった。米安保当局は、耐量子暗号への移行を急ぐよう勧告しつつ、差し迫った脅威ではないと明らかにした。</em><span>暗号資産 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>第3四半期の産業貸出が34兆1000億ウォン増…3年ぶりの最大、防衛産業・機械向けの貸出が増える</b><em>韓国銀行の集計で、9月末の残高は2098兆9000億ウォンだ。製造業は10兆9000億ウォン、サービス業は21兆4000億ウォン増えた。</em><span>金融 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>ハン・ジュンホ長官候補者、学歴の経歴漏れを謝罪…メンサ会員・IQ154は事実だと釈明</b><em>準備団は、延世大学に編入する前の円光保健大学の卒業歴が、聴聞要請案から抜けていたと謝罪した。人事聴聞会は10日に開かれる。</em><span>政治 · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>大法院「軍事施設内の軍人への暴行は、被害者と示談しても処罰対象」…原審を破棄差し戻し</b><em>元海兵隊兵長が後輩の兵士らにじゃんけんをさせ、負けた人をバットで殴った事件だ。事件は済州地裁に戻された。</em><span>社会 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>この冬は『最強エルニーニョ』で穏やかだが、気温の変動は大きい…12月初めから異常高温</b><em>気象庁は、この冬の気温は平年より高く、雨や雪も多いが、冷たい空気が一時的に押し寄せる変動が大きいと見通した。</em><span>気候 · ✓ 報道3件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">社会 · 労働<span>✓ 3社 · 5200億ウォンは業界の推計、控訴するかは未定</span></div>
+      <h3 class="hl">ソウル市内バスの通常賃金、初の1審で一部勝訴…裁判所「月209時間」を認定、業界は5200億ウォン台の負担と推計</h3>
+      <div class="body">
+        <p>ソウル中央地裁民事合議42部は4日、サムスン旅客とウシンバスの現職・元職の運転手439人が起こした通常賃金訴訟で、原告一部勝訴の判決を言い渡した。通常賃金の計算の基準時間は月209時間と判断した。労組は176時間を、会社側は209時間または230時間を主張してきた。時給は月の賃金を基準時間で割って求めるため、時間が長いほど時給は低くなる。遡及は2024年までの差額が認められ、サムスン旅客は約41億6000万ウォン、ウシンバスは約80億ウォン、合わせて約121億6000万ウォンを追加で支払わなければならない。1人当たりの平均は約2776万ウォンだ。裁判所は、判決の確定前にも執行できる仮執行を認めた。</p>
+        <p>ソウルのバス業界は、同じ基準が残りの業者に適用されれば、負担は5200億ウォン台に達するとみている。2020～2024年の5年分が遅延利息を含めて5226億ウォン、2025年分まで入れた6年分は6588億ウォンという推計だ。確定した金額ではなく推計だ。ソウルの64のバス会社の訴訟のうち初の1審判決であり、他の訴訟に影響を及ぼす可能性がある。ソウル市の準公営制は、市がバス会社の不足分を財政で補う制度であるため、財政負担が変数として挙げられる。労組は、4月の大法院判決で176時間がすでに確定したと主張してきた。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">経済 · 通商<span>✓ 3社 · 情報提供の範囲は青瓦台と野党の主張が食い違う</span></div>
+      <h3 class="hl">対米投資第1号事業への3.2兆ウォン送金めぐり攻防…青瓦台「米国から十分な情報を得ている」、国民の力の代表「使途を明かせ」</h3>
+      <div class="body">
+        <p>政府は、対米投資の第1号事業である米国テキサスのガス複合火力発電所の建設に、最初の投資金24億ドルを送った。ウォン換算で3.2兆ウォン前後で、報道ごとに3兆2000億～3兆2600億ウォンと換算が少しずつ異なる。送金から2か月がたっても、発電した電力を買ってくれる候補企業の名簿と公式の事業報告書を受け取れていないとの主張が出ると、青瓦台は4日、これを事実と違うと明らかにした。青瓦台は、米国から十分な情報を受けており、商業的合理性に合うよう協議を続けているとしながらも、具体的な内容は公開できないとした。</p>
+        <p>チャン・ドンヒョク国民の力代表は同日、報道が事実と違うなら、候補企業の名簿、公式の事業報告書、資金の使途、国産の機器・資材の供給協議の内容を明かせと求めた。青瓦台が広報指針を1枚だけ出したとも述べた。第1号事業の総事業費は223億ドルと伝えられた。二つの主張は、まだ同じ資料で突き合わされていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">社会 · 事件<span>✓ 3社 · 犯行の動機・被害者の状態は捜査中</span></div>
+      <h3 class="hl">世宗の中学校の刃物乱入、被疑者は家を出るときから宅配員の姿…かばんから刃物がもう1本</h3>
+      <div class="body">
+        <p>警察は3日、世宗市のある中学校で教職員を刃物で襲った30代の男性被疑者の、犯行の状況を明らかにした。被疑者は家を出るときから宅配会社の上着を着て、箱とかばんを持った姿で、箱に刃物を入れて学校に入ったとみられている。かばんからは、使っていない刃物がもう1本出た。押収捜索では、わが身を悲観する内容の文書も出た。この事件で行政室の職員1人が亡くなり、保健教師が大けがをした。被疑者は拘束された状態だ。</p>
+        <p>被疑者は世宗市教育庁所属の公務員だったが、この学校の職員をストーカー行為した容疑で略式起訴されたあと、罷免された。一部の報道は、2年間に49回ストーカー行為をしたと伝えている。警察は、ストーカー行為との関連、犯行の動機と計画性を捜査している。被疑者は動機について具体的に供述せず、謝る言葉を繰り返していると伝えられた。身元公開の可否は、身元情報公開審議委員会の審議を経て決まる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>1人</b><span>亡くなった行政室の職員</span></div>
+        <div><b>1本</b><span>かばんからさらに出た刃物</span></div>
+        <div><b>49回</b><span>2年間にストーカー行為をしたという報道</span></div>
+      </div></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>ビットコインの署名暗号はすでに破られた</b> <span>米国家安全保障局・サイバーセキュリティ・インフラ安全保障庁・ホワイトハウス国家サイバー局は2日の共同声明で、既存の暗号に広範で差し迫った脅威が生じた状況ではないと明らかにした。オンライン金融セキュリティの核心であるRSA-2048暗号が破られたわけではないという情報筋の伝言も出た。</span></div>
+        <div><b>キム・ゴンヒさんが今回の事件1件で懲役9年を言い渡された</b> <span>大法院が3日に確定した刑は懲役5年だ。先に確定した懲役4年と合わせて9年になったと伝えられた。</span></div>
+        <div><b>ソウル市内バス業界が5200億ウォンをすぐ支払わなければならない</b> <span>今回の1審判決の支払い対象は、2社の運転手439人、約121億6000万ウォンだ。5200億ウォン台は、同じ基準を残りの業者に適用した場合の業界の推計で、控訴するかはまだ伝えられていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 金 12月4日</b><span>今夜の米国株式市場が、オープンAIの売上報道とAI株の急落にどう反応するかが、あすの朝のコスピの出発点になる。世宗の事件の被疑者の身元公開の可否も、審議の結果を待っている。</span><b>今週</b><span>8～9日に米連邦公開市場委員会が開かれる。10日にはハン・ジュンホ行政安全部長官候補者の人事聴聞会が開かれる。</span><b>あとで</b><span>ソウル市内バスの通常賃金訴訟は、控訴するかどうかによって、残りの業者の訴訟へ広がる。対米投資第1号事業の候補企業の名簿と事業報告書が公開されるかも、残る問いだ。</span><b>読者へ</b><span>急落のあとは、原因を一つに断定した文章が多く出回る。オープンAIの売上の数値は、情報筋を引用した報道だという点から区別して読めばよい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "経済 · 株式市場 · ✓ 5社 · 急落の原因は報道ベース、オープンAIの公式確認なし", "title": "コスピ5.01%急落の5,241.55で引け…連続上昇は終わり、オープンAIの売上不振報道でAI株が動揺", "what": "コスピは4日、5,241.55で引けた。前営業日より276.72ポイント、5.01%下がった。コスダックは711.39で引けた。コスピは午前に上がったが、昼の12時前後に下落へ転じた。米国の経済メディアは3日、オープンAIの11月末の年換算売上が500億ドルで、2か月前と同程度であり、第4四半期の内部見通しより約20%低いと伝えた。情報筋らは、GPT-6.2の不振を原因に挙げた。この数値は、オープンAIが直接公開したものではない。", "why": "コスピの時価総額で半導体の比重が大きいため、AI投資への期待が揺らぐと、指数全体が大きく動く。オープンAIはAI半導体需要を測る代表的な事例と読まれるので、この会社の売上停滞の知らせは、関連銘柄に一斉に影響する。連続上昇のあとだったという点も、下げ幅を大きくしうる条件だ。", "me": "ファンドや退職年金に国内株が入っているなら、きょうは評価額が減った可能性がある。直接投資していなくても、為替と金利を通じて影響が広がりうるので、1日の値で急いで動くより、自分の投資期間を確認するのが先だ。", "a": "AI投資への期待が一気に膨らみすぎ、売上がついてこないという信号が初めて出たという見方だ。この見方では、連続上昇のあとの調整が続きうるとみる。", "b": "1日の下げ幅で流れが変わったとみるのは早いという見方だ。この見方では、報じられた数値が情報筋の引用で、オープンAIが大規模な現金を持っていると伝えられている以上、来週の米金融政策会議を経て不確実性が解けるかを見るべきだと言う。", "say": "確認されたのは、終値と下落幅だ。確認されていないのは、オープンAIの売上の数値と、急落の因果関係だ。あすは、米国株式市場がAI株の下げを続けるか、外国人の売買がどちらへ転じるかから見ることだ。", "src": "聯合ニュース(コスピ、取引時間中に下落へ転換、12/4) · SBS(コスピが下落へ転換、コスダックは2%台の下落、12/4) · Seoul Shinmun(引け相場、12/4) · Gangwon Domin Ilbo(コスピ5%急落で引け、12/4) · Investing.com(オープンAIの第4四半期売上の報道、12/4)"},
+    "s2":{"kick": "社会 · 司法 · ✓ 4社 · 3日に宣告、今号で初掲載", "title": "大法院、キム・ゴンヒ『官職売買』懲役5年確定…追徴2440万ウォン、3990万ウォンの時計の受領は無罪のまま", "what": "大法院第2部は3日、キム・ゴンヒさんのあっせん収賄容疑の上告審で、キム・ゴンヒさんと特別検察の双方の上告を棄却した。2審が言い渡した懲役5年と追徴2440万ウォンが確定した。1審は懲役7年だった。2審は、3990万ウォン相当の時計の受領容疑と、歳寒図の複製品の受領容疑を無罪と判断し、大法院がこれを維持した。5つの細部容疑のうち3件は有罪、1件は一部有罪、1件は無罪に整理された。キム・ゴンヒさんの弁護団は、判決を尊重すると明らかにした。", "why": "上告が棄却されると裁判は終わり、刑は執行の段階へ移る。先の事件の懲役4年と合わせて9年になったという点で、この判決は、前大統領の配偶者にかかわる事件の司法手続きが、締めくくりの局面に入ったことを示している。", "me": "自分が直接かかわる話ではないが、公職にかかわる請託と金品が、どこまでの範囲で処罰されるかを示す基準として残る。どの行為が有罪で、何が無罪なのかを区別して読んでこそ、うわさと事実が分かれる。", "a": "有罪が確定し、公職の請託と金品の取引に線を引いたという見方だ。この見方では、最も重い刑が法定刑の範囲内で確定した点を、意味があるとみる。", "b": "細部容疑のうち一部が無罪のまま維持された以上、官職売買の全体が認められたわけではないという見方だ。弁護団は、この枠組み自体が無理だという立場を出した。", "say": "確定したのは、懲役5年、追徴2440万ウォン、時計の受領の無罪だ。合算9年という数字は、先に確定した刑に足した値だという点を区別しなければならない。いま残った争点は、刑の執行日程だ。", "src": "京郷新聞(大法院、懲役5年確定、12/3) · 東亜日報(上告棄却、12/3) · 朝鮮日報(戒厳2年の日に確定、12/3) · SBS(時計は無罪、12/3)"},
+    "s3":{"kick": "社会 · 労働 · ✓ 3社 · 5200億ウォンは業界の推計、控訴するかは未定", "title": "ソウル市内バスの通常賃金、初の1審で一部勝訴…裁判所「月209時間」を認定、業界は5200億ウォン台の負担と推計", "what": "ソウル中央地裁民事合議42部は4日、サムスン旅客とウシンバスの現職・元職の運転手439人の通常賃金訴訟で、一部勝訴の判決を言い渡した。基準時間は月209時間と認めた。労組は176時間を主張した。差額の遡及は2024年まで認められた。サムスン旅客は約41億6000万ウォン、ウシンバスは約80億ウォンを支払わなければならない。1人当たりの平均は約2776万ウォンだ。裁判所は仮執行を認めた。業界は、残りの業者に同じ基準が適用されれば、5200億ウォン台の負担が生じると推計する。", "why": "通常賃金は、時間外・夜間手当と退職金の計算の土台だ。基準時間が変わると、同じ賃金でも時給が変わり、手当の差額が大きく変わる。ソウルのバスは準公営制なので、会社の負担が増えれば、ソウル市の財政に及びうる。", "me": "バス料金とソウル市の財政は、利用者と納税者につながる。ただ、5200億ウォンは推計で、1審でもあるため、料金の引き上げにすぐつながると言える根拠はまだない。", "a": "労働者側は、遡及の差額が認められた点を成果とみる。この見方では、仮執行で判決の確定前にも支払いが行われうる点が大きい。", "b": "会社側は、基準時間が209時間と認められ、請求の規模が労組の主張よりずっと小さくなったとみる。この見方では、労組の言う176時間が受け入れられなかった点に重みを置く。", "say": "確認されたのは、2社の運転手439人に対する判決と支払額だ。5200億ウォンは、確定ではなく推計だ。控訴するかどうかと、残りの会社の訴訟の判断が、今後の規模を決める。", "src": "聯合ニュース(バス業界、5200億の負担、12/4) · SBS(209時間の判断、12/4) · 京郷新聞(209時間を認定、12/4)"},
+    "s4":{"kick": "経済 · 通商 · ✓ 3社 · 情報提供の範囲は青瓦台と野党の主張が食い違う", "title": "対米投資第1号事業への3.2兆ウォン送金めぐり攻防…青瓦台「米国から十分な情報を得ている」、国民の力の代表「使途を明かせ」", "what": "政府は、対米投資の第1号事業である米国テキサスのガス複合火力発電所の建設に、最初の投資金24億ドルを送金した。事業の総事業費は223億ドルと伝えられた。4日、送金から2か月がたっても候補企業の名簿と公式の事業報告書を受け取れていないという主張が出た。青瓦台は、この主張は事実と違い、米国から十分な情報を受けていると明らかにした。青瓦台は、商業的合理性に合うよう協議を続けており、具体的な内容は公開できないとした。チャン・ドンヒョク国民の力代表は、候補企業の名簿、公式の事業報告書、資金の使途、国産の機器・資材の供給協議の内容を明かせと求めた。", "why": "公的資金が入る投資は、元本と利子を回収できるかが核心だ。回収の可能性は、発電した電力を買ってくれる企業と事業報告書があってこそ検討できるので、この資料があるかが争点になる。協議の内容が非公開のため、双方の主張を同じ資料で突き合わせにくい。", "me": "送金されたお金は、外貨準備の資産などから出る。為替と外貨の環境に直接影響を与える規模ではないが、今後続く投資全体が同じ方式で進められるため、公開の範囲が重要だ。", "a": "青瓦台側の見方は、情報提供は十分で、協議の過程の細部は相手国との関係上、公開できないというものだ。", "b": "野党側の見方は、3.2兆ウォンが出たのに、資金の使途と根拠資料が公開されないというものだ。事実と違うなら、具体的な内容を明かせと求めた。", "say": "確認されたのは、送金と青瓦台の反論、野党代表の公開要求だ。確認されていないのは、候補企業の名簿と事業報告書を受け取ったかどうかだ。名簿と報告書が公開されるかが、この攻防を分ける鍵だ。", "src": "聯合ニュース(青瓦台の釈明、12/4) · Newspim(チャン・ドンヒョクの発言、12/4) · News1(青瓦台の情報提供の釈明、12/4)"},
+    "s5":{"kick": "社会 · 事件 · ✓ 3社 · 犯行の動機・被害者の状態は捜査中", "title": "世宗の中学校の刃物乱入、被疑者は家を出るときから宅配員の姿…かばんから刃物がもう1本", "what": "警察は3日、世宗市の中学校の刃物乱入の被疑者が、家を出るときから宅配会社の上着を着た姿だったと明らかにした。被疑者は30代の男性だ。箱とかばんを持って学校に入り、箱に刃物を入れたと警察はみている。かばんからは、使っていない刃物が1本、さらに出た。押収捜索で、わが身を悲観する内容の文書が出た。この事件で行政室の職員1人が亡くなり、保健教師が大けがをした。被疑者は、この学校の職員をストーカー行為した容疑で略式起訴されたあと、罷免された。", "why": "学校は、部外者が宅配員のような服装だと、出入りを止めにくい場所だ。今回の状況は、学校の出入り管理と、ストーカー処罰のあとの被害者保護がどう続くかを点検すべき理由になる。警察は、計画性の有無を見極めている。", "me": "子どもが通う学校の部外者の出入り手続きがどう運営されているか、確認できる。宅配員の服装だという理由だけで、身元確認が省かれていないか、学校に問い合わせてみる価値がある。", "a": "出入り管理の強化が先だという見方だ。学校に入る人の身元と訪問の目的を確認する手続きを、もっと厳格にすべきだとみる。", "b": "ストーカー加害者への事後管理が核心だという見方だ。罷免と略式起訴だけでは、被害者の周辺を守りにくかった点に重みを置く。", "say": "確認されたのは、服装、追加の刃物、わが身を悲観する文書、行政室の職員の死亡だ。犯行の動機と計画性、身元公開の可否は、まだ確認されていない。審議の結果と、ストーカー事件の記録の捜査が、次の知らせだ。", "src": "京郷新聞(宅配員の姿で侵入、刃物の追加発見、12/3) · 朝鮮日報(宅配員に偽装して侵入、12/3) · Munhwa Ilbo(箱に刃物を入れて侵入、12/3)"},
+    "i1":{"kick": "暗号資産 · ✓ 報道3件", "title": "ビットコイン、AI発の暗号脅威論に10%超の急落、一時5万ドル前後", "what": "ビットコインは3日、10%を超えて下がり、一時5万ドル前後まで押された。下げ幅は、報道ごとに11～15%と、集計の時点によって異なる。米国家安全保障局、サイバーセキュリティ・インフラ安全保障庁、ホワイトハウス国家サイバー局は、2日に共同声明を出した。声明は、AI企業が現在使われている一部の暗号方式に影響を与える発見を伝えたと明らかにし、耐量子暗号への移行を急ぐよう勧告した。声明は、既存の暗号に広範で差し迫った脅威が生じた状況ではないと説明した。ビットコインの開発者9人は、来年1月末までに量子対策案の草案を出すと明らかにした。", "why": "ビットコインの所有権はデジタル署名という暗号に頼っているため、暗号が弱まりうるという警告だけでも、価格が揺れる。警告が出た時点と、実際の脅威が現実になる時点は異なる。市場が前倒しで反応したかが、下げ幅の核心だ。", "me": "暗号資産を持っているなら、評価額が1日で大きく変わった可能性がある。価格の変動幅が大きくなったため、借金をして買った場合のリスクがとりわけ大きい。", "a": "市場の一部は、AIと量子コンピューターが暗号を脅かしうるという点が初めて公式の警告として出たもので、価格への反映は避けられないとみる。", "b": "別の見方は、根拠より反応が過剰だとみる。当局も差し迫った脅威ではないと述べ、署名暗号が破られたわけではないという伝言があることを挙げる。", "say": "確認されたのは、共同声明の勧告と価格の下落だ。確認されていないのは、暗号が実際に破られる時点だ。開発者らが出す対策案の草案が、次の確認点だ。", "src": "Money Today(AIの脅威への懸念でビットコインが急落、12/3) · The Fact(ビットコインのセキュリティ論争、食い違う見方、12/4) · Digital Today(マスクのビットコイン発言、12/4)"},
+    "i2":{"kick": "金融 · ✓ 報道3件", "title": "第3四半期の産業貸出が34兆1000億ウォン増…3年ぶりの最大、防衛産業・機械向けの貸出が増える", "what": "韓国銀行は4日、第3四半期の預金取扱機関の産業別貸出金統計を発表した。9月末の残高は2098兆9000億ウォンで、前四半期より34兆1000億ウォン増えた。第1四半期の30兆9000億ウォン、第2四半期の30兆7000億ウォンより増加幅が大きく、3年ぶりに最も大きい。製造業の残高は532兆3000億ウォンで、10兆9000億ウォン増えた。サービス業の残高は1334兆4000億ウォンで、21兆4000億ウォン増えた。銀行の増加幅は33兆4000億ウォンだ。", "why": "企業向けの貸出が増えれば、銀行がお金を企業の側へ回すという意味だ。防衛産業と機械のように、受注が多い業種に貸出が集まった点は、どこに資金需要があるかを示している。政府が言う生産的金融の方向とも重なる。", "me": "企業向けの貸出が増えれば、家計向けの貸出の審査に銀行が使える余力が変わりうる。貸出を受けようとする人は、金利と限度額の変化を確認するのがよい。", "a": "肯定的な見方は、設備や施設の資金が増え、製造業向けの貸出が大きくなったことを、企業投資が息を吹き返す信号とみる。", "b": "慎重な見方は、貸出の増加は債務の増加でもあるとみる。一部の業種に偏った点を見守るべきだと言う。", "say": "確認されたのは、34兆1000億ウォンの増加と、業種別の増加額だ。確認されていないのは、この流れが第4四半期も続くかだ。次の四半期の統計が、判断の根拠になる。", "src": "聯合ニュース(第3四半期の産業貸出、3年ぶりの最大、12/4) · Cheongnyeon Ilbo(産業貸出残高2098兆9000億、12/4) · Finance Today(産業貸出が34兆増加、12/4)"},
+    "i3":{"kick": "政治 · ✓ 報道4件", "title": "ハン・ジュンホ長官候補者、学歴の経歴漏れを謝罪…メンサ会員・IQ154は事実だと釈明", "what": "行政安全部長官候補者のハン・ジュンホ議員の準備団が、国会に出した人事聴聞要請案から、延世大学に編入する前の円光保健大学の卒業歴と卒業証明書が抜けていたと謝罪した。準備団は、学部の最終学歴だけを出すものと理解し、延世大学の卒業証明書だけを出したと説明した。準備団は、メンサ会員の経歴は事実で、IQは154だと明らかにした。チュ・ジヌ国民の力議員は4日、フェイスブックで、故意に学歴を隠したと主張した。メンサの加入時期をめぐる論争も起きた。人事聴聞会は10日に開かれる。", "why": "長官候補者の経歴は、人事聴聞会で検証する項目だ。提出書類で何が抜けたかは、故意か過失かを分ける争点だ。聴聞会まで残る1週間に、釈明の内容が変わりうる。", "me": "行政安全部は、地方行政、災害安全、警察・消防にかかわる業務を統括する。誰が長官になるかは、地域の行政と安全政策につながる。", "a": "野党側の見方は、学歴と経歴を訂正したことが信頼の問題だというものだ。虚偽事実の公表なら、議員職喪失の理由になりうると主張する。", "b": "候補者側の見方は、提出書類のミスで、経歴そのものを隠す意図はなかったというものだ。メンサ会員の経歴は事実だと明らかにした。", "say": "確認されたのは、書類から経歴が抜けていたという謝罪と、聴聞会の日程だ。故意の隠蔽という主張は、野党議員の主張だ。10日の聴聞会で明らかになることだ。", "src": "Herald Business(チュ・ジヌの故意の隠蔽の主張、12/4) · The Public(学歴・メンサ経歴の疑惑、12/4) · Financial News(メンサ発言の論争、12/4) · Joseilbo(チュ・ジヌの発言、12/4)"},
+    "i4":{"kick": "社会 · ✓ 報道2件", "title": "大法院「軍事施設内の軍人への暴行は、被害者と示談しても処罰対象」…原審を破棄差し戻し", "what": "大法院第2部は4日、元海兵隊兵長のAさんの特殊脅迫・強要・暴行事件で、原審を破棄差し戻した。Aさんは、後輩の兵士らにこぶしを出すじゃんけんをさせたあと、負けた人をティーボール用のバットで殴った容疑で起訴された。2審は、被害者らと示談し、処罰を望んでいないという理由で、暴行部分の公訴を棄却し、罰金600万ウォンを言い渡した。大法院は、軍刑法に基づき、軍事施設内で軍人が軍人に暴行した場合は、示談があっても暴行罪を処罰できると判断した。事件は済州地裁に戻された。", "why": "一般の暴行は、被害者が処罰を望まなければ起訴できない。軍隊は、上下関係のため被害者が真の意思で示談しにくく、特例を設けている。今回の判決は、その特例を適用したかから確かめるべきだとみたものだ。", "me": "軍に入る家族がいるなら、示談したからといって暴行が不問に付されるわけではない点を知っておくとよい。兵営内の暴行は、示談とは別に捜査と裁判が続きうる。", "a": "軍の人権を重んじる見方は、示談が圧力の中で行われうるため、処罰を維持すべきだとみる。", "b": "別の見方は、被害者が処罰を望まない事件まで処罰するのは、個人の意思を尊重しないことだとみる。ただ、この判決は、場所が軍事施設かどうか、事実の審理がさらに必要だという点を残した。", "say": "確定したのは、破棄差し戻しだ。最終的な刑は決まっていない。済州地裁が、犯行の場所を軍事施設とみるかが、次の確認点だ。", "src": "聯合ニュース(内務班の後輩への暴行、示談でも処罰、12/4) · 京郷新聞(バットで後輩を暴行、大法院、12/4)"},
+    "i5":{"kick": "気候 · ✓ 報道3件", "title": "この冬は『最強エルニーニョ』で穏やかだが、気温の変動は大きい…12月初めから異常高温", "what": "気象庁は23日、この冬の3か月見通しを発表した。この冬の気温は平年より高く、降水量も多いが、気温の変動が大きいと見通した。エルニーニョが現れた年は、おおむね気温が高く、降水量が多い。複数の気候要因のため、冷たい大陸高気圧が朝鮮半島へ張り出す時があり、変動性が大きくなると説明した。バレンツ・カラ海の海氷が少なく、1月に冷たい空気が一時的に入りうる点にも言及された。12月初めには、全国20か所余りで、最も暖かい12月の朝の記録が出た。", "why": "穏やかな冬でも、気温が急に下がれば、暖房需要と健康リスクが一度に大きくなる。平均気温だけを見ると見逃すリスクが、変動幅にある。", "me": "厚手の服と軽い服を一緒に用意し、高齢者や体の弱い人は、突然の寒波に備えなければならない。暖房費は、平均より変動幅が重要だ。", "a": "気象当局と専門家の見方は、この冬はおおむね穏やかだが、不意の寒波は避けられないというものだ。", "b": "別の見方は、エルニーニョの影響が強まる時期と強度がまだ発達中で、見通しが変わりうるというものだ。月別に平年並みとなる確率も併せて示された。", "say": "確認されたのは、気象庁の3か月見通しと、12月初めの異常高温の記録だ。1月の寒波が実際に来るかは確認されていない。来月の短期予報を見ながら判断することだ。", "src": "聯合ニュース(この冬のエルニーニョ見通し、12/4) · YTN Science(12月初日の異常高温、12/2) · Nate News(不意の寒波は避けられない、12/4)"}
+  };
+  const G = {
+    "年換算売上":{"f": "経済", "d": "最近の売上の勢いが1年続くとみて、1年分に引き延ばした値だ。", "w": "オープンAIの売上停滞報道の核心の数値だ。"},
+    "あっせん収賄":{"f": "法", "d": "公務に関して頼みを聞くと言って、金品を受け取る犯罪だ。", "w": "キム・ゴンヒさんに適用された容疑だ。"},
+    "追徴":{"f": "法", "d": "犯罪で得た利益を、国が取り上げる処分だ。", "w": "2440万ウォンの追徴が確定した。"},
+    "上告審":{"f": "法", "d": "2審の判決に不服で、大法院で法理の判断を受ける裁判だ。", "w": "3日、大法院が上告を棄却した。"},
+    "特定犯罪加重処罰法":{"f": "法", "d": "特定の犯罪の刑を、一般の刑法より重くする法律だ。", "w": "あっせん収賄の容疑に適用された法律だ。"},
+    "通常賃金":{"f": "労働", "d": "定期的かつ一定に支払う賃金で、手当と退職金の計算の土台になる金額だ。", "w": "バス運転手の訴訟の争点だ。"},
+    "仮執行":{"f": "法", "d": "判決が確定する前にも、執行できるようにする措置だ。", "w": "裁判所が支払いの仮執行を認めた。"},
+    "遡及":{"f": "法", "d": "過去の一定の時点までさかのぼって適用すること。", "w": "2024年までの差額が認められた。"},
+    "準公営制":{"f": "交通", "d": "市がバス会社の不足分を財政で補う運営制度だ。", "w": "ソウルのバスの財政負担の背景だ。"},
+    "商業的合理性":{"f": "通商", "d": "投資の元本と利子を、事業期間内に回収できるかを問う基準だ。", "w": "対米投資第1号の選定基準だ。"},
+    "略式起訴":{"f": "法", "d": "罰金など軽い刑が見込まれる事件を、裁判なしで書面で処理してほしいと請求する起訴だ。", "w": "世宗の被疑者のストーカー容疑の処理方式だ。"},
+    "身元情報公開審議委員会":{"f": "法", "d": "重大犯罪の被疑者の顔と名前を公開するかどうかを審議する、警察の委員会だ。", "w": "世宗の被疑者の公開を決める場だ。"},
+    "耐量子暗号":{"f": "技術", "d": "量子コンピューターでも簡単には解けないよう設計した新しい暗号だ。", "w": "米当局が移行を勧告した。"},
+    "人事聴聞会":{"f": "制度", "d": "国会が公職候補者の資質と経歴を検証する手続きだ。", "w": "ハン・ジュンホ候補者の10日の聴聞会だ。"},
+    "破棄差し戻し":{"f": "法", "d": "上級裁判所が原審の判決を破り、事件をもう一度裁判するよう戻すことだ。", "w": "軍人暴行事件が済州地裁に戻された。"},
+    "エルニーニョ":{"f": "気候", "d": "東太平洋の海水温が平年より高くなる現象だ。", "w": "この冬の穏やかな天気の背景だ。"},
+    "連邦公開市場委員会":{"f": "金融", "d": "米国の基準金利を決める中央銀行の会議体だ。", "w": "8～9日の会議が株式市場の次の変数だ。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
