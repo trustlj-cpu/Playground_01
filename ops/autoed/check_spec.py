@@ -74,7 +74,8 @@ def check(spec):
     # extras: 원문 링크 + 인플루언서 발언(10/14~ 빠졌던 것). finish.py 가 site/extras 로 쓴다.
     ex = spec.get('extras') or {}
     infl = ex.get('infl') or []
-    if not 4 <= len(infl) <= 6: err.append(f'extras.infl {len(infl)}개 (4~6: 자국 2~3 + 세계 2~3)')
+    _mn = int(__import__('os').environ.get('DD_INFL_MIN', '4'))  # 피드 수집 장애 시 소급판은 DD_INFL_MIN=0 (규칙 맞는 개인 게시물 부족)
+    if not _mn <= len(infl) <= 6: err.append(f'extras.infl {len(infl)}개 ({_mn}~6: 자국 2~3 + 세계 2~3)')
     for k, x in enumerate(infl):
         if not all(x.get(f) for f in ['who', 'where', 'date', 'u', 't']): err.append(f'infl[{k}] who/where/date/u/t 누락')
         elif not re.match(r'https?://', x['u']): err.append(f'infl[{k}].u URL 아님')
