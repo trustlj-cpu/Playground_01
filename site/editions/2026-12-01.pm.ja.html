@@ -1,0 +1,331 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,284.58</b>KOSPI · 12月1日 · 終値 · 前営業日(11月30日)比1.21%上昇 · 相場の出典は1か所</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>731.72</b>KOSDAQ · 12月1日 · 終値 · 前営業日(11月30日)比0.66%下落 · 相場の出典は1か所</div>
+    </div>
+    <div class="dateline"><span>第58号 · 夕刊</span><b>2026年12月1日 火曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="p0">
+      <div class="kick">国際・北中関係<span>✓ 4社 · 会談の日時・場所・議題と随行団、宿舎は未確認</span></div>
+      <h2 class="hl">キム・ジョンウン、初の中国国賓訪問が始まる…北京に到着、会談の日時・議題は非公開</h2>
+      <p class="deck">キム・ジョンウン北朝鮮国務委員長が1日、習近平主席の招待で北京に到着した。朝刊で日程の予告としてのみ扱った訪中が、国賓訪問として実際に始まった。</p>
+      <div class="body">
+        <p>キム・ジョンウン北朝鮮国務委員長が1日、中国・北京に到着し、初の国賓訪問の日程に入った。中国側は、キム委員長が習近平国家主席の招待を受け、国賓訪問のために北京に到着したと明らかにした。キム委員長が乗ったと推定される専用列車は、30日午後に平壌を出発し、1日午後に北京に着いた。国賓訪問という格式を整えた訪中は、キム委員長の政権掌握後、今回が初めてだ。北朝鮮の最高指導者の中国国賓訪問は、1982年のキム・イルソン主席以来44年ぶりだという報道もあるが、まだ公式には確認されていない。国賓訪問は、相手国が国家元首級の客として公式に招き、歓迎式や晩餐会などの儀礼を整えて行う訪問だ。</p>
+        <p>両国は30日に訪問の事実をそろって予告したが、会談の日時と場所、議題は公開しなかった。国家情報院は、キム委員長が丹東を経て1日から2日間、中国の現地で首脳外交を行い、3日に北朝鮮へ戻るとし、訪中で対米メッセージを調整するだろうと明らかにした。中国側は、習主席の歓迎式と晩餐会など国賓待遇を予定していると伝えられた。宿舎としては、過去にイ・ジェミョン大統領が泊まった釣魚台迎賓館が取り沙汰されるが、確認されていない。随行団の構成と首脳会談の結果、共同発表が出るかどうかは、まだ分かっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="p1">
+      <div class="kick">金融・日韓<span>✓ 3社 · 契約書上の満期日と引き出し条件は未確認</span></div>
+      <h3 class="hl">日韓通貨スワップ100億ドルを3年延長する契約を締結…10月のバンコク合意を受け、1日に完了</h3>
+      <div class="one">
+        <p>韓国と日本の通貨当局が1日、100億ドル規模の通貨スワップ契約を3年延長した。既存の契約は2023年12月1日に結んだ3年のもので、満期を迎えようとしていた。延長は、10月15日にタイのバンコクで、イ・ヒョンイル副首相兼財政経済部長官が日本の片山さつき財務相と会って合意した案件で、この日の契約締結で完了した。通貨スワップは、二つの国が互いに自国通貨を預け、相手国の通貨やドルを借りる約束をあらかじめ結んでおくものだ。外貨が急に必要なときに使う非常用の資金源であるため、金融の安全網と呼ばれ、両国は今回の延長が安全網強化のためだと説明した。金額は100億ドルのまま維持され、増額はなかった。1ドル=1,300ウォン台のレートで換算すると、約13兆ウォン規模になる。新しい契約の正確な満期日と、実際に資金を借りるときの条件は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="q1"><b>移動通信3社、今月から利用量を分析し、より安い最適料金プランの案内を義務づけ…国務会議が施行令の改正を議決</b><em>科学技術情報通信部が1日の国務会議で、電気通信事業法施行令の改正と告示の制定を議決した。移動通信3社は、加入者の利用量を分析し、現在より安い料金プランを定期的に案内しなければならない。</em><span>通信 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="q2"><b>パク・ホングン企画予算処長官、予算案の処理期限の前日に「教育財政は減らない」…地方教育財政交付金の改編を強調</b><em>パク長官は1日、フェイスブックで、地方教育財政交付金の改編が教育財政をより強固にする契機になると述べた。来年度予算案の法定処理期限は2日だ。</em><span>財政 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="q3"><b>ポスコホールディングス、約2500億ウォン規模の自社株取得を決定…取得分の全量消却を開示</b><em>ポスコホールディングスが1日に取締役会を開き、約2500億ウォン規模の自社株の取得を決めたと開示した。取得した株式は全量消却し、取得期間と方式の詳細は確認されていない。</em><span>経済 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="q4"><b>スペースX、トランプ大統領が推進する「ゴールデン・ドーム」のミサイル迎撃制御ソフトウェア競争で脱落したと伝えられる</b><em>宇宙基盤の防衛システム、ゴールデン・ドームの中核である迎撃制御ソフトウェアの競争で、スペースXが脱落したと伝えられた。1か所の報道のため、選ばれた業者と脱落の理由は確認されていない。</em><span>安保 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="q5"><b>台湾側、中国の海警船が昨年から金門の制限水域に89回進入したと明らかに</b><em>台湾側は、中国の海警船が昨年から、台湾が管轄する金門島の制限水域に89回入ったと明らかにした。1か所の報道のため、具体的な日付と中国側の立場は確認されていない。</em><span>国際 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="p2">
+      <div class="kick">社会・学校の安全<span>✓ 3社 · 犯行の動機と被害者との関係は未確認</span></div>
+      <h3 class="hl">世宗の中学校の刃物襲撃、事務室の職員がついに死亡…警察、35歳の容疑者に殺人容疑を適用して拘束令状を申請</h3>
+      <div class="body">
+        <p>世宗市ソダム洞のある中学校で30日、部外者が振り回した刃物で刺された教職員1人が、ついに亡くなった。亡くなったのは、教師ではなく事務室の職員だ。保健教師1人は、暴れる音を聞いて駆けつけ、犯人を止めようとして大けがをし、治療を受けている。世宗南部警察署は1日、容疑者の35歳の男を対面で取り調べたうえ、殺人容疑を適用して拘束令状を申請した。容疑者は卒業生ではなく、元世宗市教育庁の公務員で、この学校の教職員に対するストーキング犯罪で3か月前に罰金刑を受けた前歴がある。</p>
+        <p>容疑者は、登校時間前の午前6時30分ごろ、学校の塀を越えて入り、隠れていたものとみられる。保健教師が犯行現場へ駆けつける姿は、防犯カメラ(CCTV)に映っていた。生徒はけがをせず、全校生徒が早めに下校した。教師労組は、けがをした教師の治療と看病、法律・行政の支援を求めた。犯行の動機と、亡くなった職員と容疑者の関係、学校に入った経緯の詳細は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="p3">
+      <div class="kick">エネルギー・政策<span>✓ 3社 · 原価算定の詳細と訴訟の有無は未確認</span></div>
+      <h3 class="hl">政府、石油最高価格制の第2四半期の損失補填金1兆674億ウォンを確定…製油業界は3兆6000億ウォンを予想し、見方に差</h3>
+      <div class="body">
+        <p>産業通商部は1日、石油最高価格制で製油会社が被った損失の1次補填額を、1兆674億ウォンに確定した。対象は、今年の第2四半期(3月13日~6月30日)に製油会社5社が内需向けに販売したガソリン・軽油・灯油だ。政府は、3月に米国とイランの戦争が起きて原油市場が不安定になると、石油事業法に基づき、石油製品の供給価格に上限を設ける最高価格制を実施してきた。上限のために製油会社が原価より安く売った差額を国が埋めるお金が、損失補填金だ。</p>
+        <p>製油業界は3兆6000億ウォンを予想してきた。確定額はこの金額の約30%で、業界と政府の見方の差は大きい。政府は原価を基準に精算するという原則を示してきたが、原価をどう計算したかは確認されていない。製油業界が異議を申し立てたり訴訟に踏み切ったりするかは決まっておらず、第3四半期以降の損失分の精算時期も分かっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="p4">
+      <div class="kick">資本市場・制度<span>✓ 2社 · 算式と外部評価機関の要件は未確認</span></div>
+      <h3 class="hl">上場企業の合併価額の基準を「時価」から「公正価額」へ…資本市場法施行令を改正、9日から施行</h3>
+      <div class="body">
+        <p>上場企業が他の会社と合併するとき、株式の交換比率の基準となる合併価額の算定基準が、「時価」から「公正価額」に変わる。これに合わせ、資本市場法施行令の改正案が1日、国務会議を経て確定し、9日から施行される。時価は、合併直前の株価を基準とする値で、公正価額は、株価に加えて、会社の資産と収益の価値まで考慮して決める値だ。株価が一時的に低い時期を選んで合併することを防ぐ趣旨だと説明される。</p>
+        <p>外部評価と開示も強化される。合併の際に、総帥一族の利害関係を詳しく開示させる内容が盛り込まれたと伝えられた。一般株主の権益を保護するための措置だ。具体的な算式と外部評価機関の要件、施行後の最初の適用事例は、まだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>合併価額<i>資本市場</i></b><p>会社どうしが合併するとき、株式をいくらと計算して交換するかを決める基準価格。今回、時価の代わりに公正価額に変わる。</p></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>キム・ジョンウン委員長と習近平主席の首脳会談がすでに終わったという話が出回っている。</b> <span>中国側が明らかにしたのは、キム委員長が1日に国賓訪問のため北京に到着したという事実までだ。会談の日時と場所は両国が公開しておらず、国家情報院は、現地の日程が2日間続くと明らかにした。</span></div>
+        <div><b>日韓通貨スワップの規模が今回増えたという話が出回っている。</b> <span>契約は100億ドル規模のまま3年延長された。増額はなかった。</span></div>
+        <div><b>世宗の中学校の事件の容疑者が、その学校の卒業生だという話が出回っている。</b> <span>警察の調べの内容として伝えられたところでは、容疑者は卒業生ではなく、元世宗市教育庁の公務員だ。犯行の動機と被害者との関係は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 火 12月1日</b><span>北京でキム・ジョンウン委員長の歓迎式と晩餐会など、国賓の日程が続くと伝えられたが、具体的な時間は確認されていない。世宗の中学校の事件の容疑者の拘束令状の審査日程も、見るべき点だ。</span><b>今週</b><span>2日は来年度予算案の法定処理期限だ。3日にキム委員長が北朝鮮へ戻るのにあわせ、北中両側の発表が出るかもしれない。9日には、上場企業の合併価額の新基準が施行される。</span><b>あとで</b><span>製油業界が1兆674億ウォンの算定に異議を申し立てたり、訴訟に踏み切ったりするかが見えてくる。移動通信3社の最適料金プランの案内が、今月からどんな方式で始まるかも確認される。</span><b>読者へ</b><span>通信会社が料金プランを案内してきたら、現在の利用量と契約期間の条件をあわせて比べてみればよい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "p0":{"kick": "国際・北中関係 · ✓ 4社 · 会談の日時・場所・議題と随行団、宿舎は未確認", "title": "キム・ジョンウン、初の中国国賓訪問が始まる…北京に到着、会談の日時・議題は非公開", "what": "中国側は1日、キム・ジョンウン北朝鮮国務委員長が習近平国家主席の招待を受け、国賓訪問のために北京に到着したと明らかにした。キム委員長が乗ったと推定される専用列車は、30日午後に平壌を出発し、1日午後に北京に着いた。国賓訪問の形式の訪中は、キム委員長の政権掌握後、初めてだ。北朝鮮の最高指導者の中国国賓訪問が1982年のキム・イルソン以来44年ぶりだという報道は、まだ公式には確認されていない。両国は30日に訪問の事実をそろって予告しながら、会談の日時と場所は公開しなかった。国家情報院は、キム委員長が丹東を経て1日から2日間、現地で首脳外交を行い、3日に北朝鮮へ戻るとし、訪中で対米メッセージを調整するだろうと明らかにした。中国側は、歓迎式と晩餐会など国賓待遇を予定していると伝えられた。", "why": "国賓訪問は、中国が北朝鮮の指導者を外交儀礼上、最高レベルで迎えるという意味なので、北中関係の格が変わったことを示す。北朝鮮は、核問題と対米交渉、経済支援をめぐって中国の後ろ盾が必要で、中国は朝鮮半島問題で自国の影響力を確認できる。首脳会談の結果は、韓国の対北朝鮮・対中国の外交環境や、米国と北朝鮮の交渉の構図に影響を与えうる。", "me": "南北関係と安保情勢は、為替や株式市場のような市場の雰囲気にも影響する。会談の結果は、3日の帰還の前後に両国の公式発表で確認されるので、そのとき出る文言を直接読んでみればよい。", "a": "北中の密着が強まるという見方だ。国賓待遇は、中国が北朝鮮の体制を公然と支えるというサインで、制裁局面で経済協力拡大の道を開きうるとみる。", "b": "儀礼を超える変化と断定するのは早いという見方だ。会談の議題と合意が公開されておらず、中国が対北朝鮮制裁と非核化に関する立場を変えたかも確認されていないので、結果を見守るべきだとみる。", "say": "確認されたのは、中国側が明らかにしたキム委員長の北京到着と、国賓訪問の形式だ。確認されていないのは、会談の日時・場所・議題、随行団、宿舎だ。今夜と2日の北中両側の発表を見ておきたい。", "src": "聯合ニュース(キム・ジョンウン搭乗推定の列車、北京に到着、12/1) · 東亜日報(中国側、キム・ジョンウンの北京到着を発表、12/1) · 京郷新聞(キム・ジョンウン北京に到着、国賓待遇を予定、12/1) · 朝鮮日報(キム・ジョンウン搭乗推定の列車、北京に到着、12/1)"},
+    "p1":{"kick": "金融・日韓 · ✓ 3社 · 契約書上の満期日と引き出し条件は未確認", "title": "日韓通貨スワップ100億ドルを3年延長する契約を締結…10月のバンコク合意を受け、1日に完了", "what": "韓国と日本の通貨当局は1日、100億ドル規模の通貨スワップ契約を3年延長した。既存の契約は2023年12月1日に結んだ3年のもので、満期を迎えようとしていた。延長は、10月15日にタイのバンコクで、イ・ヒョンイル副首相兼財政経済部長官が日本の片山さつき財務相と会って合意し、この日、契約を締結して完了した。通貨スワップは、二つの国が互いに自国通貨を預け、相手国の通貨やドルを借りる約束をあらかじめ結んでおくものだ。金額は100億ドルで維持された。両国は、延長は金融の安全網強化のためだと明らかにした。新しい契約の正確な満期日と引き出し条件は確認されていない。", "why": "通貨スワップは、外国為替市場が揺らいでドルが急に必要になったときに取り出して使える、保険のような仕組みだ。実際に使わなくても、契約があるという事実だけで、市場に安定のサインを送る。日韓関係が悪化するとこの契約が途切れた前例があり、延長は両国の金融協力が続くという意味にも読める。", "me": "為替が大きく揺れるときに政府が使える防御手段が維持されたもので、海外旅行や海外通販をする個人にとって、すぐに変わることはない。ただ、外国為替危機の懸念が高まるたびに、こうした安全網がどれだけあるかがニュースに上るので、規模を知っておくと記事を読みやすい。", "a": "安全網が改めて確認されたという見方だ。規模が同じでも、3年延長で外国為替市場の不安時に使える手段がつながり、日韓の金融協力の信頼が保たれるとみる。", "b": "規模がそのままで期待に及ばないという見方だ。100億ドルは韓国の外貨需要に比べて大きくなく、象徴的な意味のほうが大きいとみて、増額や条件の緩和が伴ってこそ実効性が高まるとみる。", "say": "確認されたのは、100億ドル規模で3年延長する契約が1日に締結されたことと、10月のバンコク合意を受けたものだという点だ。確認されていないのは、正確な満期日と引き出し条件だ。両国の当局が詳細な条件を公開するかを見ておきたい。", "src": "聯合ニュース(日韓100億ドルの通貨スワップ3年延長、12/1) · SBS(日韓100億ドルの通貨スワップ3年延長、12/1) · 韓国経済(日韓100億ドルの通貨スワップ3年延長契約を締結、12/1)"},
+    "p2":{"kick": "社会・学校の安全 · ✓ 3社 · 犯行の動機と被害者との関係は未確認", "title": "世宗の中学校の刃物襲撃、事務室の職員がついに死亡…警察、35歳の容疑者に殺人容疑を適用して拘束令状を申請", "what": "世宗市ソダム洞のある中学校で30日、部外者が教職員2人に刃物を振るった。このうち事務室の職員1人が心停止状態で搬送されたのち亡くなり、保健教師1人は犯人を止めようとして大けがをした。警察は1日、35歳の容疑者を対面で取り調べたうえ、殺人容疑を適用して拘束令状を申請した。容疑者は卒業生ではなく、元世宗市教育庁の公務員だ。3か月前に、この学校の教職員に対するストーキング犯罪で罰金刑を言い渡された前歴がある。容疑者は、登校時間前の午前6時30分ごろ、塀を越えて入ったものとみられる。生徒はけがをせず、全校生徒が早めに下校した。", "why": "学校は、生徒と教職員が日中ずっと過ごす空間なので、部外者の出入り管理が破られると、被害がすぐに大きくなる。今回は、登校前に塀を越えて入った経路と、ストーキングの前歴がある人が学校に近づけた点が争点だ。教師労組が治療と看病、法律支援を求めたのは、教職員の保護体制の隙を突くものだ。", "me": "子どもが学校に通う家庭は、学校の部外者出入り管理の案内と、非常連絡体制を確認しておける。事件の経緯は、警察の捜査と教育庁の点検結果が出れば変わりうるので、公式発表が出たときに改めて確認すればよい。", "a": "学校の安全体制を全面的に点検すべきだという見方だ。塀を越えた侵入を防げず、ストーキング加害歴のある人の接近をふるい分ける仕組みもなかった点を指摘する。", "b": "個別の犯罪の原因と一般的な対策を区別すべきだという見方だ。動機と被害者との関係が確認されていない状態で出入り管理を一律に強化すれば、学校の開放性が減りうるとみる。", "say": "確認されたのは、事務室の職員の死亡と保健教師の重傷、警察の殺人容疑の適用と拘束令状の申請だ。確認されていないのは、犯行の動機と被害者との関係、学校への侵入経緯の詳細だ。令状審査の結果と、教育当局の点検対策を見ておきたい。", "src": "聯合ニュース(世宗の保健教師、刃物で暴れる犯人を制止して重傷、12/1) · 京郷新聞(世宗の中学校で刃物に刺された教職員が死亡、殺人容疑を適用、12/1) · SBS(世宗の中学校で部外者が刃物で暴れ、1人が心停止、11/30)"},
+    "p3":{"kick": "エネルギー・政策 · ✓ 3社 · 原価算定の詳細と訴訟の有無は未確認", "title": "政府、石油最高価格制の第2四半期の損失補填金1兆674億ウォンを確定…製油業界は3兆6000億ウォンを予想し、見方に差", "what": "産業通商部は1日、石油最高価格制の対象となった石油製品に対する、2026年第2四半期(3月13日~6月30日)の製油会社5社の損失補填金を、1兆674億ウォンに確定したと明らかにした。対象は、内需向けに販売したガソリン・軽油・灯油だ。3月に米国とイランの戦争が起きて原油市場の不確実性が高まると、政府は石油事業法第23条に基づき、最高価格制を実施した。製油業界は3兆6000億ウォンを予想してきた。確定額は、この金額の約30%だ。政府は、原価基準の精算原則を示してきた。原価算定の詳細と訴訟の有無は確認されていない。", "why": "価格の上限を政府が定めれば、その損失を誰が埋めるのかがすぐ争点になる。製油会社は、原油を調達する時期と価格が会社ごとに異なるため、同じ上限でも損失が違う。補填額が業界の期待に届かなければ、精算方式全体への不服に広がりうるし、これは制度を改めて作るときの基準になる。", "me": "最高価格制は、ガソリンスタンドのガソリン・軽油の価格の上限とつながっている。補填金が少なくなれば製油会社の負担が増し、価格政策が長続きしにくいという議論につながりうるので、今後のガソリンスタンドの価格政策の発表とあわせて見ればよい。", "a": "財政負担を考慮した合理的な算定だという見方だ。原価を基準に実際の損失だけを補填してこそ税金が過度に使われず、業界の予想額には、政府が認めにくい項目が含まれていた可能性があるとみる。", "b": "政府が上限を求めておきながら、損失を十分に埋めないという見方だ。業界の推計と約3倍の差があるのは、算定基準が不透明だという意味で、法的な争いも避けられないとみる。", "say": "確認されたのは、1兆674億ウォンの確定と、業界の3兆6000億ウォンの予想という二つの数字だ。確認されていないのは、原価算定の具体的な項目と、訴訟提起の有無だ。製油業界の公式の反応と、第3四半期以降の精算日程を見ておきたい。", "src": "聯合ニュース(1兆の石油損失補填をめぐり政府と業界に見方の差、12/1) · SBS(石油最高価格制の第2四半期の損失補填額1兆674億、12/1) · ZDNet Korea(石油最高価格制の1次損失補填金1兆674億を確定、12/1)"},
+    "p4":{"kick": "資本市場・制度 · ✓ 2社 · 算式と外部評価機関の要件は未確認", "title": "上場企業の合併価額の基準を「時価」から「公正価額」へ…資本市場法施行令を改正、9日から施行", "what": "上場企業の合併価額の算定基準が「時価」から「公正価額」に変わることに伴う後続措置として、資本市場法施行令の改正案が、1日に国務会議を経て確定した。改正案は9日から施行される。合併価額は、会社どうしが合併するとき、株式をいくらと計算して交換するかを決める基準価格だ。時価は合併直前の株価を基準とし、公正価額は株価のほかに資産と収益の価値も考慮する。外部評価と開示が強化され、合併の際に総帥一族の利害関係を詳しく開示させるとしたと伝えられた。具体的な算式と外部評価機関の要件は確認されていない。", "why": "合併での株式の交換比率は、大株主と一般株主の取り分を分ける核心だ。株価が低いときに合併すれば、一方の株主に有利になりうるが、基準を時価から公正価額に変えれば、こうした誘因が減る。これは、一般株主の取り分を守る方向へ制度を移す変化だ。", "me": "上場企業の株式を持っているなら、保有銘柄が合併の対象になったときに開示される、合併価額の算定根拠と外部評価の結果を確認してみられる。9日以降の開示から新基準が適用されるかは、個別の事例で確認すればよい。", "a": "一般株主の保護が強まるという見方だ。株価だけでなく、資産と収益の価値まで考慮し、総帥一族の利害関係を開示させることで、合併比率の透明性が高まるとみる。", "b": "企業の構造調整が難しくなりうるという見方だ。公正価額の算定に時間と費用がかかり、評価基準をめぐって争いが生じれば、合併の日程が遅れうるとみる。", "say": "確認されたのは、合併価額の基準が公正価額に変わり、施行令の改正案が9日から施行されるという点だ。確認されていないのは、具体的な算式と外部評価機関の要件だ。施行後の最初の合併開示で、新基準がどう適用されるかを見ておきたい。", "src": "聯合ニュース(上場企業の合併価額、時価の代わりに公正価額で9日から施行、12/1) · SBS(上場企業の合併価額、時価の代わりに公正価額で、12/1)"},
+    "q1":{"kick": "通信 · ✓ 報道3件", "title": "移動通信3社、今月から利用量を分析し、より安い最適料金プランの案内を義務づけ…国務会議が施行令の改正を議決", "what": "科学技術情報通信部は1日の国務会議で、電気通信事業法施行令の改正案と、最適料金プランの告知の対象・方法・内容を定める告示の制定案を議決した。今月から、SKテレコム・KT・LGユープラスの移動通信3社は、加入者の通信サービスの利用量を分析し、現在より安い料金プランを定期的に案内しなければならない。移動通信3社に告知の義務が新たに生じた。案内の周期と方式、案内を怠った通信会社への制裁の水準は確認されていない。", "why": "料金プランは種類が多く、加入者が利用量に合ったプランを探しにくいため、必要以上に高いプランを使い続けるケースが多い。告知義務は、比較の負担を加入者ではなく通信会社が負うようにする。通信会社の立場では、安いプランに移る加入者が増えれば売上が減りうるため、施行の方式が重要だ。", "me": "今月から、メッセージやアプリで料金プランの案内を受けられる。案内が来たら、現在の利用量と契約期間、セット割引の条件をあわせて見て、変えたときに実際に減る金額を計算してみればよい。", "a": "消費者の権益の強化だという見方だ。加入者が自分で比べにくい情報を通信会社が先に知らせれば、不必要な料金の支出が減るとみる。", "b": "実効性を見守る必要があるという見方だ。案内が形式的だったり、頻繁な広告のように感じられたりすれば効果が小さく、通信会社の収益構造と衝突する制度なので、履行の点検が必要だとみる。", "say": "確認されたのは、1日に施行令の改正と告示の制定が議決され、移動通信3社に告知の義務が生じた点だ。確認されていないのは、案内の周期と方式、違反時の制裁だ。最初の案内がいつ、どんな方式で来るかを見ておきたい。", "src": "京郷新聞(今後は通信会社が自ら使用量に合わせた最適料金プランを告知する、12/1) · 朝鮮日報(通信会社が最適料金プランを先に知らせてくれる、12/1) · SBS(移動通信3社に最適料金プランの告知を義務化、12/1)"},
+    "q2":{"kick": "財政 · ✓ 報道2件", "title": "パク・ホングン企画予算処長官、予算案の処理期限の前日に「教育財政は減らない」…地方教育財政交付金の改編を強調", "what": "パク・ホングン企画予算処長官は、来年度予算案の処理期限の前日にあたる1日、フェイスブックに投稿した。パク長官は、地方教育財政交付金の改編が、教育財政をより強固にする契機になると述べた。教育財政は決して減らないとも強調した。地方教育財政交付金は、国が集めた税金の一定の割合を、市・道の教育庁に分け与えるお金だ。予算案の法定処理期限は2日だ。改編案の詳細と国会での合意の有無は確認されていない。", "why": "交付金は、学校運営と教育事業の基本財源なので、算定方式が変われば教育庁の財政が変わる。処理期限を前に政府が立場を公開したのは、国会の交渉で教育界の懸念を抑えるための説明とも読める。期限を過ぎれば、予算執行の準備が遅れる。", "me": "学校の施設と預かり、給食のような教育サービスは、交付金から出る予算に多く頼っている。子どもの学校や地域の教育庁が発表する来年の教育予算案を確認すれば、改編の影響が推し量れる。", "a": "教育財政は減らないという政府の説明に重きを置く見方だ。改編で財源構造が安定すれば、長期的に教育財政がより強固になるとみる。", "b": "教育界の懸念が残っているという見方だ。算定方式が変われば教育庁ごとに配分額が異なりうるので、詳細を確認する前に、減らないという言葉だけでは安心しにくいとみる。", "say": "確認されたのは、パク長官が1日、改編が教育財政をより強固にすると述べたことと、処理期限が2日だという点だ。確認されていないのは、改編案の詳細と国会での合意だ。2日に処理されるかを見ておきたい。", "src": "聯合ニュース(パク・ホングン「教育財政はより強固になる」、予算期限の前日に強調、12/1) · SBS(パク・ホングン「教育財政はより強固になる」、12/1)"},
+    "q3":{"kick": "経済 · ✓ 報道1件", "title": "ポスコホールディングス、約2500億ウォン規模の自社株取得を決定…取得分の全量消却を開示", "what": "ポスコホールディングスは1日に取締役会を開き、約2500億ウォン規模の自社株の取得を決めたと開示した。取得した株式は全量消却する。自社株の取得は、会社が自分のお金で市場から自社の株式を買い入れることで、消却は、買い入れた株式をなくして発行済み株式数を減らすことだ。この知らせは1か所の報道にしか出ておらず、取得期間と方式、取得する株式数は確認されていない。", "why": "会社が株式を買ってなくせば、発行済み株式数が減って1株当たりの価値が上がりうるので、株主に利益を還元する方式として使われる。買い入れた株式を消却せずに保有すれば、あとで再び市場に出ることがあるが、全量消却はその可能性をなくす。取得の規模は、会社のキャッシュフローと株主還元の意志を推し量る手がかりだ。", "me": "この株式を持つ個人なら、開示で確認される取得期間と消却の時点を見ればよい。自社株の取得発表が株価を必ず上げるわけではないので、規模と日程をあわせて見ればよい。", "a": "株主還元の強化だという見方だ。全量消却は株式数を実際に減らすので、一回きりのイベントではなく、1株当たりの価値に直接役立つとみる。", "b": "効果を断定しにくいという見方だ。2500億ウォンが会社全体の規模でどれほど大きいか、取得が実際にすべて行われるかは、開示のあとで見守る必要があるとみる。", "say": "確認されたのは、1日に約2500億ウォン規模の自社株取得と全量消却の決定が開示されたという点だ。確認されていないのは、取得期間、方式、株式数だ。開示原文の詳細な日程を見ておきたい。", "src": "聯合ニュース(ポスコホールディングス、2500億ウォン規模の自社株取得を決定、全量消却、12/1)"},
+    "q4":{"kick": "安保 · ✓ 報道1件", "title": "スペースX、トランプ大統領が推進する「ゴールデン・ドーム」のミサイル迎撃制御ソフトウェア競争で脱落したと伝えられる", "what": "スペースXが、米国のトランプ大統領が推進中の宇宙基盤の防衛システム、ゴールデン・ドームの中核であるミサイル迎撃制御ソフトウェアの競争で、脱落したと伝えられた。ゴールデン・ドームは、米国本土に向かうミサイルを宇宙基盤の装備で防ぐという構想だ。この知らせは1か所の報道にしか出ていない。選ばれた業者と脱落の理由、契約規模は確認されていない。米国政府とスペースXの公式の立場も確認されていない。", "why": "迎撃制御ソフトウェアは、探知したミサイルにどの兵器をいつ使うかを決める頭脳なので、防衛システムで最も敏感な部分だ。この競争で誰が担うかによって、事業の主導権と後続契約の方向が変わる。競争があったという事実は、一つの業者に依存しない方向を示す手がかりでもある。", "me": "韓国の読者に直接の影響は大きくないが、米国のミサイル防衛構想は、東アジアの安全保障と防衛産業の輸出環境に影響しうる。続報で確認される選定業者を見れば、防衛・宇宙産業の流れが推し量れる。", "a": "政府が特定企業への依存を避けているという見方だ。中核ソフトウェアを競争で決めれば、性能と価格が検証され、事業の透明性が高まるとみる。", "b": "断定するのは早いという見方だ。1か所の報道だけを根拠にし、理由が公開されておらず、技術不足なのか契約条件のためなのか分からず、脱落が事業参加からの排除につながるのかも不明確だとみる。", "say": "確認されたのは、スペースXが迎撃制御ソフトウェアの競争で脱落したという1か所の報道だけだ。確認されていないのは、選定業者と理由、契約規模だ。米国政府と業者の公式発表が出るかを見ておきたい。", "src": "聯合ニュース(スペースX、ゴールデン・ドームのミサイル迎撃制御ソフトウェア競争で脱落、12/1)"},
+    "q5":{"kick": "国際 · ✓ 報道1件", "title": "台湾側、中国の海警船が昨年から金門の制限水域に89回進入したと明らかに", "what": "台湾側は、中国の海警船が昨年から、台湾が管轄する金門島の制限水域に89回進入したと明らかにした。金門島は、中国福建省の沿岸に近い、台湾管轄の島だ。この集計は、台湾を狙った中国の軍事的圧力が強まるなかで出た。この内容は1か所の報道にしか出ていない。進入があった具体的な日付と海域、台湾の海警の対応は確認されていない。中国側の立場も分かっていない。", "why": "制限水域は、台湾が接近を禁じている海だが、海警船が繰り返し入ってくれば、軍艦ではなく法執行の船舶で現状を少しずつ変える方式になる。衝突の危険が小さく見える手段なので、対応の水準を決めにくくするという点が争点だ。回数が積み重なれば、統制権の主張の根拠に使われうる。", "me": "台湾海峡の緊張は、半導体のサプライチェーンと海上物流に影響し、韓国企業と輸出入にもつながる。すぐに変わることはないが、海峡の情勢が悪化するときは、物流費と部品の需給のニュースをあわせて見ればよい。", "a": "中国が圧力の水準を高めているという見方だ。海警船の進入が昨年から89回続いたのなら、偶発的な事件ではなく、意図的な繰り返しだとみる。", "b": "数字の意味を慎重に見る必要があるという見方だ。一方の当局の集計で、日付別の内訳と中国側の説明がなく、進入の性質や増加傾向を判断しにくいとみる。", "say": "確認されたのは、台湾側が昨年から89回の進入を主張したという点だ。確認されていないのは、日付別の内訳と中国側の立場だ。中国の海警の説明と、台湾の海警の追加発表を見ておきたい。", "src": "聯合ニュース(台湾 中国の海警船が金門の制限水域に昨年から89回進入、12/1)"}
+  };
+  const G = {
+    "国賓訪問":{"f": "外交", "d": "招いた国が、国家元首級の客として公式に招待し、歓迎式・晩餐会など最高レベルの儀礼を整えて迎える訪問。", "w": "キム・ジョンウン委員長の今回の訪中は、政権掌握後初めての国賓訪問の形式だ。"},
+    "通貨スワップ":{"f": "金融", "d": "二つの国が互いに自国通貨を預け、相手国の通貨やドルを借りる約束をあらかじめ結んでおくもの。", "w": "日韓通貨スワップ100億ドルが3年延長された。"},
+    "最高価格制":{"f": "エネルギー", "d": "政府が石油製品などの商品の供給価格に上限を設ける制度。", "w": "3月の米国とイランの戦争のあと、政府が石油最高価格制を実施した。"},
+    "損失補填金":{"f": "財政", "d": "政府の政策で被った損失を国が埋めるお金。", "w": "製油会社の1次損失補填金が1兆674億ウォンに確定した。"},
+    "合併価額":{"f": "資本市場", "d": "会社どうしが合併するとき、株式をいくらと計算して交換するかを決める基準価格。", "w": "算定基準が時価から公正価額に変わる。"},
+    "公正価額":{"f": "資本市場", "d": "株価だけでなく、資産と収益の価値まで考慮して決める値。", "w": "合併価額の算定に新たに使われる。"},
+    "資本市場法":{"f": "金融法", "d": "株式・債券などの金融投資商品の取引と開示、投資家保護を定めた法。", "w": "合併価額の基準変更の法的根拠だ。"},
+    "施行令":{"f": "法・制度", "d": "法律が委任した細部の内容を政府が定める下位の規定。", "w": "資本市場法施行令の改正案が9日から施行される。"},
+    "国務会議":{"f": "行政", "d": "大統領と国務委員が集まり、政府の重要政策や施行令などを審議・議決する会議。", "w": "1日の国務会議で施行令の改正案が確定した。"},
+    "外部評価":{"f": "資本市場", "d": "合併価額のような値が適正かを、独立した専門機関が別に評価する手続き。", "w": "合併の際に外部評価と開示が強化される。"},
+    "最適料金プラン":{"f": "通信", "d": "加入者の実際の利用量に照らして、最も料金が安い料金プラン。", "w": "移動通信3社が今月から案内しなければならない。"},
+    "拘束令状":{"f": "刑事法", "d": "被疑者を拘束して捜査したり裁判を受けさせたりするために、裁判所が発付する令状。", "w": "警察が容疑者について拘束令状を申請した。"},
+    "地方教育財政交付金":{"f": "財政", "d": "国が集めた税金の一定の割合を、市・道の教育庁に分け与えるお金。", "w": "パク長官が、改編は教育財政を強固にするだろうと述べた。"},
+    "自社株":{"f": "資本市場", "d": "会社が自分のお金で買い入れて保有する自社の株式。", "w": "ポスコホールディングスが約2500億ウォン分の取得を決めた。"},
+    "消却":{"f": "資本市場", "d": "買い入れた株式をなくして、発行済み株式数を減らすこと。", "w": "取得した自社株は全量消却する。"},
+    "ゴールデン・ドーム":{"f": "安保", "d": "米国本土に向かうミサイルを、宇宙基盤の装備などで防ぐという防衛構想。", "w": "迎撃制御ソフトウェアの競争で、スペースXが脱落したと伝えられた。"},
+    "制限水域":{"f": "海洋安保", "d": "当該当局が船舶の接近と活動を制限している海域。", "w": "台湾が、金門島の制限水域への進入回数を明らかにした。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

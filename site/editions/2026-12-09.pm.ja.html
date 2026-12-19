@@ -1,0 +1,341 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>KOSPI · 12月8日 · 期間内に確定した終値の相場なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>ウォン/ドル為替レート · 12月8日 · 期間内に確定した終値の相場なし</div>
+    </div>
+    <div class="dateline"><span>第66号 · 夕刊</span><b>2026年12月9日 水曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">経済 · 買収・合併<span>✓ 3社 · 資金の調達方法と企業結合審査の結果は未確認</span></div>
+      <h2 class="hl">サムスン電子、米データセンター冷却メーカーのモデクサスを約19兆ウォンで買収…史上最大のM&amp;A</h2>
+      <p class="deck">サムスン電子は9日、米データセンター向け冷却・空調メーカーのモデクサス・ソリューションズを144億6000万ドル、約19兆ウォンで買収すると適時開示した。2017年のハーマン買収の1.8倍で、サムスン電子として過去最大の買収・合併だ。</p>
+      <div class="body">
+        <p>サムスン電子は9日、米データセンター向け冷却・空調メーカーのモデクサス・ソリューションズ(Modexus Solutions)の株式100%を取得する契約を結んだと適時開示した。取得の主体は米国現地法人のサムスン電子アメリカで、金額は144億6000万ドル、前日の為替レートで換算すると約19兆ウォンだ。2017年にハーマンを買収した際の80億ドルの1.8倍で、サムスン電子が手がけた買収・合併(M&amp;A)の中で最大となる。モデクサスはデータセンターや商業・産業施設に使う冷却・空調システムを開発・製造・販売する会社で、旧社名はモーディン・マニュファクチャリングだ。買収観測は8日に先に浮上してモデクサスの株価が急騰したと伝えられ、サムスン電子は9日の適時開示でこれを公式化した。</p>
+        <p>人工知能(AI)データセンターはサーバーが出す熱が大きく、冷却装置が必須の設備になった。サムスン電子はすでに欧州の空調メーカーであるフレクトグループを持っており、今回の買収で欧州と北米にまたがる冷却事業の基盤を整えることになる。取引はモデクサスの株主総会による合併承認と各国の企業結合審査を経て、2027年第3四半期中の完了を目標とし、最終的な金額はクロージングの過程で変わりうる。買収資金をどう調達するかと、審査を通過するかは、まだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>144億6000万ドル</b><span>取得金額(約19兆ウォン)</span></div>
+        <div><b>1.8倍</b><span>2017年のハーマン買収の80億ドルとの比較</span></div>
+        <div><b>2027年第3四半期</b><span>取引完了の目標</span></div>
+      </div></div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">産業 · サイバーセキュリティ<span>✓ 2社 · 被害規模と侵入経路・攻撃主体は未確認</span></div>
+      <h3 class="hl">LGエネルギーソリューション、サイバー攻撃で止まった工場15か所のうち14か所が再稼働…午後中に全面的に生産再開</h3>
+      <div class="one">
+        <p>LGエネルギーソリューションは6日未明、外部からのサイバー攻撃を確認し、国内外のシステムを遮断したうえで世界の生産施設の稼働を止めた。ランサムウェア(ファイルを暗号化して金銭を要求する悪意あるプログラム)とみられる兆候があったと伝えられた。9日午前までに15か所のうち14か所が再稼働し、会社は早ければ同日午後のうちにすべての生産施設の稼働を再開すると明らかにした。再稼働は7日に米国の工場から始まり、国内の工場へと続いたという。技術・情報が流出した形跡は確認されていないと会社は明らかにしたが、最終的な判断は関係機関の調査が終わってからでなければできない。8日には国会でチェ・ヒョンドゥ議員が前例のないシャットダウンだとして、政府全体でサイバー安全保障の能力を強化すべきだと促した。被害規模と侵入経路、攻撃主体はまだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>国民の力「ハン・ジュンホ候補者の秘書官、後援金を出したあとに採用」…ハン候補者側「全額返還」</b><em>国民の力は、行政安全部長官候補者であるハン・ジュンホ議員の秘書官が採用の直前に後援金を出したと主張した。ハン候補者側は後援金を全額返したと反論した。</em><span>政治 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>「業務上疾病推定制」の労災保険法改正案、国会小委を通過…経総「判定の混乱を懸念」</b><em>業務上疾病推定制を盛り込んだ労働災害補償保険法改正案が8日、国会の常任委員会の法案審査小委員会を通過した。経総は判定体制に混乱が生じうるとして懸念を示した。</em><span>労働 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>チョンセ詐欺の被害者472件を追加認定…特別法施行後の累計4万2511件</b><em>国土交通部は先月、委員会の全体会議を複数回開いて1291件を審議し、472件を被害者として追加認定した。累計認定は4万2511件だ。</em><span>不動産 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>政府、高速鉄道網を「5X5」に拡大…運行速度を時速400kmに高める</b><em>政府は全国の高速鉄道網の格子を密に組み、列車の運行速度を時速400kmまで高める計画を9日に打ち出した。詳細な路線は後続の計画に盛り込まれる見通しと伝えられた。</em><span>交通 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>首都圏・無住宅・低所得ほど子どもを産まない…無住宅の32歳男性、3年後の出産11.9%</b><em>国家データ処の調査で、2021年に子どもがいなかった32歳の男性が3年後に子どもをもうけた割合は、無住宅11.9%、有住宅25.3%だった。首都圏の居住者と低所得層も低かった。</em><span>社会 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">経済 · 景気診断<span>✓ 2社 · 消費の持ち直しの時期は未確認</span></div>
+      <h3 class="hl">KDI「AIインフラ中心の景気拡大…消費の回復の勢いは弱まる」、10月の小売販売額2.7%減</h3>
+      <div class="body">
+        <p>KDIは8日、『経済動向』12月号で、韓国経済が人工知能(AI)インフラ投資関連の部門を中心に景気拡大局面を続けているものの、部門間の格差は続くと評価した。一方、消費は9月号から連続して「緩やかな回復」としてきた表現が、「回復の勢い弱まり」へ引き下げられた。10月の小売販売額は1年前より2.7%減った。1~9月の実質賃金の上昇率は0.6%にとどまり、株式市場の変動性と家計向け貸出金利の上昇も消費余力を押し下げているという説明だ。</p>
+        <p>不振はサービス業に広がった。サービス業の生産が鈍ると臨時職が減り、臨時職の比率が高い20代の雇用率は前月から1.2ポイント下がった。KDIは賃金から消費、サービス業生産、臨時職へと続く不振の連鎖と解釈した。消費がいつ再び持ち直すかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">政治 · 司法府<span>✓ 3社 · 本会議の採決の日付と結果は未確認</span></div>
+      <h3 class="hl">曺喜大の弾劾訴追案にハミルトンの著作・維新憲法まで引用…与党「弾劾は不可避」と強調、今週処理の方針</h3>
+      <div class="body">
+        <p>8日の国連特別報告者の懸念と法制司法委員会での攻防に続き、9日には民主党がまとめた弾劾訴追案の内容が伝わった。訴追案は冒頭で司法権の正当性を説明し、ハミルトンが1788年に書いた『ザ・フェデラリスト』第78編を脚注で引用した。大法官候補の提請を取り消してほしいという要求を曺大法院長が拒否したことが大統領の任命権を侵害したという論拠には、維新憲法が使われた。1962年の憲法にあった大統領の任命義務規定が1972年の維新憲法で削除され、現行憲法にもないので、大統領が提請された人物を必ず任命する義務はないという趣旨だ。</p>
+        <p>訴追事由は6つと伝えられた。12・3非常戒厳の際に司法権を守る措置がなかった点、有力な野党の大統領選候補の公職選挙法事件を異例の形で処理した点、大法官の提請拒否、国会の出席要求への不応などが盛り込まれた。民主党は判決の内容と個々の大法官の法的判断は事由から除いたと明らかにした。国民の力は不当な弾劾だと反発している。与党は今週中の処理を掲げるが、本会議の採決の日付と結果は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">社会 · 保健医療<span>✓ 1社 · 処方の開始時期と健康保険の適用の有無は未確認</span></div>
+      <h3 class="hl">食品医薬品安全処、経口中絶薬「ミフジミソ」を国内初許可…輸入・販売が可能に</h3>
+      <div class="body">
+        <p>食品医薬品安全処は9日、経口妊娠中絶薬「ミフジミソ錠」を品目許可し、国内で輸入と販売が可能になった。現代薬品が輸入する製品だ。超音波で確認した妊娠9週(63日)以内に使用でき、子宮外妊娠が疑われるか確定した場合には使えない。先にミフェプリストンを服用し、24~48時間後にミソプロストールを服用する段階式で、病院内で投与したあと一定時間経過を見守る必要がある。</p>
+        <p>処方する医療従事者は専門教育を修了しなければならず、医療機関は安全使用同意書を食品医薬品安全処に提出しなければならない。2021年の最初の申請から5年での許可と伝えられた。輸入と品質検査、物量確保の手続きが残っており、実際の処方は早ければ2027年第1四半期に始まる見通しだ。健康保険の給付基準はまだ整理されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>9週</b><span>使用可能な妊娠期間(63日以内)</span></div>
+        <div><b>24~48時間</b><span>両方の薬の服用の間隔</span></div>
+        <div><b>2027年第1四半期</b><span>処方開始の時期(早ければ)</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>サムスン電子のモデクサス買収がすでに完了したという話が出回っている。</b> <span>サムスン電子は9日に買収契約を適時開示し、株主総会の合併承認と各国の企業結合審査を経て、2027年第3四半期中の完了を目標としていると明らかにした。審査を通過するかは確認されていない。</span></div>
+        <div><b>LGエネルギーソリューションの電池技術の情報が大量に盗まれたという話が出回っている。</b> <span>会社は技術・情報が流出した形跡は確認されていないと明らかにした。最終的な判断は関係機関の調査後に可能で、侵入経路と被害規模は確認されていない。</span></div>
+        <div><b>曺喜大大法院長の弾劾案がすでに本会議で可決されたという話が出回っている。</b> <span>9日には訴追案の内容が伝わり、与党が今週中の処理を掲げた。本会議の採決の日付と結果は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 水 12月9日</b><span>LGエネルギーソリューションが最後の工場まで再稼働を終えるかが焦点だ。国会で曺喜大大法院長の弾劾訴追案が本会議に報告され、採決の日程が決まるかも見どころだ。</span><b>今週</b><span>米連邦準備制度の政策金利の決定が翌日に予定されている。ウィ・ソンラク国家安保室長は10日まで米国に滞在し、韓米の安全保障案件を協議する。</span><b>あとで</b><span>サムスン電子のモデクサス買収は、株主総会と各国の企業結合審査を経て、2027年第3四半期中の完了を目標としている。経口中絶薬の実際の処方は早ければ2027年第1四半期に始まる見通しだ。</span><b>読者へ</b><span>景気指標は、輸出と投資がよくても、消費と雇用が別々に動くことがある。特定の部門の好調より、消費と賃金の流れをあわせて見ると、体感の景気を読み取りやすい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "経済 · 買収・合併 · ✓ 3社 · 資金の調達方法と企業結合審査の結果は未確認", "title": "サムスン電子、米データセンター冷却メーカーのモデクサスを約19兆ウォンで買収…史上最大のM&A", "what": "サムスン電子は9日、米データセンター向け冷却・空調メーカーのモデクサス・ソリューションズの株式100%を取得する契約を適時開示した。取得の主体は米国現地法人のサムスン電子アメリカだ。金額は144億6000万ドルで、前日の為替レートで換算すると約19兆ウォンになる。2017年のハーマン買収時の80億ドルの1.8倍で、サムスン電子として過去最大の買収・合併だ。モデクサスの旧社名はモーディン・マニュファクチャリングだ。サムスン電子はすでに欧州の空調メーカーであるフレクトグループを持っている。取引は株主総会の合併承認と各国の企業結合審査を経て、2027年第3四半期中の完了を目標とし、最終的な金額は変わりうる。", "why": "AIデータセンターはサーバーが出す熱を冷ます設備なしには動かないため、冷却メーカーの価値が高まる流れにある。サムスン電子がチップをつくる段階から進んで、データセンター内の冷却設備まで備えようとしている点が、今回の取引の特徴だ。", "me": "サムスン電子の株式を持つ投資家にとっては、これだけの現金支出が配当と投資余力にどう影響するかが関心事だ。データセンターの冷却需要が関連設備業種全般の仕事量と株価に及ぶかも、見る価値がある。", "a": "前向きに見る見方は、AIデータセンター投資が続くかぎり、冷却設備の需要は伸び続ける点を挙げる。欧州のフレクトグループと結びついて、欧州と北米にまたがる事業基盤を備えることになる点も強みとして挙げる。", "b": "慎重な見方は、過去最大の規模という点で、買収価格の負担と統合の難しさを指摘する。株主総会の承認と各国の企業結合審査が終わる2027年第3四半期まで、日程と金額が変わりうる点を変数と見る。", "say": "確認されたのは、9日の適時開示、144億6000万ドル、約19兆ウォン、ハーマンの1.8倍という点だ。確認されていないのは、資金の調達方法と審査を通過するかどうかだ。きょうはモデクサスの株主総会の日程と市場の反応を見る価値がある。", "src": "SBS(サムスン電子、モデクサスを19兆ウォンで買収、12/9) · ZDNet Korea(AIDC冷却企業モデクサスの買収、12/9) · 電子新聞(過去最大のM&A、12/9)"},
+    "s2":{"kick": "産業 · サイバーセキュリティ · ✓ 2社 · 被害規模と侵入経路・攻撃主体は未確認", "title": "LGエネルギーソリューション、サイバー攻撃で止まった工場15か所のうち14か所が再稼働…午後中に全面的に生産再開", "what": "LGエネルギーソリューションは6日未明、外部からのサイバー攻撃を確認し、国内外のシステムを遮断したうえで世界の生産施設の稼働を止めた。ランサムウェアとみられる兆候があったと伝えられた。9日午前までに15か所のうち14か所が再稼働した。会社は早ければ同日午後のうちにすべての生産施設の稼働を再開すると明らかにした。再稼働は7日に米国の工場から始まり、国内の工場へと続いたという。技術・情報が流出した形跡は確認されていないと会社は明らかにし、最終的な判断は関係機関の調査後に可能だ。8日、チェ・ヒョンドゥ議員は前例のないシャットダウンだとして、政府全体でのサイバー安全保障能力の強化を促した。", "why": "電池工場は複数の国に散らばっていても電算網でつながっており、ある拠点への侵入が世界の生産停止に広がりうることが明らかになった。納入先の日程とサプライチェーン全体に及ぼす影響が大きいため、再稼働の速度が重要だ。", "me": "電気自動車とエネルギー貯蔵装置に入る電池を使う消費者や完成車メーカーには、供給の支障への懸念があった。製造業のサイバーセキュリティが生産と雇用に直結することを示す事例だ。", "a": "落ち着いて見る見方は、3日前後で大半の工場が再び動き、情報流出の形跡が確認されていない点に注目する。迅速な復旧は、対応体制が機能したというシグナルだと見る。", "b": "懸念する見方は、前例のないシャットダウンが起きただけに、侵入経路と攻撃主体、被害規模が明らかになっていない点を指摘する。チェ・ヒョンドゥ議員のように、政府全体でのサイバー安全保障能力の強化が必要だと見る。", "say": "確認されたのは、6日の攻撃確認、15か所のうち14か所の再稼働、午後中の全面再開の計画、情報流出の形跡が未確認という点だ。確認されていないのは、侵入経路と攻撃主体、被害規模だ。きょうは最後の工場の再稼働の知らせと調査結果を見る価値がある。", "src": "聯合ニュース(LGエネルギーソリューション、工場15か所のうち14か所が再稼働、12/9) · SBS(LGエネルギーソリューション、再稼働 午後中に全面的に生産再開、12/9)"},
+    "s3":{"kick": "経済 · 景気診断 · ✓ 2社 · 消費の持ち直しの時期は未確認", "title": "KDI「AIインフラ中心の景気拡大…消費の回復の勢いは弱まる」、10月の小売販売額2.7%減", "what": "KDIは8日、『経済動向』12月号で、韓国経済がAIインフラ投資関連の部門を中心に景気拡大局面を続けていると評価した。部門間の格差は続くと付け加えた。消費は連続して「緩やかな回復」としてきた表現が「回復の勢い弱まり」に引き下げられた。10月の小売販売額は1年前より2.7%減った。1~9月の実質賃金の上昇率は0.6%で、株式市場の変動性と家計向け貸出金利の上昇も消費余力を押し下げていると説明した。20代の雇用率は前月から1.2ポイント下がった。KDIは賃金から消費、サービス業生産、臨時職へと続く不振の連鎖と解釈した。", "why": "輸出や設備投資のようなAI関連の部門は好調なのに、家計の消費が冷える形なら、数字で見る景気と人々が感じる景気がずれる。賃金がほとんど上がらなければ、消費がサービス業の雇用、とくに若年層の臨時職から減らしていく連鎖が生まれる。", "me": "給料が物価に追いつかなければ支出を減らすことになり、その余波は外食や小売業の雇用に返ってくる。20代の雇用指標は、若年層がこの影響を先に受けるシグナルと見ることができる。", "a": "楽観する見方は、AIインフラ投資が成長を引っ張り、KDIが景気判断を「拡大局面」に上げた点に注目する。投資と輸出が支えれば、消費も時差を置いてついてこられるという期待だ。", "b": "慎重な見方は、消費の判断が引き下げられ、小売販売額が減った点を重視する。実質賃金が0.6%しか上がっていない状況では、拡大が一部の部門に偏り、体感とずれうるという心配だ。", "say": "確認されたのは、景気拡大局面の判断、消費の回復の勢いの弱まり、10月の小売販売額2.7%減、20代の雇用率1.2ポイント低下だ。確認されていないのは、消費が持ち直す時期だ。きょうは後続の消費指標と金融市場の状況を見る価値がある。", "src": "聯合ニュース(KDI、AIインフラ中心の景気拡大、12/8) · SBS(KDI、消費の回復の勢いは弱まる、12/8)"},
+    "s4":{"kick": "政治 · 司法府 · ✓ 3社 · 本会議の採決の日付と結果は未確認", "title": "曺喜大の弾劾訴追案にハミルトンの著作・維新憲法まで引用…与党「弾劾は不可避」と強調、今週処理の方針", "what": "共に民主党がまとめた曺喜大大法院長の弾劾訴追案の内容が9日に伝わった。訴追案は冒頭で司法権の正当性を説明し、ハミルトンが1788年に書いた『ザ・フェデラリスト』第78編を脚注で引用した。曺大法院長が大法官候補の提請を取り消してほしいという要求を拒否したことが大統領の任命権を侵害したという論拠には、維新憲法が使われた。1962年の憲法の大統領の任命義務規定が1972年の維新憲法で削除され、現行憲法にもないという点を挙げた。訴追事由は6つと伝えられ、非常戒厳当時の措置、選挙法事件の処理、大法官の提請拒否、国会の出席要求への不応などが盛り込まれた。民主党は判決の内容と個々の大法官の法的判断は事由から除いたと明らかにした。国民の力は不当な弾劾だと反発し、与党は今週中の処理を掲げた。", "why": "弾劾訴追案は、国会がどんな理由で大法院長を罷免の審判に付そうとするのかを記した文書であり、事由が判決の内容に及ぶのか、裁判官の職務上の行為にとどまるのかによって、三権分立をめぐる論争の性格が変わる。外国や旧憲法の事例まで引いたのは、与党が弾劾の正当性を法理の外でも説得しようとしているという意味だ。", "me": "大法院長の去就は、司法府への信頼と裁判の安定性に影響を与える。一般市民の訴訟にすぐ及ぶわけではないが、最終判断を下す機関の権威が揺らげば、紛争解決の最後の基準が不安定になりうる。", "a": "弾劾を進める側は、訴追案が非常戒厳当時の対応と提請拒否、国会への不応のような具体的な事由を盛り込んでいると見る。国内外の歴史的な事例まで挙げたのは、弾劾が不可避な理由を説明するためだという立場だ。", "b": "反対する側は不当な弾劾と見る。選挙法事件の処理が事由に入った点で、判決の内容を問題にするのと変わらないという指摘と、罷免するほど重大な違法性が示されていないという見方が一緒に出ている。", "say": "確認されたのは、訴追案の引用内容と6つの事由、与党の今週中の処理方針だ。確認されていないのは、本会議の採決の日付と結果だ。きょうは訴追案の本会議への報告と、採決の日程が確定するかどうかを見る価値がある。", "src": "聯合ニュース(訴追案にハミルトンの著作と維新憲法、12/9) · 朝鮮日報(曺喜大の弾劾案、今週処理、12/9) · 韓国経済(曺喜大、沈黙のなか出勤 与党、今週処理の見通し、12/9)"},
+    "s5":{"kick": "社会 · 保健医療 · ✓ 1社 · 処方の開始時期と健康保険の適用の有無は未確認", "title": "食品医薬品安全処、経口中絶薬「ミフジミソ」を国内初許可…輸入・販売が可能に", "what": "食品医薬品安全処は9日、経口妊娠中絶薬「ミフジミソ錠」を品目許可した。これで国内で輸入と販売が可能になった。現代薬品が輸入する製品だ。超音波で確認した妊娠9週(63日)以内に使用でき、子宮外妊娠が疑われるか確定した場合には使えない。先にミフェプリストンを服用し、24~48時間後にミソプロストールを服用する段階式で、病院で投与したあと一定時間経過を見守る必要がある。処方する医療従事者は専門教育を修了しなければならず、医療機関は安全使用同意書を食品医薬品安全処に提出しなければならない。実際の処方は早ければ2027年第1四半期に始まる見通しだ。", "why": "経口中絶薬が正式な許可を受ければ、不法に流通する薬を求めていた経路の代わりに、医療機関の処方と管理のもとで使える道が開く。許可の条件に教育と同意書が入ったのは、安全な使用を事後管理で補うという趣旨だ。", "me": "妊娠の中断を悩む人には、手術のほかに薬を選べる道ができる。ただし、処方が可能になる時期と健康保険の適用の有無によって、実際のアクセス性は変わる。", "a": "歓迎する見方は、正式な許可により医療従事者の管理のもとで安全に使え、違法なオンライン流通の被害を減らせると見る。最初の申請から5年でなされた決定である点も指摘する。", "b": "懸念する見方は、胎児の生命権の問題と、感染・出血のような副作用の可能性を挙げる。許可は出たが、健康保険の給付基準などの後続制度が整理されておらず、混乱が生じうるという心配だ。", "say": "確認されたのは、9日の品目許可、妊娠9週以内の使用条件、医療従事者の教育と同意書の要件だ。確認されていないのは、正確な処方の開始時期と健康保険の適用の有無だ。報道が単独のため、食品医薬品安全処の公式説明と後続の報道を待つ必要がある。", "src": "聯合ニュース(食品医薬品安全処、経口中絶薬ミフジミソを許可、12/9)"},
+    "i1":{"kick": "政治 · ✓ 報道1件", "title": "国民の力「ハン・ジュンホ候補者の秘書官、後援金を出したあとに採用」…ハン候補者側「全額返還」", "what": "国民の力は、行政安全部長官候補者であるハン・ジュンホ議員の秘書官が採用の直前に後援金を出したと主張した。ハン候補者側は後援金を全額返したと反論した。候補者は共に民主党所属の再選議員だ。", "why": "公職候補者の人事聴聞の過程で、補佐陣の採用と政治後援金が絡んだという疑惑は、候補者の道徳性検証の争点になる。返還の時点と採用の時点の前後関係が、事実関係の核心だ。", "me": "公職候補者を検証する聴聞会は、政府省庁のトップを決める手続きであり、結果が行政と政策に影響を与える。疑惑の提起と釈明が食い違うときは、返還の証憑のような資料が実際に公開されるかを確認するのがよい。片方の主張だけで結論を出さない姿勢が必要だ。", "a": "疑惑を提起する側は、採用の直前に後援金を出した点が、対価性が疑われる事案だと見る。候補者が責任を負うべきだという立場だ。", "b": "釈明する側は、後援金を全額返した点を挙げて、対価関係はないと見る。採用の時点と返還の時点の前後を検討すべきだという立場だ。", "say": "確認されたのは、国民の力の主張と、ハン候補者側の全額返還という釈明が食い違っている点だ。確認されていないのは、返還の証憑と採用の経緯の具体的な内容だ。報道が単独のため、後続の報道と聴聞会での質疑を待つ必要がある。", "src": "聯合ニュース(国民の力、ハン・ジュンホの秘書官が後援金を出したあとに採用 ハン側は全額返還、12/9)"},
+    "i2":{"kick": "労働 · ✓ 報道1件", "title": "「業務上疾病推定制」の労災保険法改正案、国会小委を通過…経総「判定の混乱を懸念」", "what": "業務上疾病推定制を盛り込んだ労働災害補償保険法改正案が8日、国会の常任委員会の法案審査小委員会を通過した。この制度は、労働者が有害・危険要因に長く曝されたあとに病気にかかれば、業務上の災害と推定するものだ。韓国経営者総協会(経総)は小委の通過に懸念を示した。経総は判定体制に混乱が生じうると述べた。改正案は常任委員会の全体会議と法制司法委員会の審査、本会議の議決をさらに経て確定する。", "why": "現在は、労働者が病気と仕事の因果関係を立証しなければ、労災と認められにくい。推定制は立証の負担を軽くする代わりに、反証の手続きと基金財政をどう設計するかが争点だ。", "me": "職業病を患う労働者と家族にとっては、労災認定のハードルが下がりうる制度だ。事業主にとっては、労災保険料と判定基準が変わりうる。", "a": "賛成する見方は、労働者が因果関係をいちいち証明しにくい現実を考えれば、推定制が必要だと見る。", "b": "懸念する見方は、経総の言うとおり、反証の手続きが法に明記されなければ、判定体制が混乱しうると見る。科学的な基準がなければ判定の公正さが揺らぐという立場だ。", "say": "確認されたのは、8日の小委の通過と経総の懸念だ。確認されていないのは、全体会議と本会議の処理日程だ。報道が単独のため、後続の手続きを待つ必要がある。", "src": "聯合ニュース(経総、業務上疾病推定制の国会常任委小委の通過に懸念、12/9)"},
+    "i3":{"kick": "不動産 · ✓ 報道2件", "title": "チョンセ詐欺の被害者472件を追加認定…特別法施行後の累計4万2511件", "what": "国土交通部は先月、チョンセ詐欺被害支援委員会の全体会議を複数回開き、1291件を審議した。このうち472件をチョンセ詐欺の被害者などとして追加認定した。特別法施行以後の累計認定件数は4万2511件だ。韓国土地住宅公社(LH)の被害住宅の買い取り実績は、累計1万2301戸と報じられた。", "why": "被害者と認められなければ融資支援や住居支援を受けられず、委員会の決定は被害回復の出発点になる。審議した件数のうち一部だけが認定されるため、要件の判断が争点だ。", "me": "チョンセ契約を控えた人は、保証保険への加入や登記簿の確認といった基本手続きの重要性をあらためて見る必要がある。被害にあったなら、委員会への申請手続きを知っておくのがよい。契約前の確認が被害を防ぐ最も確実な方法だ。", "a": "支援を評価する見方は、被害者の認定と住宅の買い取りが着実に続いている点に注目する。", "b": "批判する見方は、審議した1291件のうち認定されたのが472件にとどまり、要件が厳しいと見る。支援が被害の規模に追いついていないという立場だ。", "say": "確認されたのは、472件の追加認定と累計4万2511件、LHの累計買い取り1万2301戸だ。確認されていないのは、否決理由ごとの詳細だ。きょうは後続の支援対策が出るかを見る価値がある。", "src": "聯合ニュース(チョンセ詐欺の被害者472件を追加認定、12/9) · 朝鮮日報(チョンセ詐欺472件、LH買い取りの速度、12/9)"},
+    "i4":{"kick": "交通 · ✓ 報道1件", "title": "政府、高速鉄道網を「5X5」に拡大…運行速度を時速400kmに高める", "what": "政府は全国の主要拠点を結ぶ高速鉄道網の格子構造をより密に組み、列車の運行速度を時速400kmに高めるという計画を9日に打ち出した。5X5は南北と東西を結ぶ高速鉄道の軸を、それぞれ増やすという意味だ。詳細な路線は後続の計画に盛り込まれる見通しと伝えられた。", "why": "高速鉄道は地域のアクセス性と輸送能力を一度に変える事業であり、路線がどこを通るかによって、地域均衡発展と不動産への期待が変わる。速度を高めるには、線路と信号体系もあわせて直さなければならない。", "me": "高速鉄道が届く地域が増えれば、通勤や移動の時間が変わりうる。ただし、実際の路線と開通時期は、計画が確定してからでなければわからない。引っ越しや投資を考えるなら、発表だけを見て判断しないのがよい。", "a": "歓迎する見方は、高速鉄道のアクセス性が低かった地域に恩恵が及び、ボトルネック区間の輸送能力が増えると見る。", "b": "慎重な見方は、莫大な事業費と長い工期、路線選定をめぐる地域間の競争を指摘する。詳細な路線が決まる前に効果を断定するのは早いという立場だ。", "say": "確認されたのは、5X5への拡大と時速400kmの目標という方向だ。確認されていないのは、詳細な路線と事業費、着工時期だ。報道が単独のため、後続の計画の発表を待つ必要がある。", "src": "聯合ニュース(5X5高速鉄道網で全国を密に、時速400km、12/9)"},
+    "i5":{"kick": "社会 · ✓ 報道2件", "title": "首都圏・無住宅・低所得ほど子どもを産まない…無住宅の32歳男性、3年後の出産11.9%", "what": "国家データ処の調査で、2021年に子どもがいなかった32歳の男性が3年後に子どもをもうけた割合は、無住宅者11.9%、有住宅者25.3%だった。首都圏に住む人々が3年後に出産した割合が最も低かった。所得が低い集団も、平均を超える集団より低かった。結婚と出産を経て、男女ともに負債が大きく増えた。結婚時点の平均負債は、男性が1億4761万ウォン、女性が1億98万ウォンだった。", "why": "出産の決定に、住居や所得といった経済状況が影響することを統計で示している。首都圏で住宅価格と住居費の負担が出産を遅らせたり妨げたりするという解釈が可能な資料だ。", "me": "結婚と出産を控えた世代にとっては、住居の確保と負債の負担が計画にどう絡むかを推し量る参考になる。政策議論では、住居支援が少子化対策の核心として挙げられる根拠だ。", "a": "経済状況を重視する見方は、住宅と所得が出産を分ける点から、住居と雇用の対策が少子化対策の中心になるべきだと見る。", "b": "慎重な見方は、ある時点の追跡結果が出産の決定の理由をすべて説明するわけではないと見る。価値観や結婚時期の変化といった他の要因もあわせて見る必要があるという立場だ。", "say": "確認されたのは、無住宅11.9%と有住宅25.3%の差、首都圏の低い出産移行割合、結婚時点の負債の数値だ。確認されていないのは、因果関係の大きさだ。きょうは政府の少子化対策にこの資料がどう使われるかを見る価値がある。", "src": "聯合ニュース(首都圏・無住宅・低所得ほど子どもを産まない、12/8) · SBS(首都圏・無住宅・低所得ほど子どもを産まない、12/8)"}
+  };
+  const G = {
+    "ランサムウェア":{"f": "技術", "d": "ファイルを暗号化し、元に戻す見返りに金銭を要求する悪意あるプログラム。", "w": "LGエネルギーソリューションの攻撃の兆候と伝えられた。"},
+    "買収・合併":{"f": "経済", "d": "ある企業が別の企業を買い取ったり、合併したりすること。", "w": "サムスン電子の過去最大の取引だ。"},
+    "企業結合審査":{"f": "法", "d": "企業の買収が市場の競争を損なわないか、各国の当局が調べる手続き。", "w": "モデクサスの取引が経なければならない。"},
+    "適時開示":{"f": "経済", "d": "上場企業が重要事項を投資家に公式に知らせること。", "w": "サムスン電子が9日に買収を知らせた。"},
+    "冷却・空調":{"f": "技術", "d": "建物や設備の熱を冷まし、空気を調整すること。", "w": "モデクサスの主力事業だ。"},
+    "サイバー安全保障":{"f": "安保", "d": "電算網とデータを攻撃から守る国家レベルの安全保障。", "w": "議員が能力の強化を促した。"},
+    "小売販売額":{"f": "経済", "d": "家計の商品購入、つまり消費を示す統計指標。", "w": "10月に1年前より2.7%減った。"},
+    "実質賃金":{"f": "経済", "d": "物価の上昇を反映して見た賃金の購買力。", "w": "1~9月の上昇率が0.6%だった。"},
+    "景気拡大局面":{"f": "経済", "d": "生産と投資が増え、景気が上向く局面。", "w": "KDIがこう診断した。"},
+    "弾劾訴追案":{"f": "法", "d": "国会が公職者の罷免を審判に付すため、理由を記して発議する文書。", "w": "曺喜大大法院長の件でまとめられた。"},
+    "ザ・フェデラリスト":{"f": "法", "d": "米国憲法の批准を説得するために書かれた18世紀の論文集。", "w": "訴追案が第78編を引用した。"},
+    "維新憲法":{"f": "法", "d": "1972年、朴正熙政権のときにつくられた憲法。", "w": "訴追案が任命義務の削除の例として挙げた。"},
+    "提請":{"f": "法", "d": "大統領が任命する前に、大法院長が候補を推薦すること。", "w": "大法官候補の提請の拒否が訴追事由だ。"},
+    "品目許可":{"f": "医学", "d": "医薬品を販売できるよう、食品医薬品安全処が正式に承認すること。", "w": "ミフジミソが9日に受けた。"},
+    "ミフェプリストン":{"f": "医学", "d": "妊娠を維持するホルモンの働きを妨げる薬。", "w": "段階式の服用の最初の薬だ。"},
+    "子宮外妊娠":{"f": "医学", "d": "受精卵が子宮の外に着床する妊娠。", "w": "疑われれば使用できない。"},
+    "業務上疾病推定制":{"f": "法", "d": "一定の条件があれば、疾病を業務上の災害と推定して認める制度。", "w": "労災保険法改正案に盛り込まれた。"},
+    "累計認定":{"f": "法", "d": "特別法施行以後、今までに被害者などと決定された件数をすべて足した値。", "w": "4万2511件に達した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

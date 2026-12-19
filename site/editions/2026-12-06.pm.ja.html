@@ -1,0 +1,339 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>KOSPI · 日曜休場 · 今回の紙面で使える確定終値なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>S&amp;P 500 · 日曜休場 · 今回の紙面で使える確定終値なし</div>
+    </div>
+    <div class="dateline"><span>第63号 · 夕刊</span><b>2026年12月6日 日曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">社会 · 天気<span>✓ 5社 · 全国最大103.5ミリの地点と人的被害は未確認</span></div>
+      <h2 class="hl">冬の雨で首都圏7地点が12月の日降水量の新記録…ソウル38.7ミリ、雨の被害19件の受け付けを報道</h2>
+      <p class="deck">5日午後から6日未明にかけて全国に降った冬の雨が、地点ごとの12月の1日の雨量の記録を相次いで塗り替えた</p>
+      <div class="body">
+        <p>5日午後から6日未明にかけて全国に降った冬の雨が、12月の1日の雨量の記録を各地で塗り替えた。首都圏では7地点が12月の日降水量の新記録を出し、水原と坡州がこれに含まれた。ソウルは早い夕方の集計で36.3ミリだったが、その後の集計で38.7ミリに上がった。日降水量は1日の間に降った雨の量を指し、集計の時刻によって数字が変わった。忠北では、清州と永同の秋風嶺の1日の雨量が12月の最高記録を超えた。雨の被害19件が受け付けられたという報道も出たが、地域別の内訳は確認されていない。看板が落ち、街路樹が倒れる被害も相次いだ。</p>
+        <p>6日朝にも全北では被害が続いた。全北では長水に87.4ミリ、任実に72.7ミリの雨が降り、消防は道路の冠水や倒木などで安全措置を11件行った。全国最大の雨量は103.5ミリと伝えられたが、どの地点かは確認されていない。慶北の鬱陵島・独島と慶州中北部に出ていた大雨注意報は、6日未明に解除された。6日の日曜日も雷を伴う強い雨が予報され、首都圏ではさらに20〜60ミリ降る可能性がある。全国の人的被害の集計は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">経済 · 資産<span>✓ 6社 · 半導体への投資時期の分析は1社</span></div>
+      <h3 class="hl">金融資産10億ウォン以上の「韓国の富裕層」54万5000人…株高で初めて人口の1%を超えた</h3>
+      <div class="one">
+        <p>昨年末時点で金融資産を10億ウォン以上持つ「韓国の富裕層」が、54万5000人と集計された。KB金融が出した報告書で、この層は全人口の1%を初めて超えた。1年前の47万6000人より約7万人増えたので、人口100人のうち1人の割合で金融資産が10億ウォンを超えるという意味だ。この層が持つ金融資産は合わせて3436兆ウォンだ。株高が増加の背景に挙げられた。金融資産100億ウォン未満の区間が増加を引っ張ったという分析が出て、富裕層が株式とETFへの投資をさらに増やすと答えたという調査結果も併せて伝えられた。富裕層10人のうち9人が半導体株の上昇前に投資を始めたという分析は1社からしか出ておらず、確認がさらに必要だ。今回の数値は昨年末時点のため、4日のKOSPI急落後の資産の変化は含まれていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>建て替え移転と学区の需要が重なり、来年の江南発の賃貸の需給が不安だという分析</b><em>江南圏のマンションの売買価格は弱含みだが、賃貸は来年の建て替え移転の需要と重なって需給が揺らぐ可能性があるという分析だ。移転する世帯が学区に沿って同じ生活圏の賃貸に集中しかねない点が変数に挙げられた。</em><span>不動産 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>米提督「中国の宇宙兵器の試験は大胆な行動」…宇宙戦の実体が明らかになったとの発言を報道</b><em>中国の宇宙兵器の試験をめぐり、米国の提督が「大胆だ」と語ったという報道が出た。米国防総省はこの試験を把握していると明らかにし、中国側は宇宙の兵器化に反対すると反論した。</em><span>安保 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>イ・ジェソン、途中出場4分で決勝ゴール…マインツ、ライプツィヒに3-1で勝利</b><em>マインツのMFイ・ジェソン(34)が途中出場で入って4分で決勝ゴールを決め、チームの3-1の勝利に貢献した。1社が伝えた知らせで、得点場面などの詳細は確認されていない。</em><span>スポーツ · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>城南・盆唐の野塔洞、4階建て連立住宅の1階で火事…18人救助</b><em>6日午前5時13分ごろ、城南市盆唐区野塔洞の4階建て連立住宅の1階の世帯で火事が起き、18人が救助された。人的被害と火災の原因は、1社の報道では確認されていない。</em><span>社会 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>キム・シウ、ヒーロー・ワールド・チャレンジ3ラウンドで6位タイ…シェフラーが首位タイ</b><em>タイガー・ウッズが主催するイベント大会の3ラウンドで、キム・シウが6位タイにつけた。シェフラーが首位タイで、大会の最終結果はまだ出ていない。</em><span>スポーツ · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">国際 · 安保<span>✓ 3社 · 米国の調査着手は1社、公式確認なし</span></div>
+      <h3 class="hl">米F-16墜落めぐりイラン軍が「味方の誤射」と主張…米国も可能性を調べているとの報道</h3>
+      <div class="body">
+        <p>イラン軍は5日、米軍のF-16戦闘機1機が誤射で別のF-16を撃墜したと主張した。これに先立ち、イランの準国営通信は、イランが米軍機を撃墜したと伝えたが、これを撤回した。事故はホルムズ海峡付近で起き、パイロットは救助されたとトランプ米大統領が明らかにした。前号で伝えたとおり、事故直後には撃墜かどうかが確認されていなかった。</p>
+        <p>6日には、米国が味方の誤射の可能性を調べているという報道が出た。この調査の報道は1社だけから出ており、米国政府の公式な確認はまだない。実際の原因は確認されていない。ホルムズ海峡は世界の原油輸送が通る要所だ。米国政府が公式の調査結果を出す時期は決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">経済 · 金融<span>✓ 6社 · 追加の基準金利引き上げの有無は未定</span></div>
+      <h3 class="hl">基準金利の引き上げ後、銀行の定期預金金利が相次いで上昇…年4%台の商品が続々登場</h3>
+      <div class="body">
+        <p>韓国銀行が基準金利を引き上げたあと、市中銀行が定期預金の金利を相次いで引き上げている。一部の銀行では年4%台の商品が出た。新韓銀行の12か月の定期預金は基本金利が年3.60%で、スーパーSOLアプリへの新規アクセスや初めての給与取引といった条件を満たすと、優遇金利が最大0.40%ポイント付いて最高年4%になる。SC第一銀行と水協銀行も年4%台の商品を出した。1000万ウォンを1年間預けると、年4%なら税引き前の利子は40万ウォンだ。</p>
+        <p>韓国銀行の統計で、9月に銀行が新たに受け入れた定期預金のうち年4%以上の比率は10.6%で、8月の0.5%から1か月で10.1%ポイント跳ね上がった。5大銀行の定期預金残高は直近7か月で100兆ウォン以上増えた。年4%は優遇条件をすべて満たしたときの最高金利で、すべての加入者が受け取る金利ではない。基準金利がさらに上がるかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">経済 · 株式<span>✓ 4社 · 10日の重なりという判断は1社、結果は未定</span></div>
+      <h3 class="hl">来週の株式市場の分水嶺は10日…米国の今年最後の金利決定に国内の「四魔女の日」が重なるとの報道</h3>
+      <div class="body">
+        <p>来週の株式市場は、米連邦準備制度の今年最後の金利決定(FOMC)を待つ。ある報道は、この決定に国内の「四魔女の日」が重なる10日を、株式市場の反発を左右する日と指摘した。四魔女の日は、株価指数の先物・オプションと個別株の先物・オプションの満期が一度に来る日で、満期時に取引が集中して株価が乱高下しやすい。</p>
+        <p>同じ週にブロードコムの四半期決算の発表も予定されている。雇用ショックと呼ばれた米国の11月の雇用指標のあとに、金利決定を迎える。国内ではKOSPIが人工知能(AI)の収益性への懸念で揺れる中、株式市場安定ファンド(証安ファンド)が試金石に立つという分析が出た。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>10日</b><span>金利決定と四魔女の日が重なると指摘された日</span></div>
+        <div><b>今年最後</b><span>米連邦準備制度の金利決定(FOMC)</span></div>
+        <div><b>1週間</b><span>金利決定・満期日・ブロードコム決算が集中した週</span></div>
+      </div></div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>四魔女の日<i>金融</i></b><p>株価指数の先物・オプションと個別株の先物・オプションの満期が同じ日に重なる日。取引が一度に集中し、株価が大きく動きやすい。</p></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>イランが米軍のF-16を直接撃墜したという話が出回っている。</b> <span>イランの準国営通信は、イランが撃墜したという先の報道を撤回し、イラン軍は米軍の誤射のためだと主張した。米国政府の公式な結論はまだ出ていない。</span></div>
+        <div><b>年4%の預金は誰でも受け取れるという話が出回っている。</b> <span>新韓銀行の商品の年4%は、基本金利3.60%に、優遇条件をすべて満たしたときに付く最大0.40%ポイントを足した最高金利だ。条件を満たせなければ基本金利が適用される。</span></div>
+        <div><b>冬の雨で12月の1日の雨量の記録が全国ですべて塗り替えられたという話が出回っている。</b> <span>報じられた記録更新は、首都圏7地点と忠北の清州・永同の秋風嶺など一部の地点だ。全国のすべての地点の集計は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 日 12月6日</b><span>強い雨が続く予報のため、自治体の災害メールと気象庁の特報を確認する価値がある。米国のF-16事故の原因についての米国政府の立場も、見守る対象だ。</span><b>今週</b><span>7日月曜日に国内の株式市場が開く。10日には米国の金利決定と国内の四魔女の日が重なるという報道があり、同じ週にブロードコムの決算発表が予定されている。</span><b>あとで</b><span>基準金利がさらに上がるかと、銀行ごとの預金金利の競争が続くか、来年の江南圏の建て替え移転の日程が具体化する時期が確認の対象だ。</span><b>読者へ</b><span>預金商品は、広告された最高金利より基本金利と優遇条件を先に確認し、雨の被害が出たら写真を残して自治体に届け出る。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "社会 · 天気 · ✓ 5社 · 全国最大103.5ミリの地点と人的被害は未確認", "title": "冬の雨で首都圏7地点が12月の日降水量の新記録…ソウル38.7ミリ、雨の被害19件の受け付けを報道", "what": "5日、首都圏で12月の日降水量の新記録が7地点で出て、水原と坡州が含まれた。ソウルは早い夕方の集計で36.3ミリ、その後の集計で38.7ミリだった。忠北の清州と永同の秋風嶺は、1日の雨量が12月の最高記録を超えた。雨の被害19件が受け付けられたという報道があったが、地域別の内訳は確認されていない。全北の長水は87.4ミリ、任実は72.7ミリで、消防は安全措置を11件行った。全国最大の雨量は103.5ミリと伝えられたが、地点は確認されていない。慶北の鬱陵島・独島と慶州中北部の大雨注意報は6日未明に解除された。", "why": "夏の梅雨と違い、12月には大雨を想定した点検が緩みやすい。落ち葉がたまって詰まった排水溝や、強風に弱い看板と街路樹が先に問題になる。記録が複数の地点で一度に塗り替えられたのは、雨が広い地域で満遍なく強く降ったということでもある。", "me": "日曜日に外出するなら、浸水の危険がある地下道や川沿いの道を避けるのがよい。地下や半地下に住んでいるなら、排水溝の詰まりを事前に確認し、被害が出たら写真を残したうえで自治体に届け出る。", "a": "記録の更新が相次いだ点に注目する見方は、12月にも夏のような強い雨が降ることが増えたと考える。この見方では、冬場も豪雨に備えた点検と案内の体制を整えるべきだと言う。", "b": "逆に、日降水量の記録は観測地点ごとに観測期間が異なり、数地点の更新だけで全国の傾向を語るのは早いと見る向きもある。1、2日の強い雨と長期の変化は分けて見るべきだというのだ。", "say": "確認されたのは、地点ごとの12月の記録更新、雨の被害19件の受け付けの報道、全北の消防の安全措置11件だ。確認されていないのは、全国の人的被害の集計と103.5ミリが観測された地点だ。6日にも強い雨が予報されているので、自治体の災害メールと気象庁の特報をまず見るのがよい。", "src": "韓国経済(首都圏7地点の日降水量の新記録、12/5) · 聯合ニュース(水原と坡州の更新と全北の雨量、12/5〜12/6) · 東亜日報(冬の豪雨被害、12/5) · 京郷新聞(清州と秋風嶺の記録と被害19件、12/6) · 聯合ニュースTV(全国最大103.5ミリ、12/6)"},
+    "s2":{"kick": "経済 · 資産 · ✓ 6社 · 半導体への投資時期の分析は1社", "title": "金融資産10億ウォン以上の「韓国の富裕層」54万5000人…株高で初めて人口の1%を超えた", "what": "KB金融の報告書によると、昨年末時点で金融資産10億ウォン以上の韓国の富裕層は54万5000人で、全人口の1%を初めて超えた。1年前の47万6000人より約7万人増えた。この層が持つ金融資産は3436兆ウォンだ。金融資産100億ウォン未満の区間が増加を引っ張ったという分析が出て、富裕層が株式とETFへの投資をさらに増やすと答えたという調査結果も併せて伝えられた。富裕層10人のうち9人が半導体株の上昇前に投資を始めたという分析は、1社だけが伝えた。", "why": "金融資産ベースの集計は株価に大きく左右される。株価が上がれば同じ人が10億ウォンの敷居を越えて数字が増え、株価が下がれば減りうる。そのため、新たに稼いだお金が増えたこと以外に、保有資産の評価額が上がった分が混じっている可能性を併せて見る必要がある。", "me": "10億ウォンという敷居が自分の金融資産とどれだけ離れているかを測る参考資料に使える。ただし、上位区間の増加が自分の暮らし向きの変化を意味するわけではないので、平均の数値と自分の状況は分けて見る必要がある。", "a": "株高が資産を増やす機会を広げたと見る見方は、株式とETFで資産を育てた人が増えた点を強調する。100億ウォン未満の区間が増加を引っ張った点から、上昇の恩恵が超高額資産家だけに向かったわけではないと見る。", "b": "資産格差を心配する見方は、株式ブームの利益がすでに資産のある層に集中した可能性があると指摘する。今回の数字が昨年末時点のため、4日のKOSPI急落後の姿は含まれないという限界も言う。", "say": "確認されたのは、54万5000人、人口の1%突破、3436兆ウォンという集計の数値だ。確認がさらに必要なのは、富裕層10人のうち9人が半導体株の上昇前に投資を始めたという分析だ。今年末時点の数値は来年の報告書でようやく出るので、今回の数字を現在の状態として読まないのがよい。", "src": "聯合ニュース(富裕層50万人を初めて突破、12/6) · 京郷新聞(54万人を超え人口の1%突破、12/6) · 電子新聞(54万5000人と3436兆ウォン、12/6) · 朝鮮日報(人口の1%を超えた、12/6) · ファイナンシャルニュース(100億ウォン未満が主導、12/6) · アジア経済(富裕層10人のうち9人の投資時期、12/6)"},
+    "s3":{"kick": "国際 · 安保 · ✓ 3社 · 米国の調査着手は1社、公式確認なし", "title": "米F-16墜落めぐりイラン軍が「味方の誤射」と主張…米国も可能性を調べているとの報道", "what": "イラン軍は5日、米軍のF-16 1機が誤射で別のF-16を撃墜したと主張した。イランの準国営通信は、先にイランが米軍機を撃墜したという報道を撤回した。事故はホルムズ海峡付近で起き、パイロットは救助されたとトランプ大統領が明らかにした。6日には、米国が味方の誤射の可能性を調べているという報道が出た。この調査の報道は1社だけから出ており、米国政府の公式な確認はない。", "why": "撃墜した主体がイランか米軍自身かによって、事故の意味が変わる。イランが撃ったなら直接の衝突であり、誤射なら米軍内部の交戦統制の問題だ。イランがこうした主張を出した背景に、米国側の責任を際立たせようという計算がある可能性も併せて見る必要がある。", "me": "ホルムズ海峡は原油の輸送路なので、この一帯の緊張は原油価格と為替を通じて私たちの暮らしに及ぶことがある。エネルギー価格に敏感なら、米国の公式な結論と原油価格の動きを一緒に見守る価値がある。", "a": "イランの主張を疑う見方は、自国の責任を避け、米軍の指揮体系の穴を際立たせようとする宣伝かもしれないと見る。この見方では、イランの準国営通信が撃墜の主張を撤回した点も、情報の混乱の一断面と読む。", "b": "主張に重みを置く見方は、誤射という説明が、米国が調査に乗り出したという報道と噛み合う点に注目する。ただし、調査の報道も1社からしか出ておらず、まだ断定しにくいと付け加える。", "say": "確認されたのは、イラン軍の主張、イランの準国営通信による撃墜の主張の撤回、パイロットの救助だ。確認されていないのは実際の原因だ。米国政府の公式な調査結果が出るまでは、双方の説明をどちらも暫定的なものと見るべきだ。", "src": "ロイター(イラン軍の誤射の主張と準国営通信の撤回、12/5) · 朝鮮日報(イランの「誤射」主張、12/5) · 東亜日報(米国の誤射の可能性の調査の報道、12/6)"},
+    "s4":{"kick": "経済 · 金融 · ✓ 6社 · 追加の基準金利引き上げの有無は未定", "title": "基準金利の引き上げ後、銀行の定期預金金利が相次いで上昇…年4%台の商品が続々登場", "what": "韓国銀行の基準金利引き上げ以降、市中銀行が定期預金の金利を引き上げている。新韓銀行の12か月の定期預金は基本年3.60%に優遇金利が最大0.40%ポイント加わり、最高年4%だ。SC第一銀行と水協銀行も年4%台の商品を出した。9月の新規定期預金のうち年4%以上の比率は10.6%で、8月の0.5%より10.1%ポイント高まった。5大銀行の定期預金残高は7か月で100兆ウォン以上増えた。", "why": "基準金利が上がると、銀行が資金を調達するコストが上がり、預金金利もそれに続いて上がる。銀行が預金金利で競争すると、株式市場など別の場所にあったお金が銀行へ移ってくることもある。5大銀行の残高が大きく増えた点が、そうした流れを示している。", "me": "まとまったお金を預ける予定なら、広告された最高金利ではなく、自分が実際に受け取る金利を計算する必要がある。優遇条件を満たすのが難しければ基本金利だけが適用され、利子には税金がかかって実際の収益はさらに低くなる。", "a": "預金金利の上昇を歓迎する見方は、安全な商品でも年4%を受け取れるようになり、貯蓄する人の選択肢が広がったと見る。この見方では、株式市場の変動が大きい時期に預金が代替になると評価する。", "b": "警戒する見方は、金利の引き上げが貸出の利子負担も一緒に大きくする点を指摘する。年4%も優遇条件をすべて満たす必要があり、税金を引くと実際の収益が減る点を強調する。", "say": "確認されたのは、基準金利の引き上げ以降に年4%台の商品が出たという事実と、年4%が優遇条件をすべて満たした最高値だという点だ。確認されていないのは追加の引き上げの有無だ。加入する前に、銀行ごとの基本金利と優遇条件を比べてみるのがよい。", "src": "聯合ニュース(定期預金金利の引き上げ、12/6) · アジア経済(基準金利の引き上げで預金金利が相次ぎ上昇、12/6) · Maeil Business Newspaper(年4%台の商品の登場、12/6) · ニューシス(預金金利4%時代と5大銀行の残高、12/1) · 世界日報(SC第一と水協の4%台の商品、12/2) · Nocut News(4%以上の預金比率10.6%、12月)"},
+    "s5":{"kick": "経済 · 株式 · ✓ 4社 · 10日の重なりという判断は1社、結果は未定", "title": "来週の株式市場の分水嶺は10日…米国の今年最後の金利決定に国内の「四魔女の日」が重なるとの報道", "what": "米連邦準備制度の今年最後の金利決定が来週開かれる。ある報道は、この決定に国内の四魔女の日が重なる10日を、株式市場の反発を左右する日と指摘した。四魔女の日は、株価指数の先物・オプションと個別株の先物・オプションの満期が一緒に来る日だ。同じ週にブロードコムの四半期決算の発表が予定されている。米国の11月の雇用指標は雇用ショックと呼ばれ、国内では株式市場安定ファンドが試金石に立つという分析が出た。", "why": "金利決定は今後の金利の方向を知らせる信号なので、株式と為替に一緒に影響する。満期日には取引量が集中し、価格が普段より大きく動くことがある。異なる変数が同じ週に重なると、一方の材料の影響が大きく見えたり、別の材料に隠れたりしうる。", "me": "株式やETFを持っているなら、10日前後の変動に備えて短期の資金計画を点検してみる価値がある。為替に敏感な海外決済や送金の予定があるなら、日付を事前に確認するのがよい。", "a": "警戒する見方は、雇用ショック、金利決定、満期日、大型テック株の決算が1週間に集中している点から、株式市場の揺れが大きくなりうると見る。", "b": "落ち着いて見る見方は、こうした日程はすでに市場に知られていて、相当部分が価格に織り込まれている可能性があると見る。株式市場安定ファンドのような安全装置がある点も、変動幅を減らしうると言う。", "say": "確認されたのは、金利決定と満期日、決算発表が1週間に集中しているという日程だ。10日に重なるという判断は、ある報道から出た。金利決定の結果と市場の反応はまだ分からないので、10日を過ぎる前には方向を断定しにくい。", "src": "韓国経済(10日の金利決定と四魔女の日、12/5) · ソウル経済(今年最後のFOMCとブロードコムの決算、12/6) · Bridge Economy(FOMCと証安ファンドが試金石に、12/6) · Opinion News(11月の雇用ショックの中のFOMC、12/6)"},
+    "i1":{"kick": "不動産 · ✓ 報道2件", "title": "建て替え移転と学区の需要が重なり、来年の江南発の賃貸の需給が不安だという分析", "what": "江南圏のマンションの売買価格は弱含みが続いている。だが、賃貸市場は来年の建て替え移転の需要と重なって需給が揺らぎうるという分析が出た。移転する世帯が学区に沿って同じ生活圏の賃貸に集中しかねない点が変数に挙げられた。", "why": "建て替え団地が移転に入ると、一度に多くの世帯が住む場所を探す。子どもの学校のために遠くへ行きにくい世帯は同じ地域の賃貸にこだわることになり、その地域の物件が限られていれば賃料が上がりやすい。売買価格が弱くても賃貸が別に動きうる理由だ。", "me": "江南圏や隣接地域で賃貸契約の満期が来年にかかっているなら、日程を早めに確認しておくのがよい。当該地域に住んでいなくても、賃料の不安は周辺地域へ広がりうるので、契約時期を見積もる参考になる。", "a": "需給の不安を警戒する見方は、移転時期が集中すると賃貸物件が不足して借り手の負担が大きくなると見る。移転時期を分けるか、賃貸の供給を増やすべきだという主張につながる。", "b": "過度な心配を戒める見方は、売買価格が弱含みの分、需要が一度に集中する程度は限られうると見る。移転需要が隣接地域に分散すれば衝撃が減りうる点も指摘する。", "say": "確認されたのは、売買価格の弱含みと、賃貸の需給不安の可能性を指摘した分析だ。移転の規模と賃料の変化は、まだ数字で確認されていない。来年の移転日程が具体化する時点ごとに、賃貸物件の数を見るのがよい。", "src": "聯合ニュース(江南発の賃貸需給の火種、12/6) · SBS(建て替え移転・学区需要と賃貸、12/6)"},
+    "i2":{"kick": "安保 · ✓ 報道2件", "title": "米提督「中国の宇宙兵器の試験は大胆な行動」…宇宙戦の実体が明らかになったとの発言を報道", "what": "中国の宇宙兵器の試験をめぐり、米国の提督が「大胆だ」と語ったという報道が出た。米国防総省は、この試験を把握していると明らかにした。中国側は、宇宙の兵器化に反対すると反論した。", "why": "宇宙には通信、位置情報、偵察の衛星が集まっていて、軍事作戦と日常のサービスが一緒に頼っている。宇宙空間で兵器の試験が行われたということは、衛星が攻撃の対象になりうる可能性を現実の問題に変える。双方とも相手が先に始めたと言いやすく、説明が食い違う。", "me": "カーナビと衛星通信は宇宙の資産に依存している。直接体感できる変化はまだないが、衛星の安全の問題が大きくなれば、関連サービスや保険、防衛産業分野のニュースが増えうる。", "a": "米国の警戒を強調する見方は、中国が宇宙で攻撃能力を試験した点を安保上の脅威と見る。この見方では、防御能力の拡充と同盟国との連携が必要だと言う。", "b": "中国の説明に沿う見方は、宇宙を平和的に利用すべきで、軍拡競争に反対するという立場を強調する。この見方では、宇宙安保の問題を一方の過ちだけと見にくいと言う。", "say": "確認されたのは、米国防総省が試験を把握しているという立場と、中国側の反対の立場だ。提督の発言は報道でのみ伝わった段階なので、正確な表現は確認が必要だ。試験の性格と結果は、まだ公式に詳しくは知らされていない。", "src": "ロイター(米提督の「大胆な試験」発言、12/5) · ユーロニュース(米国防総省の試験の把握、12/2)"},
+    "i3":{"kick": "スポーツ · ✓ 報道1件", "title": "イ・ジェソン、途中出場4分で決勝ゴール…マインツ、ライプツィヒに3-1で勝利", "what": "マインツのMFイ・ジェソンが途中出場から4分で決勝ゴールを決めた。マインツはこの試合でライプツィヒを3-1で下した。この知らせは1社だけが伝え、得点場面などの詳細は確認されていない。", "why": "途中出場してすぐ決勝ゴールを決めるのは、短い出場時間でも試合の流れを変える選手という評価につながる。交代選手はすでに疲れた相手の守備と向き合うので、投入直後の動きが勝負に影響しやすい。ただ、この試合の得点の順番や場面は、1社の報道だけでは分からない。", "me": "サッカーファンなら、マインツの直近の試合日程とイ・ジェソンの出場時間を確認してみる価値がある。1社の報道なので、試合の記録はクラブやリーグの公式記録で改めて確認するのがよい。", "a": "活躍を高く評価する見方は、34歳でも交代カードとしての価値を示したと見る。", "b": "慎重な見方は、1試合の結果で選手の役割が変わったと言うのは早いと見る。得点場面と試合内容が確認される前は、評価を保留しようという立場だ。", "say": "確認されたのは、マインツがライプツィヒを3-1で下し、イ・ジェソンが途中出場4分で決勝ゴールを決めたと1社が伝えたという点だ。得点場面と試合の記録は確認されていない。公式の試合記録が上がったら改めて見るのがよく、それまでは1社の報道という点を考慮して読む必要がある。", "src": "聯合ニュース(マインツ-ライプツィヒ3-1の勝利とイ・ジェソンの決勝ゴール、12/6)"},
+    "i4":{"kick": "社会 · ✓ 報道1件", "title": "城南・盆唐の野塔洞、4階建て連立住宅の1階で火事…18人救助", "what": "6日午前5時13分ごろ、城南市盆唐区野塔洞の4階建て連立住宅の1階の世帯で火事が起きた。この火事で18人が救助された。人的被害と火災の原因は、1社の報道では確認されていない。", "why": "連立住宅は1棟に複数の世帯が階ごとに住んでいて、1階で起きた火と煙が階段を伝って上の階に広がりやすい。夜明けは眠っている住民の気づくのが遅れうるので、救助される人数が多くなる。18人が救助されたというのは、救助が必要な住民がそれだけ多かったという意味だ。", "me": "連立住宅やヴィラに住んでいるなら、玄関と階段の通路に物を積まず、非常口を確認しておくのがよい。火災警報器と消火器がきちんと作動するか点検する必要がある。", "a": "避難した人が多かった点に注目する見方は、小規模な共同住宅にも火災感知の設備が十分かを点検すべきだと見る。", "b": "迅速な救助があった点に注目する見方は、人的被害が確認されていない以上、消防の初期対応が効果的だった可能性があると見る。ただ、被害の集計が出る前なので判断は早いと付け加える。", "say": "確認されたのは、発生時刻、場所、救助人数18人だ。人的被害の有無と原因は確認されていない。消防当局の調査結果が出たら原因を改めて確認するのがよく、それまでは1社の報道という点を考慮して読む必要がある。", "src": "聯合ニュース(城南の連立住宅の火災で18人救助、12/6)"},
+    "i5":{"kick": "スポーツ · ✓ 報道1件", "title": "キム・シウ、ヒーロー・ワールド・チャレンジ3ラウンドで6位タイ…シェフラーが首位タイ", "what": "タイガー・ウッズが主催するイベント大会、ヒーロー・ワールド・チャレンジの3ラウンドで、キム・シウが6位タイにつけた。シェフラーは首位タイだ。大会の最終結果はまだ出ていない。", "why": "イベント大会は出場人数が少なく、賞金と世界ランキングの規定がレギュラー大会と異なるため、順位がシーズンの成績に直接反映されないことがある。それでも世界トップクラスの選手と競う舞台なので、試合感覚を保つ機会になる。", "me": "ゴルフ中継を見るなら、最終ラウンドの日程を確認してみる価値がある。順位はラウンドごとに変わり、今の6位タイが最終成績を意味するわけではない。1社の報道なので、大会の公式順位表で改めて確認するのがよい。", "a": "楽観的な見方は、3ラウンドまで上位につけていて、最終ラウンドで順位をさらに上げる余地があると見る。首位との差が大きくなければ、1、2ラウンドの流れだけで順位が入れ替わりうるという説明だ。", "b": "慎重な見方は、首位との差と残りのラウンドの天候やコースの変数がまだ分からず、順位の上昇を断定しにくいと見る。", "say": "確認されたのは、3ラウンド時点の6位タイとシェフラーの首位タイだ。確認されていないのは、スコア差と最終結果だ。大会が終わったあとに最終順位を改めて確認するのがよく、それまでは3ラウンド時点の順位にすぎないという点を考慮して読む必要がある。", "src": "聯合ニュース(キム・シウ ヒーロー・ワールド・チャレンジ3ラウンド6位タイ、12/6)"}
+  };
+  const G = {
+    "日降水量":{"f": "気象", "d": "1日(0時〜24時)の間に1つの地点で降った雨の量。", "w": "首都圏7地点で12月の記録が塗り替えられた。"},
+    "大雨注意報":{"f": "気象", "d": "大雨が降るときに気象庁が出す特報の一つ。3時間または12時間のうちに一定量以上の雨が予想されるときに発表する。", "w": "鬱陵島・独島と慶州中北部は6日未明に解除された。"},
+    "金融資産":{"f": "金融", "d": "預金、株式、債券、ファンドのように金融商品で持つ資産。家や土地のような不動産は入らない。", "w": "今回の富裕層の集計の基準だ。"},
+    "ETF":{"f": "金融", "d": "株価指数や特定の銘柄群に連動するように作られ、株式のように売買される上場投資信託。", "w": "富裕層が投資を増やすと答えた対象だ。"},
+    "基準金利":{"f": "金融", "d": "中央銀行が定める基本の金利。市中金利の出発点になる。", "w": "韓国銀行の引き上げのあと、預金金利が上がった。"},
+    "優遇金利":{"f": "金融", "d": "給与振込やアプリへのアクセスといった条件を満たすと、基本金利に上乗せされる金利。", "w": "新韓銀行の商品は最大0.40%ポイントが付く。"},
+    "定期預金":{"f": "金融", "d": "一定期間お金を預け、満期に元本と利子を受け取る預金。", "w": "年4%台の商品が続々と出ている。"},
+    "%ポイント":{"f": "統計", "d": "割合どうしの差を表す単位。0.5%から10.6%になれば、10.1%ポイント上がったことになる。", "w": "4%以上の預金の比率が1か月で10.1%ポイント跳ね上がった。"},
+    "税引き前":{"f": "金融", "d": "税金を引く前の金額。", "w": "1000万ウォンを年4%で預けた場合の税引き前の利子は40万ウォンだ。"},
+    "四魔女の日":{"f": "金融", "d": "株価指数の先物・オプションと個別株の先物・オプションの満期が同じ日に重なる日。取引が集中して株価が大きく動きやすい。", "w": "ある報道は、金利決定と重なる10日を指摘した。"},
+    "先物・オプション":{"f": "金融", "d": "決められた日に決められた価格で売買する権利や契約を取引するデリバティブ。", "w": "満期が同じ日に重なって四魔女の日になる。"},
+    "FOMC":{"f": "金融", "d": "米連邦公開市場委員会。連邦準備制度で基準金利を決める会合。", "w": "今年最後の会合が来週開かれる。"},
+    "雇用ショック":{"f": "経済", "d": "雇用指標が予想より大きく悪く出たときに使う表現。", "w": "米国の11月の雇用指標がこう呼ばれた。"},
+    "株式市場安定ファンド":{"f": "金融", "d": "株式市場が急落したときに株を買い入れて衝撃を和らげるために作る基金。証安ファンドとも呼ぶ。", "w": "国内の株式市場で試金石に立つという分析が出た。"},
+    "誤射":{"f": "安保", "d": "味方や敵対しない対象を敵と間違えて撃つこと。", "w": "イラン軍は、F-16が別のF-16を誤射したと主張した。"},
+    "準国営通信":{"f": "国際", "d": "政府に近く、事実上政府の立場を伝える民間形態の通信社。", "w": "イランの準国営通信が撃墜の主張を撤回した。"},
+    "ホルムズ海峡":{"f": "安保・エネルギー", "d": "ペルシャ湾とオマーン湾をつなぐ狭い海路。世界の原油輸送の主要な通り道だ。", "w": "F-16の墜落はこの海峡付近で起きた。"},
+    "建て替え移転":{"f": "不動産", "d": "建て替え工事のために、既存の居住者が家を空けて仮住まいに移ること。", "w": "来年の江南の賃貸の需給の変数に挙げられた。"},
+    "賃貸":{"f": "不動産", "d": "チョンセと月払いの賃貸を合わせて呼ぶ言葉。", "w": "来年の江南発の需給不安の可能性が指摘された。"},
+    "宇宙兵器":{"f": "安保", "d": "衛星への攻撃や宇宙空間の活用のための兵器。", "w": "中国の試験をめぐって米国の提督が発言したと伝えられた。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
