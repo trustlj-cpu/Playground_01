@@ -190,7 +190,29 @@ def render(spec, tpl_path):
     # 용어 풀이 안내문·푸터는 꼬리 앞(main 뒤 ~ tip 앞)에 있다
     mid = tpl[tpl.index('<div class="glos">'):i_tail]
     title = re.search(r'<title>[^<]*</title>', head)
-    return head + header + main + '\n  ' + mid + tail
+    out = head + header + main + '\n  ' + mid + tail
+    if spec.get('slot') == 'pm':
+        out = pm_wording(out)
+    return out
+
+
+# 석간에 아침 문구가 남지 않게 바꾼다(오너 지시 12/22)
+PM_SWAP = [
+    ('매일 아침 7분, 1면 한 장', '저녁 7분, 1면 한 장'),
+    ('毎朝7分、一面を一枚', '夕方7分、一面を一枚'),
+    ('Seven minutes every morning, one front page', 'Seven minutes every evening, one front page'),
+    ('ONE PAGE EVERY MORNING', 'ONE PAGE EVERY EVENING'),
+    ('미국판 · 매일 아침 한 장', '미국판 · 매일 저녁 한 장'),
+    ('毎朝、一面を一枚', '毎夕、一面を一枚'),
+    ('毎朝7分、1面ひと枚', '夕方7分、1面ひと枚'),
+    ('毎朝7分、1面を一枚', '夕方7分、1面を一枚'),
+]
+
+
+def pm_wording(html):
+    for a, b in PM_SWAP:
+        html = html.replace(a, b)
+    return html
 
 
 def check_ids(spec):
