@@ -41,3 +41,7 @@ Before committing each translation, do a second pass against the source, section
 4. Terminology: proper nouns and institutions use the established target-language names (e.g. 연방준비제도/FRB, 닛케이평균/日経平均, 국채 10년물); same term the same way throughout; glossary keys match the body text exactly.
 5. Leftovers: no untranslated source-language text except proper nouns in parentheses.
 In your reply, list the issues the second pass fixed (or "none").
+
+# Owner rules (12/22)
+- Evening editions (*.pm.html): fixed labels use evening wording — house line "Seven minutes every evening, one front page" / 「夕方7分、一面を一枚」 / "저녁 7분, 1면 한 장"; US subline "ONE PAGE EVERY EVENING" / "매일 저녁 한 장" / 「毎夕、一面を一枚」. Never "every morning / 매일 아침 / 毎朝" in an evening edition.
+- 竹島/Takeshima: in KOREAN translations write "독도(일본명 다케시마)". Keep 竹島 as-is in JP source; English keeps the source term.
