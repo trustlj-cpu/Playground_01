@@ -1,0 +1,334 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>KOSPI · 今回の版の時間帯に新しい終値なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>KOSDAQ · 今回の版の時間帯に新しい終値なし</div>
+    </div>
+    <div class="dateline"><span>第84号 · 朝刊</span><b>2026年12月27日 日曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="assembly">
+      <div class="kick">政治 · 大学街<span>✓ 4社 · 参加人数は1社、総会の議決結果は未確認</span></div>
+      <h2 class="hl">東国大も「大法院長の弾劾訴追糾弾」学生総会を開会…与党内からも「貶めるな」</h2>
+      <p class="deck">氷点下10度前後の寒さの中でも集まり、27日には中高生の行進が予告された。</p>
+      <div class="body">
+        <p>東国大の学生らが26日、チョ・ヒデ大法院長の弾劾訴追を糾弾する学生総会を開いた。総会を開ける最低人数である定足数が満たされ、開会が宣言された。この日のソウルの寒さは厳しかった。氷点下10度前後の天気の中、2時間で1300人が集まったと伝えられるが、この人数は大学側や総学生会の公式集計で確認されたものではない。学生総会は、代議員や学生会幹部ではなく在学生が直接集まり、学校構成員の意思を決める場であるため、定足数を超えたこと自体が関心の大きさを示している。ただ、総会がどの議案をどれだけの票差で議決したかは、まだ確認されていない。動きは大学の外にも広がっている。中高生らが27日、制服姿で国会前を行進すると予告し、参加規模は400人余りと伝えられている。予告された数字なので、実際に何人が出るかは見守る必要がある。大法院長は司法府を代表する立場であり、弾劾訴追は国会が高位公職者の罷免審判を請求する手続きだ。その訴追をめぐる反発が、大学の総会という公式の意思決定の場にまで上がってきたため、ほかの学校の動きにも関心が集まる。</p>
+        <p>与党内からは、学生の批判への向き合い方をめぐって苦言が出た。共に民主党のイ・オンジュ議員は26日、フェイスブックに、大学生を貶めることやおかしな陰謀論として片づけることは民主党全体の未来を損なうことだ、と書いた。学生の多くが党を批判しているのに貶める発言が相次いでいて、もどかしいという趣旨で、学生の主張を読んでも答えなければ党が孤立し、政権維持がさらに難しくなりかねないとも述べた。これに先立つ学生総会をめぐる言い合いは鋭かった。詩人のリュ・グンさんは全南大の学生について、先輩世代や親・きょうだいを裏切ったと批判し、無所属のハン・ドンフン議員は、あなたたちこそ裏切り者だと言い返した。弾劾への賛否を超え、学生たちの問題提起をどう受け止めるかが新たな争点になった形だ。民主党が党としてどんな答えを出すかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="snow">
+      <div class="kick">天気 · 災害<span>✓ 3社 · 最終的な積雪量は未確認</span></div>
+      <h3 class="hl">高敞に雪34.8㎝、全北が非常2段階…27日午後は首都圏にも雪</h3>
+      <div class="one">
+        <p>全北の西海岸に大雪が降った。26日午後6時までに積もった雪は、高敞・上下が34.8㎝で最も多く、扶安・邊山が16.4㎝、群山・仙遊島が7.4㎝だった。高敞・上下では、大人のすねの高さほどの雪が積もったことになる。航空機が欠航し、旅客船の運航に支障が出て、住民が避難する事態もあった。大雪警報が高敞・扶安・群山の沃島面に出されると、全北特別自治道はこの日午後9時、非常勤務を2段階に引き上げた。27日午前3時には、これらの地域に大雪注意報が発効した。寒さと雪は27日も続く。全羅の西海岸と済州島では大雪が予報され、朝の気温は所により氷点下16度、ソウルは氷点下12度まで下がる見通しだ。午後からはソウルなど首都圏にも雪が降り始め、28日朝までに多いところで7㎝積もる可能性がある。月曜日の通勤時間帯に雪と氷が重なるおそれがあり、道路の状況と実際の積雪量を見守る必要がある。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="suit"><b>イ・ホソン教授、ハン・ドンフン議員を相手に1億ウォンの損害賠償訴訟</b><em>党員掲示板の疑惑を調べたイ教授が、名誉毀損を主張した。ハン議員側は根拠のない妄想だと反論した。</em><span>政治 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="banner"><b>行政安全部長官、「チ・マンウォン擁護」横断幕の論争を受け有権解釈の全数点検を指示</b><em>ハン・ジュノ長官が26日、政党横断幕の憎悪・誹謗の判断事例をすべて見直すよう求めた。点検結果はまだ出ていない。</em><span>社会 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="dprk"><b>北朝鮮の医師ら、ロシアの大学病院で研修…医療協力に弾みがついていると伝えられる</b><em>軍事協力を土台に交流を広げてきた北朝鮮とロシアが、保健医療でも手を結ぶ姿だ。研修の規模はさらに確認が必要だ。</em><span>北朝鮮 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="memorial"><b>12・29旅客機惨事の2周年を前に市民追悼大会が開かれる</b><em>26日、全南光州で犠牲者179人を追悼し、真相究明を求める大会が開かれたと伝えられた。2周年は29日だ。</em><span>社会 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="lng"><b>EUの新年のロシア産LNG全面禁止を前に、運搬船が入港を急いでいると伝えられる</b><em>欧州連合の液化天然ガス輸入禁止が新年から発効する。禁止の前に物量を入れておこうとする動きだと伝えられた。</em><span>経済 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="fire">
+      <div class="kick">社会 · 火災<span>✓ 2社 · 出火の原因は未確認</span></div>
+      <h3 class="hl">始興のマンション6階の火災で女子高校生1人が死亡…50人余りが避難</h3>
+      <div class="body">
+        <p>26日午後7時2分ごろ、京畿・始興市新川洞の15階建てマンションの6階の部屋から出火した。この家に住んでいた高校生のAさんが心肺停止の状態で救助され、病院に運ばれたが、午後7時38分ごろに亡くなった。住民50人余りは避難した。クリスマス連休の二日目の夜、多くの世帯が暮らす集合住宅で起きた事故だった。</p>
+        <p>消防当局は、装備25台と人員75人を投入し、通報を受けてから40分ほどたった午後7時41分ごろに火を完全に消した。警察は、Aさんが家にひとりでいて被害に遭ったとみて、詳しい経緯を調べている。火がどこで、なぜ起きたのかは、まだ明らかになっていない。鑑識などで出火点と原因が絞られれば、当時Aさんがなぜ逃げ出せなかったのかも合わせて検討できるだろう。冬は室内で火を使うことが増えるだけに、調査結果に関心が集まる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="hormuz">
+      <div class="kick">国際 · 中東<span>✓ 2社 · イラン側の主張、事実かどうかは未確認</span></div>
+      <h3 class="hl">イラン「ホルムズでタンカー4隻が機雷に衝突し火災」と主張…確認はできず</h3>
+      <div class="body">
+        <p>イラン軍は26日(現地時間)、ホルムズ海峡付近でタンカー4隻が機雷にぶつかって火災が起きたと明らかにした。イラン当局が許可していない航路で海峡を通ろうとして事故が起きたという主張だ。この内容はイランの国営メディアを通じて伝えられた。タンカーは原油や石油製品を積んで航行する船であるため、火災になれば被害が大きくなりうる。</p>
+        <p>この主張が事実かどうかは、まだ確認されていない。どの国の船か、けが人や油の流出があるかも伝えられていない。ホルムズ海峡は中東産の原油が海へ出る狭い関門であるため、事故が事実と確認されれば、船舶の運航や国際原油価格に影響しうる。韓国は原油を輸入に頼っているだけに、続報の確認が重要だ。船主や第3国の発表が出れば、船の国籍や被害規模、事故の地点が明らかになるとみられる。それまでは、イラン側の説明としてのみ受け止める必要がある。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="kyiv">
+      <div class="kick">国際 · ウクライナ<span>✓ 4社 · 被害規模は増える可能性があり、北朝鮮製ミサイルの使用は主張の段階</span></div>
+      <h3 class="hl">クリスマス停戦が終わるとロシアがキーウにミサイル攻撃…少なくとも1人が死亡</h3>
+      <div class="body">
+        <p>ロシアとウクライナの48時間のクリスマス停戦が終わって約1時間後、ロシアがウクライナの首都キーウを攻撃した。ミサイルが落ち、少なくとも1人が死亡、13人がけがをしたと伝えられ、市内の一部では電気と水が止まった。クリスマスに合わせて一時止まっていた戦闘が、すぐに再び燃え上がったのだ。冬に電気と水が止まれば、市民の暖房と生活に直接の打撃になる。</p>
+        <p>ウクライナのゼレンスキー大統領は、停戦の直前と直後のどちらにも空爆があったとして、人々に息をつく間を感じさせまいとするロシアの戦術だと主張した。今回の攻撃に北朝鮮製のミサイルも使われたという主張が出たが、独立して確認されてはいない。短い停戦がより長い交渉につながるかは不透明だ。北朝鮮製兵器の使用が事実と確認されれば、北朝鮮とロシアの軍事協力をめぐる国際社会の懸念も強まりうる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>48時間</b><span>クリスマス停戦の期間</span></div>
+        <div><b>1人</b><span>最小の死者数</span></div>
+        <div><b>13人</b><span>伝えられた負傷者</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>ホルムズ海峡でのタンカー4隻の機雷衝突は確認された事実か?</b> <span>まだだ。イラン軍がそう発表したところまでしか確認できず、船舶の国籍と被害は伝えられていない。</span></div>
+        <div><b>高敞の雪34.8㎝は今回の雪の最終記録か?</b> <span>違う。全北道と気象当局の集計による26日午後6時までの積雪量で、その後の数値は変わりうる。</span></div>
+        <div><b>始興のマンション火災の原因は明らかになったか?</b> <span>明らかになっていない。警察は、Aさんがひとりでいる間に火が出たとみて、経緯を調べている。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 日 12月27日</b><span>中高生による国会前の制服行進が予告された。首都圏には午後から雪が予報された。</span><b>今週</b><span>雪は28日朝まで続く可能性があり、29日は済州航空旅客機惨事の2周年だ。</span><b>あとで</b><span>始興の火災の原因調査と、ホルムズでの事故の事実確認を見守る必要がある。</span><b>読者へ</b><span>月曜日の通勤に早めに備え、暖房器具と火災警報器を一度点検しよう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "assembly":{"kick": "政治 · 大学街 · ✓ 4社 · 参加人数は1社、総会の議決結果は未確認", "title": "東国大も「大法院長の弾劾訴追糾弾」学生総会を開会…与党内からも「貶めるな」", "what": "東国大で26日、チョ・ヒデ大法院長の弾劾訴追を糾弾する学生総会が、定足数を満たして開会した。2時間で1300人が集まったと伝えられた。議決結果はまだ確認されていない。中高生らは27日の国会前の制服行進を予告した。共に民主党のイ・オンジュ議員は、大学生を貶めたり陰謀論として片づけたりしてはならないと述べた。詩人のリュ・グンさんは全南大生らを批判し、ハン・ドンフン議員が言い返した。", "why": "弾劾訴追をめぐる争いが、国会を越えて大学や若い世代にに広がっている。若い世代の問題提起を与党がどう受け止めるかが、世論の方向に影響しうる。", "me": "大学生や高校生の家族がいれば、集会への参加が暮らしの中の話題になりうる。27日は寒さが厳しいので、国会前に行くときは防寒と交通状況に気を配る必要がある。", "a": "イ・オンジュ議員は、学生たちを貶めれば党が孤立し、政権維持がさらに難しくなりかねないとみる。批判を読んで答えるべきだという見方だ。", "b": "リュ・グンさんは、学生たちの行動は先輩世代と家族を見捨てたものだと批判した。ハン・ドンフン議員は、そうした批判をする側こそ裏切り者だと言い返した。", "say": "確認されたのは、東国大の総会が開かれたことと、与党内の意見の違いだ。参加人数は公式の集計ではなく、議決の中身もさらに確認が必要だ。27日は、行進の実際の規模と民主党の公式の反応を見ればよい。", "src": "朝鮮日報(参加人数と現場, 12/26) · ソウル経済(定足数の充足, 12/26) · Newsis(開会宣言, 12/26) · 聯合ニュース(イ・オンジュ議員の発言, 12/26)"},
+    "snow":{"kick": "天気 · 災害 · ✓ 3社 · 最終的な積雪量は未確認", "title": "高敞に雪34.8㎝、全北が非常2段階…27日午後は首都圏にも雪", "what": "26日午後6時までに、高敞・上下に34.8㎝、扶安・邊山に16.4㎝、群山・仙遊島に7.4㎝の雪が積もった。航空便と旅客船の運航に支障が出て、住民が避難した。全北特別自治道は午後9時、非常2段階に引き上げた。27日午前3時には、高敞・扶安・群山の沃島面に大雪注意報が発効した。27日朝の気温は氷点下16度、ソウルは氷点下12度まで下がると予報された。首都圏は27日午後から雪が降り、28日朝までに最大7㎝積もる可能性がある。", "why": "雪が積もったところに厳しい寒さが続けば、道が凍りつく。空の便と海の便まで止まれば、連休を終えて戻る日程が一斉に遅れかねない。", "me": "全北の西海岸と済州を行き来する人は、出発前に航空便と船便を確認する必要がある。首都圏の住民は、月曜日の朝は公共交通を第一に考えるのがよい。", "a": "全北道は、大雪警報の拡大に合わせて非常態勢の段階を上げた。被害が大きくなる前に対応要員を増やすことに重きを置いた措置だ。", "b": "現場では、欠航や運航の支障で足止めされる不便がすでに出ている。特報が警報から注意報に変わっても、積もった雪と凍結の危険は残る。", "say": "積雪量は26日午後6時時点のもので、最終的な数値ではない。首都圏の7㎝も予報の上限だ。27日午後の特報と、月曜日の道路状況を改めて確認するのがよい。", "src": "東亜日報(地点別の積雪量, 12/26) · 京郷新聞(被害と首都圏の予報, 12/26) · 聯合ニュース(非常2段階と特報, 12/27)"},
+    "fire":{"kick": "社会 · 火災 · ✓ 2社 · 出火の原因は未確認", "title": "始興のマンション6階の火災で女子高校生1人が死亡…50人余りが避難", "what": "26日午後7時2分ごろ、始興市新川洞の15階建てマンションの6階の部屋から出火した。高校生のAさんが心肺停止の状態で救助されたが、午後7時38分ごろに病院で亡くなった。住民50人余りが避難した。装備25台と人員75人が投入され、火は午後7時41分ごろに完全に消えた。警察は、Aさんが家にひとりでいたとみている。出火の原因は調査中だ。火事のあったマンションは始興市新川洞にある。", "why": "マンション火災は、炎よりも煙と素早い延焼が危険を大きくしうる。原因の調査結果は、同様の事故を防ぐ対策を考える出発点になる。とくに、家にひとりでいる青少年の安全が課題として残る。", "me": "冬は暖房器具や電熱器の使用が増える。子どもがひとりで過ごす時間があるなら、火災警報器が作動するかと避難の方法を一緒に確認しておくのがよい。", "a": "消防当局の記録では、通報を受けてから約40分で火が完全に消えた。人員と装備を大量に投入し、近隣への被害を防ぐことに集中した形だ。", "b": "それでも、家の中にいた生徒は助からなかった。初期に煙に気づいて逃げ出せる環境だったかは、調査で見極めるべき点だ。", "say": "確認されたのは、発生時刻と人的被害、鎮火の時刻だ。原因は出ていないので、憶測は慎むべきだ。警察と消防の鑑識結果を見守ればよい。", "src": "聯合ニュース(火災の発生, 12/26) · 東亜日報(被害と鎮火の経過, 12/26)"},
+    "hormuz":{"kick": "国際 · 中東 · ✓ 2社 · イラン側の主張、事実かどうかは未確認", "title": "イラン「ホルムズでタンカー4隻が機雷に衝突し火災」と主張…確認はできず", "what": "イラン軍は26日、ホルムズ海峡付近でタンカー4隻が機雷と衝突して火災が起きたと明らかにした。イラン当局の許可を受けていない航路を使おうとしたと主張した。イランの国営メディアを通じて伝えられた。事実かどうかは確認されていない。船の国籍と人的被害、油の流出の有無は伝えられていない。事故の地点は、ホルムズ海峡付近とだけ伝えられた。", "why": "この海峡は原油輸送の関門だ。機雷の危険が事実なら、海運会社や保険会社が運航を避けるようになり、原油価格が揺れうる。一度の事故でも、通航の条件をめぐる緊張を高めうる。", "me": "国内で今すぐ確認された影響はなく、急いで対応すべきこともまだない。ただ、運航の支障が長引けば、ガソリン価格を経て暖房費や物価に、時間差をおいて影響が出うる。", "a": "イラン側は、船舶が許可のない航路を選んで事故が起きたと説明する。責任は船舶にあるという主張だ。", "b": "しかし、イラン側の発表のほかに事実を裏づける確認はない。機雷のある海で、航路を誰が決める権限を持つのかも争点になりうる。", "say": "いまはイランの主張としてのみ受け止める必要がある。確認されていない被害規模を先に語ってはならない。船舶側や他国による確認、海運の運航告知と原油価格の動きを順に見ればよい。", "src": "聯合ニュース(イラン国営TVの発表内容, 12/26) · 東亜日報(イラン軍の主張, 12/26)"},
+    "kyiv":{"kick": "国際 · ウクライナ · ✓ 4社 · 被害規模は増える可能性があり、北朝鮮製ミサイルの使用は主張の段階", "title": "クリスマス停戦が終わるとロシアがキーウにミサイル攻撃…少なくとも1人が死亡", "what": "48時間のクリスマス停戦が終わって約1時間後、ロシアがキーウを攻撃した。少なくとも1人が死亡し、13人がけがをしたと伝えられた。市内の一部で電気と水が止まった。ゼレンスキー大統領は、停戦の直前と直後の空爆はロシアの戦術だと主張した。北朝鮮製ミサイルが使われたという主張は確認されていない。停戦はクリスマスに合わせたものだった。", "why": "停戦が終わった途端に首都が攻撃されたことは、双方の信頼が積み上がっていないことを示す。北朝鮮の兵器の使用が確認されれば、朝鮮半島の安全保障ともつながる問題になる。短い停戦だけでは戦闘の流れを変えにくいことも表れた。", "me": "国内の暮らしにすぐ届く変化はなく、当面とくに備えることはない。ただ、戦争が長引けばエネルギーと穀物の価格に負担が残り、北朝鮮とロシアの協力は、わが国の安全保障の関心事だ。", "a": "ウクライナは、ロシアが意図的に息をつく間を与えないとみる。外交努力を揺さぶる行動だという見方だ。", "b": "停戦は48時間と期限が決まっていて、攻撃はその後に起きた。期限外の軍事行動を停戦違反とみるのは難しいという点も、併せて考える必要がある。", "say": "確認されたのは、停戦終了後の攻撃と人的被害だ。死傷者数は増える可能性があり、ミサイルの出どころはさらに検証が必要だ。次の停戦協議が続くかを見守ればよい。", "src": "聯合ニュース(停戦終了後の攻撃, 12/26) · AP通信(死者, 12/26) · ロイター(キーウ攻撃, 12/26) · FT(負傷者と停電の状況, 12/26)"},
+    "suit":{"kick": "政治 · ✓ 報道2件", "title": "イ・ホソン教授、ハン・ドンフン議員を相手に1億ウォンの損害賠償訴訟", "what": "国民の力の党務監査委員長を務めた国民大のイ・ホソン教授が26日、無所属のハン・ドンフン議員を相手に、1億ウォンの損害賠償請求訴訟を起こした。イ教授は、ハン議員が自分を告訴したという虚偽の事実を広めて名誉を傷つけたと主張している。イ教授は、党員掲示板の疑惑を調べた人物だ。ハン議員側は、告訴人の調べまで進んでいるとして、根拠のない妄想だと反論した。", "why": "党員掲示板の調査をめぐる対立が、法廷の争いに移った。告訴が実際にあったかと、発言が虚偽かが争点になりうる。政治的な応酬が民事責任を問う段階に入った形だ。", "me": "一般市民の暮らしにすぐ影響はなく、裁判の結果が出るまでには時間が必要だ。ただ、オンラインや公の発言で事実と異なる主張をすれば、損害賠償責任が争われうるという点は参考になる。", "a": "イ教授は、自分が告訴されたという話は虚偽で、名誉が傷つけられたと主張する。そのため金銭での賠償を請求した。", "b": "ハン議員側は、告訴人の調べまで行われたと対抗する。虚偽ではないという立場で、訴訟の根拠そのものを否定する。", "say": "訴訟が起こされたことと、双方の主張が食い違うことまでが確認された。どちらが正しいかは裁判所が判断する問題だ。訴状の受け付けだけで責任が決まるわけではない。告訴の事実を裏づける資料が出るかを見ればよい。", "src": "聯合ニュース(訴訟の提起と反論, 12/26) · 京郷新聞(請求の理由, 12/26)"},
+    "banner":{"kick": "社会 · ✓ 報道3件", "title": "行政安全部長官、「チ・マンウォン擁護」横断幕の論争を受け有権解釈の全数点検を指示", "what": "ハン・ジュノ行政安全部長官が26日、政党横断幕の憎悪・誹謗の有無を判断した既存の有権解釈の事例を、全数点検するよう指示した。5・18民主化運動を歪曲してきたチ・マンウォンさんを擁護する政党横断幕の論争がきっかけだ。点検結果と措置はまだ出ていない。点検の対象は、行政安全部が政党横断幕の憎悪・誹謗の有無を判断した事例だ。", "why": "政党横断幕は一般の広告物より広く認められる傾向があり、有権解釈が現場での撤去の可否を左右する。基準が変われば、地方自治体の対応も変わりうる。先例を見直すことなので、ほかの横断幕の論争にも影響しうる。", "me": "街で不快な横断幕を見たときに、管轄の自治体へ通報できる基準と接している。点検の後、どんな文言が制限されるかを見ておく価値がある。", "a": "歴史の歪曲や憎悪表現は、政党の名を掲げていても取り除くべきだという見方が、論争の一方にある。長官の点検指示もこの問題意識とつながっている。", "b": "反対に、政党の政治的な意思表示は広く保障すべきで、行政機関の解釈が検閲になってはならないという考慮もある。基準があいまいだと、適用がまちまちになりうる。", "say": "確認されたのは点検の指示だ。解釈が実際に変わるかは決まっていない。行政安全部が出す点検結果と新しい基準を待てばよい。", "src": "聯合ニュース(点検の指示, 12/26) · 京郷新聞(論争の背景, 12/26) · アイニュース24(長官の発言, 12/26)"},
+    "dprk":{"kick": "北朝鮮 · ✓ 報道1件", "title": "北朝鮮の医師ら、ロシアの大学病院で研修…医療協力に弾みがついていると伝えられる", "what": "北朝鮮の医師らが、ロシアの大学病院で研修を受けていると伝えられた。北朝鮮は軍事協力を土台にロシアと多くの分野で交流を広げており、保健医療の分野でも協力に弾みをつけている。研修の人数や期間といった詳細は確認されていない。どの分野の医師らが参加するのかと、研修がどれだけ続くのかも、さらに確認が必要だ。", "why": "両国の協力が、軍事を超えて医療のような民生の分野へ広がる流れだ。こうした交流が積み重なれば、関係が一時の取引にとどまらず、長く続く可能性を考える必要がある。", "me": "すぐ暮らしに影響はなく、家計がとくに備えることもない。ただ、北朝鮮とロシアの密着は朝鮮半島の安全保障と外交につながる事案なので、流れを知っておく価値がある。", "a": "両国にとって、医療研修は人材の力量を高め、関係を固める交流だ。保健協力は人道的な性格を帯びうる。", "b": "反対に、軍事協力を土台にした交流の拡大という点で、警戒して見るべきだという見方もありうる。どんな技術と人材が行き来するかが鍵だ。医療という名だけで性格を判断するのは早く、協力の具体的な中身が確認されて初めて評価できる。", "say": "この知らせは、ひとつの報道に基づくものだ。研修の規模と分野がさらに確認されるか、ほかの分野の協力に広がるかを見守ればよい。", "src": "聯合ニュース(北朝鮮とロシアの医療協力, 12/26)"},
+    "memorial":{"kick": "社会 · ✓ 報道1件", "title": "12・29旅客機惨事の2周年を前に市民追悼大会が開かれる", "what": "12・29済州航空旅客機惨事の2周年を三日後に控えた26日、全南光州で市民追悼大会が開かれたと伝えられた。犠牲者179人を追悼し、真相究明を求める場だった。2周年は29日だ。大会は、2周年を前に遺族の痛みを分かち合い、社会の関心を集める場だった。", "why": "惨事から2年が近づいても、原因と責任を明らかにせよという求めが続いている。追悼と真相究明の要求は、航空安全対策ともつながる。調査結果によって、責任の所在と制度改善の議論が続きうる。", "me": "飛行機を利用する誰にとっても、空港と航空の安全は人ごとではない。調査結果と改善策がどう出るかを見ておく価値がある。", "a": "遺族と市民は、追悼にとどまらず、原因と責任をはっきり明らかにすべきだと求める。時間がたっても答えが必要だという立場だ。", "b": "調査は正確な分析が必要で、結論を急ぎにくいという面もある。スピードと信頼を併せ持つことが課題だ。", "say": "この大会の内容はひとつの報道に基づくものなので、参加規模などはさらに確認が必要だ。29日の追悼日程と調査の進展を見ればよい。原因についての断定は、調査結果が出てからにすべきだ。追悼の思いと事実の確認は共に進めるべきで、どちらかが後回しになってはならない。", "src": "聯合ニュース(全南光州の追悼大会, 12/26)"},
+    "lng":{"kick": "経済 · ✓ 報道1件", "title": "EUの新年のロシア産LNG全面禁止を前に、運搬船が入港を急いでいると伝えられる", "what": "欧州連合のロシア産液化天然ガス輸入の全面禁止が、新年から発効する。禁止を前に、ロシア産LNG運搬船が欧州への入港を急いでいると伝えられた。液化天然ガスは、天然ガスを冷やして体積を小さくした燃料で、船に積んで運ぶ。入港する船の数や物量といった詳細は確認されていない。", "why": "戦争の資金源を減らそうとする制裁が、ガスにまで広がる流れだ。欧州が代わりの物量を探せば、国際ガス市場の需給と価格に影響しうる。期日が決まっている禁止であるだけに、直前に物量が集中しやすい。", "me": "韓国もLNGを輸入して発電と暖房に使っている。欧州の需要が増えてスポット価格が上がれば、時間差をおいてエネルギーコストの負担になりうる。すぐに料金が変わるという意味ではない。", "a": "制裁を支持する側は、ロシアの収入源を断つべきだとみる。新年の発効は、その約束を実行する段階だという評価ができる。", "b": "一方、輸入する側には、代わりの物量の確保と価格上昇の負担が生じる。発効前に入港が集中すること自体が、その負担を示す場面だ。", "say": "この知らせはひとつの報道なので、積み込み規模などの詳細はさらに確認が必要だ。1月以降の欧州のガス価格と代わりの輸入先を見守ればよい。禁止が実際にどう適用されるかも、確認すべき点だ。", "src": "聯合ニュース(禁止を前にした入港の動き, 12/27)"}
+  };
+  const G = {
+    "弾劾訴追":{"f": "法律", "d": "高位公職者の違法を理由に、国会が罷免の審判を請求する手続き。", "w": "大法院長の訴追が学生総会の発端だ。"},
+    "定足数":{"f": "制度", "d": "会議を開いたり議案を決めたりするのに必要な最低人数。", "w": "東国大の総会がこれを満たして開会した。"},
+    "学生総会":{"f": "制度", "d": "在学生が直接集まり、学生全体の意思を決める会議。", "w": "弾劾訴追の糾弾のために開かれた。"},
+    "貶める":{"f": "言語", "d": "人をけなして低く言うこと。", "w": "イ・オンジュ議員が戒めた態度だ。"},
+    "大雪警報":{"f": "気象", "d": "雪が大量に積もる危険が大きいときに出る、高い段階の特報。", "w": "全北の西海岸に出された。"},
+    "大雪注意報":{"f": "気象", "d": "大雪が予想されるときに出る、警報より下の段階の特報。", "w": "27日午前3時、全北の3カ所に発効した。"},
+    "心肺停止":{"f": "医学", "d": "心臓が止まり、血が巡らない状態。", "w": "Aさんがこの状態で救助された。"},
+    "機雷":{"f": "安全保障", "d": "水中に設置し、船が触れると爆発する爆発物。", "w": "イランがタンカー衝突の原因だと主張した。"},
+    "停戦":{"f": "国際", "d": "定められた期間や合意に従って、戦闘を止めること。", "w": "48時間のクリスマス停戦が終わった。"},
+    "損害賠償":{"f": "法律", "d": "他人に与えた損害を、金銭などで償うこと。", "w": "1億ウォンを請求する訴訟が起こされた。"},
+    "名誉毀損":{"f": "法律", "d": "事実や虚偽の事実を広めて、他人の評判を傷つけること。", "w": "イ教授が主張する被害だ。"},
+    "党員掲示板":{"f": "政治", "d": "政党の党員が書き込みをする掲示の場。", "w": "調査の対象となった疑惑が持ち上がった場所だ。"},
+    "有権解釈":{"f": "法律", "d": "権限のある機関が示す法の解釈。", "w": "横断幕の判断事例を改めて点検する。"},
+    "政党横断幕":{"f": "制度", "d": "政党が政策や政治の懸案を知らせるために掲げる横断幕。", "w": "チ・マンウォンさんを擁護する文言が論争になった。"},
+    "真相究明":{"f": "社会", "d": "事件の実際の経緯と原因を明らかにすること。", "w": "追悼大会の要求事項だ。"},
+    "液化天然ガス":{"f": "エネルギー", "d": "天然ガスを冷やして液体にした燃料(LNG)。", "w": "EUがロシア産の輸入を禁止する。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
