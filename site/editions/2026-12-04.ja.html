@@ -1,0 +1,336 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,518.27</b>KOSPI · 12月3日 · 終値 · 前日比+3.17%</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>756.13</b>KOSDAQ · 12月3日 · 終値 · 前日比+3.34%</div>
+    </div>
+    <div class="dateline"><span>第61号 · 朝刊</span><b>2026年12月4日 金曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">国際 · 半導体・通商<span>✓ 4社 · 法務責任者の陳述がどう食い違うかは議員の伝えた内容のみ確認、エヌビディア側の反論は未確認</span></div>
+      <h2 class="hl">ジェンスン・フアン、上院公聴会で「当社のチップを搭載したコンピューターが中国へ密輸されている」と初めて公に認める…下院は法務責任者の陳述が食い違うと主張</h2>
+      <p class="deck">上院銀行委員会に3日出席、メガスピード経由の持ち出しは否定…アリス・フアンの就職依頼の経緯をめぐり陳述が割れたという議員の説明</p>
+      <div class="body">
+        <p>エヌビディアのジェンスン・フアン最高経営責任者(CEO)が3日(現地時間)、米上院銀行委員会の公聴会で、自社の半導体が入ったコンピューターが中国へ密輸されていると思うと述べた。このような認定が公開の公聴会で出たのは初めてだ。フアンCEOは、疑惑の中心に立つシンガポール企業メガスピードがチップを中国へ横流ししたとは思わないと一線を引き、流出は『顧客の顧客の顧客』の段階で起きてエヌビディアが追跡しにくいと説明した。エリザベス・ウォーレン議員が、数か月前にチップが中国へ漏れている証拠はないと述べた発言を挙げ、大衆と投資家にうそをついたのではないかと追及すると、フアンCEOはうそではなかったと答えた。公聴会は、フアンCEOと、中国の情報機関との連携疑惑が持ち上がったアリス・フアンとの関係、そして輸出管理を逃れて先端チップが中国へ流れた経路を問う場だった。輸出管理は、米国が安全保障を理由に特定の技術や装備を海外へ売れないようにする制度だ。</p>
+        <p>公聴会に先立ち、下院外交委員会と中国特別委員会は、1日にフアンCEOを、2日にエヌビディアの法務総括ティム・テターを、非公開で呼んで面談した。ブライアン・メクスト外交委員長は、テターの陳述がフアンCEOの前日の発言と『確実に』食い違うと述べ、グレゴリー・ミクス下院議員は、テターがアリス・フアンのエヌビディア就職の依頼をフアンCEOから聞いたと陳述したと伝えた。フアンCEOは、下院の面談ではこの依頼に触れなかったが、上院では自分がテターに知らせたと述べた。フアンCEOは、アリス・フアンに機密情報を渡したことはなく、アリス・フアンをスパイとは見ていないと明らかにした。証言の合間には、エヌビディアの開発者会議に突然登場し、『私は2週間席を外していた』と冗談を言ったりもした。ただ、陳述がどう食い違うかは議員たちの説明であり、面談の文字起こしが公開されたという報道も独立には確認されていない。エヌビディア側の反論、米商務省の後続措置、輸出管理が強化されるかは、まだ出ていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">政治 · 戒厳2周年<span>✓ 4社 · 記念式の参加規模は報道ごとに異なり未確定</span></div>
+      <h3 class="hl">非常戒厳から2年…イ・ジェミョン大統領、初の『国民主権の日』記念式で「内乱の完全な終息」、国民の力の執行部は欠席・オ・セフンは再び謝罪</h3>
+      <div class="one">
+        <p>12・3非常戒厳の宣布から2年となる3日、国会で、政府と国会が共同で主催した第1回『12・3国民主権の日』記念式が開かれた。イ・ジェミョン大統領は記念の辞で、内乱加担者を徹底的に断罪し、二度と誰も内乱を夢見られない国をつくると述べ、憲法改正をはじめとする制度的な装置を確固として整えると明らかにした。イ大統領は、『成功確率90%』と呼ばれた親衛クーデターを国民が挫折させたとし、その意に従って粉骨砕身するとも述べた。国民の力の執行部は、国民的な共感なしに記念日が指定されたとして欠席し、党はこの行事を「国民主権破壊の前夜祭」と呼んだ。チャン・ドンヒョク代表は、イ大統領に向かって『内乱狩り』と『脱獄特検』を挙げ、本当の内乱は国民が審判するだろうと言い返した。同じ日、オ・セフン・ソウル市長は、戒厳2年に当たり重い責任感を覚えるとして国民に改めて謝罪し、反省の完成は和合だとして、国民の力が一つにならなければならないと述べた。国防部は、軍が憲法守護と国民保護という本来の任務に集中すると明らかにした。記念式には市民と政党関係者1万人余りが参加したと伝えられたが、報道ごとに規模が異なり確定していない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>WEF報告書、AIが2032年までに雇用1900万件を生み1800万件を減らす見通し…全体の純増は8900万件</b><em>生成型・エージェント型AIが、雇用の創出と消滅の両方で最大の単一要因に挙げられた。韓国の雇用主の54%は、2032年まで人員が増えると見通した。</em><span>経済 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>韓国取引所「低PBR企業151社のうち11社が先月、自社株を取得・消却」…取得5社150億、消却6社1213億ウォン</b><em>5社は150億ウォン分を買い入れ、6社は1213億ウォン分を消却することにした。企業価値向上計画を出した企業は累計809社だ。</em><span>金融 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>米国の11月ADP民間雇用7万6000人増…予想の8万人をわずかに下回り、10月は6万7000人へ下方修正</b><em>今夜発表される米労働省の11月雇用報告書で、非農業部門雇用は8万6000件増える見通しだ。ADPの基本給の上昇率は前年比3.3%だった。</em><span>米国 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>トランプ大統領、議会に1兆5000億ドルの国防予算を削らないよう促す…中国の軍事費は4兆ドルを超えると主張したが根拠なし</b><em>ソーシャルメディアの投稿で、いかなる場合も削減してはならないと述べた。この予算は現在の国防予算より40%以上増えたものであるため、共和党内からも反発が出ていると伝えられた。</em><span>米国 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>スポティファイの年間まとめでバッド・バニーが今年の最多再生歌手1位…約195億回再生、BTSは5位</b><em>バッド・バニーは世界最多再生アーティストの座を5回目に占め、この部門の最多記録を打ち立てた。上位5位にドレイク、テイラー・スウィフト、ウィークエンド、BTSが入った。</em><span>文化 · ✓ 報道3件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">経済 · 株式市場<span>✓ 4社 · 業種別の上昇寄与度は未確認</span></div>
+      <h3 class="hl">コスピ3.17%急騰の5,518.27で引け…6営業日連続の上昇、1か月ぶりに5,500台を回復</h3>
+      <div class="body">
+        <p>3日のコスピは前日より3.17%上がった5,518.27で取引を終えた。6営業日連続の上昇で、約1か月ぶりに5,500台を取り戻した。前日の終値は5,348.86だった。上昇は、1日の4営業日目に続き、2日の1.22%、3日の3.17%へと続いた。寄り付き直後は、米国のAI・半導体株が軟調だったにもかかわらず0.94%高で始まり、午前に5,400を超えたあと、上げ幅が2%台に広がった。コスダックも756.13に上がり、3%台の上昇率で引けた。買い越しは外国人と機関がそれぞれ7000億ウォン台で、集計ごとに金額が少しずつ異なる。個人は大規模に売り越した。買い越しは、買う金額から売る金額を引いた値がプラスという意味だ。半導体の大型株が反発したという説明が出ているが、業種別にどれだけ寄与したかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">社会 · AI・捜査共助<span>✓ 3社 · チャットボット事業者の通報基準の詳細は未確認</span></div>
+      <h3 class="hl">AIチャットボットに「本社爆破」と入力した南楊州の40代、FBIの共助要請で警察が出動…爆発物はなく現場で事件終結</h3>
+      <div class="body">
+        <p>京畿の南楊州に住む40代の男性が先月24日、米国のAI企業のチャットボットと会話するうち、米国の本社を訪ねて爆破するという趣旨の文章を入力し、この内容が米連邦捜査局(FBI)の国際捜査共助の要請として韓国の警察に伝わったという。警察は、接続元のIPアドレスを追跡して身元を特定し、2日午前11時ごろに男性の自宅へ出動した。警察特殊部隊も現場で待機した。捜索で爆発物や犯行を準備した形跡は出ず、警察は現場で事件を終結させた。男性は、チャットボットの答えが気に入らず、腹が立って冗談で悪態をついたと釈明したとされる。</p>
+        <p>AI企業は、政府機関の利用者情報の要請に、原則として令状のような適法な手続きを求めるが、身体的な危害や死亡の危険が差し迫った緊急状況には例外を設ける方針だ。この利用者のアカウントは停止された。どんな文章が通報の対象になるのか、具体的な基準は公開されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">経済 · 資本市場<span>✓ 3社 · 証券市場安定ファンドの増額規模は報道ごとに異なり未確定</span></div>
+      <h3 class="hl">イ大統領「省庁が受け入れなければ直接報告せよ」…キム・ヨンボム資本市場大転換委員会が3日にキックオフ、委員9人がコスダックの再設計を議論</h3>
+      <div class="body">
+        <p>イ・ジェミョン大統領は2日、青瓦台でキム・ヨンボム資本市場大転換委員長に会い、委員会が出した政策意見を実務省庁が受け入れなければ、大統領に直接報告するよう求めた。大統領は、委員会で最高の政策意見をつくってほしいと述べ、キム委員長は、株主を尊重し、公正性と堅固な投資基盤を備えた先進的な資本市場をつくると答えた。委員会は翌日の3日、キム委員長の主宰で最初の会議を開き、正式に発足した。委員は全部で9人だ。委員会は、株主中心の経営の拡大と企業価値向上、コスダック市場の再設計、長期・機関中心の株式市場の需要基盤の拡充を主な課題として議論する。</p>
+        <p>証券市場安定ファンドは、株式市場が急落したときに投入するため、金融界が出資して積み立てておく基金で、10兆ウォン台へ増やす案が進められている。報道によって10兆7600億ウォン規模とも、それより大きい20兆ウォンの議論とも伝えられる。大統領は、公的資金を投入するかどうかもキム委員長の判断に従うという立場だ。委員会の法的根拠や委員長の任期、利益相反の管理基準といった具体的な事項は、まだ公開されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>9人</b><span>3日に発足した資本市場大転換委員会の委員数</span></div>
+        <div><b>10.76兆ウォン</b><span>進められている証券市場安定ファンドの増額規模(報道ベース)</span></div>
+        <div><b>3大課題</b><span>株主中心の経営・コスダックの再設計・長期資金の拡充</span></div>
+      </div></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>エヌビディアが中国へチップを知りながら売ったという話が出回っている。</b> <span>フアンCEOは上院で、チップの入ったコンピューターが密輸されていると認めたが、知りながら売ったわけではないと述べた。メガスピードがチップを横流ししたという疑惑も、本人は否定した。法務総括の陳述が食い違うという主張は、議員たちの説明でのみ出た。</span></div>
+        <div><b>国民の力の政治家は皆、戒厳への謝罪を拒んだという話が出回っている。</b> <span>オ・セフン・ソウル市長は3日、国民に改めて謝罪し、和合を語った。執行部は記念式を欠席し、チャン・ドンヒョク代表は『内乱狩り』だとして対抗した。党内で立場は一つではない。</span></div>
+        <div><b>コスピの急騰は証券市場安定ファンドの投入のためだという話が出回っている。</b> <span>証券市場安定ファンドの増額は進められており、公的資金を投入するかの判断はキム・ヨンボム委員長に任せるというのが大統領の立場だ。3日に投入が行われたという発表は確認されておらず、引けの報道は外国人と機関の買い越しを挙げた。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 金 12月4日</b><span>米労働省の11月雇用報告書が韓国時間の夜10時30分に出る。エヌビディアの問題をめぐり、議会と米商務省が追加の資料を求めるか、国民の力が戒厳への謝罪の度合いをどう整理するかも注目に値する。</span><b>今週</b><span>資本市場大転換委員会が最初の課題と日程を明らかにするか、証券市場安定ファンドの増額規模が確定するかが関心だ。コスピが6営業日連続の上昇のあとで5,500台を守るかも、見守る点だ。</span><b>あとで</b><span>憲法改正の議論と来年の地方選挙の日程が、戒厳2周年以降の政治構図の核心だ。米議会の国防予算の交渉と、半導体の輸出管理が強化されるかも続く。</span><b>読者へ</b><span>AIチャットボットに書いた文章も、利用ポリシーに従って捜査機関に渡る可能性があるため、憂さ晴らしや冗談でも、暴力をほのめかす表現は避けるのがよい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "国際 · 半導体・通商 · ✓ 4社 · 法務責任者の陳述がどう食い違うかは議員の伝えた内容のみ確認、エヌビディア側の反論は未確認", "title": "ジェンスン・フアン、上院公聴会で「当社のチップを搭載したコンピューターが中国へ密輸されている」と初めて公に認める…下院は法務責任者の陳述が食い違うと主張", "what": "エヌビディアのジェンスン・フアンCEOが3日(現地時間)、米上院銀行委員会の公聴会に出席した。フアンCEOは、自社のチップが入ったコンピューターが中国へ密輸されていると思うと述べ、公開の公聴会でこれを認めたのは初めてだ。メガスピードがチップを中国へ迂回して持ち出したとは思わないと述べた。ウォーレン議員が、数か月前に迂回の証拠はないと述べた発言を問題にすると、うそではなかったと答えた。下院外交委員会と中国特別委員会は、1日にフアンCEOを、2日に法務総括のティム・テターを、非公開で面談した。メクスト外交委員長は、テターの陳述がフアンCEOの証言と確実に食い違うと述べ、ミクス下院議員は、アリス・フアンの就職依頼をテターがフアンCEOから聞いたと陳述したと伝えた。フアンCEOは、アリス・フアンに機密情報を渡したことはないと明らかにした。", "why": "輸出管理は、米国が中国の先端AIチップへのアクセスを阻む核心的な手段だ。CEOが公の場で密輸を認めると、規制強化を求める声が大きくなり、エヌビディアが中国市場で売れる製品の範囲が変わる可能性がある。法務責任者とCEOの陳述が食い違うという主張は、会社の顧客確認体制が実際に機能していたかを問う根拠になる。", "me": "サムスン電子・SKハイニックスは、エヌビディアのAIアクセラレーターに入るメモリーを供給する代表的な企業だ。エヌビディアが中国での販売規制や顧客確認の義務をさらに課されれば、AIサーバーの需要と株価が揺れる可能性があり、半導体株を持っているなら、後続の規制発表に気を配る価値がある。", "a": "規制を強くすべきだという見方は、CEOが密輸を認めた以上、顧客確認と追跡の義務を法で明記すべきだとみる。陳述が食い違うという主張が事実なら、会社の説明をそのまま信じるのは難しいという。", "b": "エヌビディア側の見方は、チップが『顧客の顧客の顧客』の段階で漏れることを、メーカーがすべて防ぐのは難しいというものだ。フアンCEOは輸出規定を守り、知りながら販売したことはないという立場で、規制はファーウェイのような中国企業の内需市場を育てるだけだと主張してきた。", "say": "確認されたのは、フアンCEOが密輸の可能性を公に認めたことと、メガスピードへの否定だ。確認されていないのは、法務総括の陳述が正確にどう食い違うかで、これは議員たちの説明のみだ。エヌビディアの公式な反論と米商務省の措置が、きょう見るべき点だ。", "src": "京郷新聞(米商務省の非公開証言への反発、12/3) · 東亜日報(開発者会議への突然の登場、12/3) · 韓国経済(ジェンスン・フアン事態への警告、12/3) · NPR(上院公聴会の要約、12/3)"},
+    "s2":{"kick": "政治 · 戒厳2周年 · ✓ 4社 · 記念式の参加規模は報道ごとに異なり未確定", "title": "非常戒厳から2年…イ・ジェミョン大統領、初の『国民主権の日』記念式で「内乱の完全な終息」、国民の力の執行部は欠席・オ・セフンは再び謝罪", "what": "3日、国会の芝生広場で、政府と国会が共同で主催した第1回『12・3国民主権の日』記念式が開かれた。イ・ジェミョン大統領は記念の辞で、内乱加担者を徹底的に断罪し、憲法改正をはじめとする制度的な装置を整えると明らかにした。イ大統領は、親衛クーデターを国民が挫折させたとして、粉骨砕身するとも述べた。国民の力の執行部は、国民的な共感なしに記念日が指定されたとして欠席し、党はこの行事を国民主権破壊の前夜祭と呼んだ。チャン・ドンヒョク代表は、内乱狩りと脱獄特検を挙げ、本当の内乱は国民が審判すると述べた。オ・セフン・ソウル市長は、戒厳2年に当たり国民に改めて謝罪し、国民の力の和合を語った。国防部は、軍が憲法守護と国民保護に集中すると明らかにした。", "why": "非常戒厳をどう記憶し、責任をどこまで問うかは、来年の地方選挙以後の政治構図を左右する問題だ。記念日そのものをめぐって与野党が割れると、同じ事件をそれぞれ違う名前で呼ぶ状態が固まる。野党内でも謝罪の度合いが割れ、党の路線対立に広がる可能性がある。", "me": "記念日と記念週間の行事は、政府と国会が文化・学術行事として運営するとされており、近くの行事に参加したり、関連の記録を探したりできる。憲法改正の議論が具体化すれば、国民投票や選挙の日程にも影響するため、日程の発表に注目する価値がある。", "a": "与党側の見方は、戒厳を国民が阻止したという事実を国家の記念日として刻み、加担者の断罪と憲法改正で再発を防ぐべきだというものだ。欠席した野党が責任の認定から後退しているとみる。", "b": "国民の力の執行部の見方は、国民的な共感なしに与党側が記念日を一方的に指定し、司法部への圧力の局面で政治行事に使っているというものだ。ただ、同じ党のオ・セフン・ソウル市長のように、改めて謝罪し和合を語る声もあり、党内の立場は一つではない。", "say": "確認されたのは、記念式の開催、大統領のメッセージ、執行部の欠席とそれぞれの発言だ。参加規模は報道ごとに異なり確定していない。国民の力が謝罪の度合いをどう整理するか、憲法改正の議論が国会でいつ始まるかを、きょうから見る価値がある。", "src": "朝鮮日報(オ・セフンの再謝罪、12/3) · 聯合ニュース(国民の力の反応、12/3) · Newsian(イ・ジェミョンの粉骨砕身、12/3) · Etoday(初の記念式、12/3)"},
+    "s3":{"kick": "経済 · 株式市場 · ✓ 4社 · 業種別の上昇寄与度は未確認", "title": "コスピ3.17%急騰の5,518.27で引け…6営業日連続の上昇、1か月ぶりに5,500台を回復", "what": "3日のコスピは前日より3.17%上がった5,518.27で引けた。6営業日連続の上昇で、約1か月ぶりに5,500台を回復した。前日の終値は5,348.86だった。寄り付き直後に0.94%高で始まり、午前に5,400を超えたあと、上げ幅が2%台に広がった。コスダックは756.13で引けた。外国人と機関は、それぞれ7000億ウォン台を買い越し、個人は大規模に売り越した。買い越し金額は集計ごとに少しずつ異なる。寄り付き時、米国のAI・半導体株は軟調だった。", "why": "指数が1日に3%以上動いたのは、外国人と機関の大型株買いが一度に集中したという意味だ。コスピは時価総額の大きい半導体大型株の比重が大きく、これらの銘柄が反発すると指数が大きく跳ねる。6営業日連続の上昇は、短期的な過熱の負担も一緒に高める。", "me": "年金・ファンド・積立投資で国内株に触れている人は、評価額が上がった可能性が高い。ただ、1日3%台の上昇のあとには反動が出ることもあるため、新たに買おうとする人は、一度にまとめて買うより、分けて買う方法を考える価値がある。", "a": "楽観的な見方は、外国人・機関がともに買っている点を根拠に、上昇基調が続くとみる。米国の半導体株が弱いのに上がったのは、国内の需給が強いというシグナルだという。", "b": "慎重な見方は、6営業日連続の上昇と1日3%の急騰が、短期的な過熱を意味するとみる。米国の半導体株の軟調とエヌビディア関連の規制論争が続けば、変動性が再び大きくなりうるという。", "say": "確認されたのは、終値5,518.27、上昇率3.17%、6営業日連続の上昇だ。確認されていないのは、業種別の上昇寄与度だ。きょうは外国人の買いが続くかと、米国株式市場の反応を見る価値がある。", "src": "韓国経済(午前相場で5,400を突破、12/3) · 聯合ニュース(上げ幅が2%台に拡大、12/3) · Electronic Times(0.94%高で始まる、12/3) · Financial News(引け相場、12/3)"},
+    "s4":{"kick": "社会 · AI・捜査共助 · ✓ 3社 · チャットボット事業者の通報基準の詳細は未確認", "title": "AIチャットボットに「本社爆破」と入力した南楊州の40代、FBIの共助要請で警察が出動…爆発物はなく現場で事件終結", "what": "京畿の南楊州の40代の男性が先月24日、米国のAI企業のチャットボットと会話するうち、本社を爆破するという趣旨の文章を入力した。米国のAI企業は、この文章と利用者情報をFBIに渡した。FBIは、国際捜査共助の要請を通じて、韓国の警察庁に知らせた。警察は、接続元のアドレスを追跡して男性の身元を特定した。2日午前11時ごろ、警察が男性の自宅に出動し、警察特殊部隊も待機した。捜索で爆発物や犯行準備の形跡は出ず、警察は現場で事件を終結させた。男性は、チャットボットの答えが気に入らず、腹が立って冗談で悪態をついたと釈明した。このアカウントは停止された。", "why": "チャットボットの会話は私的な言葉のように感じられるが、企業が危険だと判断すれば捜査機関に渡る可能性があることが明らかになった。国境を越える情報要請が数時間で現場出動につながったことは、国際共助がどれほど速くなったかも示している。逆に、冗談と実際の脅迫をどう分けるかは、まだ基準が公開されていない。", "me": "AIチャットボットに書いた文章も、企業の利用ポリシーに従って保管され、危険信号として分類されうる。憂さ晴らしや冗談でも、暴力・テロをほのめかす表現は実際の出動につながりうるため、注意する価値がある。", "a": "通報を支持する見方は、爆破・殺人の脅迫のように差し迫った危険がありうる文章を、企業が捜査機関に知らせるのは、被害を防ぐ最低限の装置だとみる。今回も迅速な確認のおかげで、実際の危険がないことを早く見分けられたという。", "b": "批判する見方は、冗談や一瞬の怒りまで通報の対象になれば、利用者が萎縮し、私生活が監視されうるとみる。どんな文章が通報基準に当たるかを公開し、誤通報のときの救済手続きを設けるべきだという。", "say": "確認されたのは、入力の日付、警察の出動、爆発物がなかったこと、事件の終結だ。確認されていないのは、通報の有無を分ける具体的な基準だ。国内でAI企業の捜査協力の基準を扱う議論が出るかを見る価値がある。", "src": "京郷新聞(悪態をついただけなのにFBIの要請、12/3) · SBS(AIに悪態を浴びせてFBIの要請、12/2) · Seoul Shinmun(AIにこんな言葉を言えば出動、12/3)"},
+    "s5":{"kick": "経済 · 資本市場 · ✓ 3社 · 証券市場安定ファンドの増額規模は報道ごとに異なり未確定", "title": "イ大統領「省庁が受け入れなければ直接報告せよ」…キム・ヨンボム資本市場大転換委員会が3日にキックオフ、委員9人がコスダックの再設計を議論", "what": "イ・ジェミョン大統領は2日、青瓦台でキム・ヨンボム資本市場大転換委員長に会った。大統領は、委員会で最高の政策意見をつくってほしいと述べ、実務省庁が受け入れなければ大統領に直接報告するよう言った。キム委員長は、株主を尊重し、公正性と堅固な投資基盤を備えた先進的な資本市場をつくると答えた。委員会は3日、キム委員長の主宰で最初の会議を開いた。委員は9人だ。主な課題は、株主中心の経営の拡大と企業価値向上、コスダック市場の再設計、長期・機関中心の株式市場の需要基盤の拡充だ。証券市場安定ファンドを10兆ウォン台へ増やす案が進行中で、金額は報道ごとに異なる。公的資金を投入するかどうかはキム委員長の判断に従うというのが、大統領の立場だ。", "why": "委員会が政策を提案しても、実務省庁が受け入れなければ何も変わらないが、大統領への直接報告の通路は、この目詰まりを減らそうとする装置だ。証券市場安定ファンドは、株式市場が急落したときに買いの余力をつくる装置であるため、規模と投入条件が市場心理に直接影響する。", "me": "コスダック市場の再設計と株主中心の経営の拡大は、上場企業の開示と配当、自社株の政策に影響しうる。コスダックの少額株主や積立投資家は、委員会が出す最初の課題の発表に気を配る価値がある。", "a": "期待する見方は、民間の専門家が全権を持って大統領に直接報告すれば、省庁間の意見の相違に阻まれていた改革が速度を増すとみる。株主保護の強化が長期投資資金を呼び込むという。", "b": "懸念する見方は、法的根拠と任期が不明確な機構に、公的資金の投入の判断まで任せれば、責任の所在がぼやけるとみる。証券市場安定ファンドで損失が出れば、誰が責任を負うのかという問題が残るという。", "say": "確認されたのは、2日の面談、3日の発足、委員9人、主な課題だ。確認されていないのは、証券市場安定ファンドの最終的な増額規模と、委員会の法的根拠だ。最初の課題と日程の発表を見る価値がある。", "src": "Seoul Economy News(大統領に直接報告せよ、12/3) · Daily Brief(青瓦台での発言全文、12/3) · Newspim(大統領との面談、12/2)"},
+    "i1":{"kick": "経済 · ✓ 3社", "title": "WEF報告書、AIが2032年までに雇用1900万件を生み1800万件を減らす見通し…全体の純増は8900万件", "what": "世界経済フォーラム(WEF)が雇用の見通し報告書を出した。報告書は、2032年までに世界で雇用が2億1700万件生まれ、1億2800万件が消えて、純増が8900万件になるとみた。これは現在の雇用の6%に当たる。生成型・エージェント型AIが、雇用の創出と消滅の両方で最大の単一要因に挙げられ、AIだけでは1900万件が生まれ、1800万件が消えるとした。農業従事者、建設労働者、看護人材の増加幅が大きく、レジ係は1100万件で減少幅が最も大きい。調査は55の経済圏、28の産業の企業1,500社余りを対象にした。韓国の雇用主の54%は、2032年まで人員規模が増えると予想した。", "why": "雇用が全体では増えても、減る職種と増える職種が違えば、移動する人には再教育が必要になる。レジ係のような反復業務は減り、ケア・建設は増えて、労働市場の二極化が大きくなりうる。", "me": "自分の仕事が反復業務に近いかを点検し、AIを道具として使う方法を身につけるのが、直接的な備えだ。求職中なら、増加幅の大きい職種の教育課程を見てみる価値がある。", "a": "楽観的な見方は、純増8900万件を根拠に、AIが雇用を減らすより変えるとみる。韓国の雇用主の半数以上が人員が増えるとみている点も、根拠に挙げる。", "b": "慎重な見方は、消える1億2800万件の雇用を失う人が、新しい雇用へ移るのは難しいとみる。数字は純増でも、移動のコストは個人が負うという。", "say": "確認されたのは、2032年基準の創出・消滅の規模と、純増8900万件だ。見通しの数値であり、実際とは異なりうる点は考慮しなければならない。韓国の職種別の影響が別に出るかを見る価値がある。", "src": "聯合ニュース(AIが雇用1900万件を生み1800万件を減らす、12/3) · Asia Economy(2032年に雇用1億2800万件が消える、12/3) · Etoday(AI時代の雇用再編、12/3)"},
+    "i2":{"kick": "金融 · ✓ 3社", "title": "韓国取引所「低PBR企業151社のうち11社が先月、自社株を取得・消却」…取得5社150億、消却6社1213億ウォン", "what": "韓国取引所が3日、『11月の企業価値向上の状況』を発表した。低PBR企業151社のうち11社が、先月自社株を取得または消却した。5社が合わせて150億ウォン規模の自社株取得を、6社が合わせて1213億ウォン規模の消却を決めた。取得した会社はデウォン、ムリムSP、エイチケイ、ケイシーなどで、消却にはBGF、トンファ薬品、シンドリコー、ヨンプン、ハンジン、ヒュマックスが含まれた。企業価値向上計画を開示した企業は、制度の施行以降、先月までの累計で809社で、先月の新規は8社だ。取引所は、来年、低PBR企業を対象に1対1のPBR改善コンサルティングを行うと明らかにした。", "why": "自社株の消却は、発行済み株式数を減らして1株当たりの価値を高める株主還元の手段だ。低PBR企業は、純資産より市場価値が低いと評価される企業であるため、消却の決定は株価を支えるシグナルになる。", "me": "保有銘柄が低PBRの名簿にあるなら、自社株の消却や配当の計画が出るか、開示を確認してみる価値がある。短期の株価より、実際に消却が完了したかを見ることが重要だ。", "a": "制度の効果を評価する見方は、名簿の公開とコンサルティング支援が、企業の株主還元の行動を引き出すとみる。151社のうち11社が動いたのは、始まりだという。", "b": "懐疑的な見方は、151社のうち11社、約7%しか動かなかった点を限界とみる。取得と消却は決定の段階であり、実際の実行の有無と規模を見守る必要があるという。", "say": "確認されたのは、取得5社150億ウォン、消却6社1213億ウォン、累計809社だ。確認されていないのは、決定された消却が実際にどれだけ実行されるかだ。来月の状況発表を見る価値がある。", "src": "聯合ニュース(低PBR企業の公開効果、12/3) · Asia Economy(低PBR11社が自社株を取得・消却、12/3) · Kukinews(低PBRの株主還元に参加、12/3)"},
+    "i3":{"kick": "米国 · ✓ 2社", "title": "米国の11月ADP民間雇用7万6000人増…予想の8万人をわずかに下回り、10月は6万7000人へ下方修正", "what": "米国の11月のADP民間雇用が7万6000人増えた。市場予想は8万人と調査され、10月の増加幅は6万7000人へ下方修正された。基本給の上昇率は前年比3.3%だった。米労働省の11月雇用報告書は、4日午前8時30分(米東部時間、韓国時間4日夜10時30分)に出る。この報告書で、非農業部門雇用は8万6000件増えると予想されている。FRBの金利経路をめぐっては、メディアごとに見通しが割れている。", "why": "雇用の増加が予想より弱ければ、FRBが金利を上げたり維持したりする余地が減るという解釈が出る。ドルと米国債の金利が動けば、ウォン・ドル相場と韓国株式市場も影響を受ける。", "me": "為替と海外株式投資に触れている人は、今夜の雇用報告書の結果によって変動が大きくなりうる。両替や海外投資の予定があるなら、発表直後の相場を確認するほうがよい。", "a": "雇用の鈍化を見る見方は、ADPが予想を下回り、10月が下方修正された点を根拠に、労働市場が冷えているとみる。それだけ金利の圧力が減るという。", "b": "慎重な見方は、ADPが政府統計とずれたことが多く、今夜の労働省の報告書を見る前に結論を出すのは早いとみる。", "say": "確認されたのは、ADPの数値と10月の下方修正だ。確認されていないのは、労働省の公式な数値とFRBの反応だ。今夜10時30分の発表を見る価値がある。", "src": "TechFlow(暗号資産の朝のブリーフィング、12/3) · Investing.com(ADP民間雇用11月、12/2)"},
+    "i4":{"kick": "米国 · ✓ 3社", "title": "トランプ大統領、議会に1兆5000億ドルの国防予算を削らないよう促す…中国の軍事費は4兆ドルを超えると主張したが根拠なし", "what": "トランプ大統領が、ソーシャルメディアの投稿で、議会に1兆5000億ドル規模の国防予算を、いかなる場合も削減してはならないと促した。トランプ大統領は、中国が軍事費に4兆ドル超を使っていると主張したが、根拠は示されなかった。この予算は、現在の国防予算より40%以上大きい規模だ。共和党内からも、支出の効果を問う反発が出たと伝えられた。報道ごとに増額幅を42%と44%に分けて書いている。投稿の日付も、報道ごとに1日のずれがある。", "why": "米国の国防予算は、同盟国への安全保障の分担要求と絡んで動く。増額の圧力が高まれば、韓国に防衛費や武器購入の拡大を求める根拠に使われうる。", "me": "国防予算の増額は、防衛企業の受注と為替、金利に間接的な影響を与えうる。防衛株やドル資産があるなら、議会の交渉の知らせを確認してみる価値がある。", "a": "増額を支持する見方は、中国の軍事力の拡大に対抗するには、大規模な投資が必要だとみる。", "b": "反対する見方は、国防総省の会計監査の問題と予算の効率を問い、財政負担が大きいとみる。共和党の一部も支出の効果を問うという。", "say": "確認されたのは、トランプ大統領の呼びかけと規模だ。確認されていないのは、中国の軍事費4兆ドルという主張の根拠と、議会の合意の可能性だ。議会の交渉日程を見る価値がある。", "src": "Washington Examiner(1兆5000億ドルの国防予算、12/3) · Vietnam.vn(トランプの国防予算承認の促し、12/3) · SBS(トランプ「国防予算を削るな」、12/3)"},
+    "i5":{"kick": "文化 · ✓ 3社", "title": "スポティファイの年間まとめでバッド・バニーが今年の最多再生歌手1位…約195億回再生、BTSは5位", "what": "スポティファイが2日、2026年の年間まとめ『ラップト』を公開した。プエルトリコ出身の歌手バッド・バニーが、今年世界で最も多く再生されたアーティストの1位になった。再生回数は約195億回だ。バッド・バニーはこの部門の1位を5回目に占め、最多記録を打ち立てたと伝えられた。上位5位には、ドレイク、テイラー・スウィフト、ウィークエンド、BTSが入った。あるメディアは再生回数を198億回と書いており、差がある。バッド・バニーのアルバムは、2年連続で最も多く再生されたアルバムになったと伝えられた。", "why": "ストリーミングの年間まとめは、世界の音楽市場の消費の方向を示す指標だ。英語圏以外の歌手の上位進出は、Kポップを含むグローバルな音楽の拡大を示している。", "me": "自分の好みのデータも、まとめの機能で整理されて共有されるため、アプリのプライバシー設定と共有の範囲を確認してみる価値がある。", "a": "肯定的な見方は、BTSが上位5位に入ったことを、Kポップのグローバルな消費力が維持されているシグナルと読む。英語圏以外の歌手が1位と上位圏を占めた点も、音楽市場の多様化とみる。", "b": "慎重な見方は、再生回数は一つのプラットフォームの基準にすぎず、集計方式が年ごとに異なるため、単純な比較が難しいとみる。", "say": "確認されたのは、バッド・バニーの1位とBTSの5位だ。再生回数は報道ごとに異なり、約195億回と書いた。韓国のアーティストと国別の順位が別に公開されるかを見る価値がある。まとめのデータはプラットフォームの利用者基準であり、実際の音楽消費全体を代表するわけではない。", "src": "CNA(バッド・バニー1位、BTS5位圏、12/2) · Toowoomba Chronicle(AFP転載、12/3) · CBS News(まとめ映像、12/2)"}
+  };
+  const G = {
+    "輸出管理":{"f": "貿易・安保", "d": "国家の安全保障を理由に、特定の技術・装備の輸出を許可制で止めたり制限したりする制度だ。", "w": "米国が中国へ渡る先端AIチップを止める手段だ。"},
+    "公聴会":{"f": "議会", "d": "議会が証人を呼んで、公開の場で事実を問う手続きだ。", "w": "フアンCEOが上院銀行委員会で質問を受けた。"},
+    "親衛クーデター":{"f": "政治", "d": "国家の指導者が、憲法秩序を崩して自ら権力を維持しようとする試みを指す言葉だ。", "w": "イ大統領が12・3戒厳をこう呼んだ。"},
+    "非常戒厳":{"f": "憲法", "d": "戦争やこれに準じる非常事態に、軍が治安と行政を担うようにする措置だ。", "w": "2年前の12月3日に宣布された事件だ。"},
+    "憲法改正":{"f": "憲法", "d": "憲法の内容を改めることだ。", "w": "イ大統領が制度的な装置として挙げた。"},
+    "買い越し":{"f": "金融", "d": "一定期間に買った金額から売った金額を引いた値が、プラスの状態だ。", "w": "外国人と機関がそれぞれ7000億ウォン台を買い越した。"},
+    "コスダック":{"f": "金融", "d": "中小・ベンチャー企業が主に上場する韓国の株式市場だ。", "w": "3日に756.13で引け、再設計の議論の対象だ。"},
+    "証券市場安定ファンド":{"f": "金融", "d": "株式市場が急落したときに買って市場を安定させるため、金融界が出資して用意する基金だ。", "w": "10兆ウォン台への増額が進められている。"},
+    "公的資金":{"f": "財政", "d": "政府が税金や公共の財源で、金融・市場の安定のために投入するお金だ。", "w": "投入の可否をキム委員長の判断に従うとした。"},
+    "企業価値向上":{"f": "金融", "d": "株価純資産倍率(PBR)の低い企業が、株主還元・経営改善で価値を高める計画だ。", "w": "委員会の課題であり、取引所の開示制度だ。"},
+    "低PBR":{"f": "金融", "d": "株価が純資産(簿価)より低い状態、つまりPBRが1未満の銘柄だ。", "w": "11社が自社株の取得・消却に動いた。"},
+    "自社株":{"f": "金融", "d": "会社が自分のお金で買い入れて持つ、自社の株式だ。", "w": "消却すると発行済み株式数が減る。"},
+    "IPアドレス":{"f": "情報技術", "d": "インターネットに接続した機器の住所にあたる番号だ。", "w": "警察がこれを追跡して身元を特定した。"},
+    "国際捜査共助":{"f": "法・捜査", "d": "国と国の間で、犯罪捜査の資料と情報をやり取りする協力だ。", "w": "FBIが韓国の警察庁に要請を伝えた。"},
+    "利益相反":{"f": "法・倫理", "d": "公的な地位を持つ人の私的な利益が、職務とぶつかる状況だ。", "w": "委員会の管理基準が公開されていない。"},
+    "ADP":{"f": "経済指標", "d": "米国の給与代行会社が集計し、政府の雇用統計より先に出る民間の雇用指標だ。", "w": "11月は7万6000人増と出た。"},
+    "非農業部門雇用":{"f": "経済指標", "d": "農業を除いた米国の雇用数で、毎月労働省が発表する核心的な雇用指標だ。", "w": "今夜発表され、8万6000件の増加が予想される。"},
+    "WEF":{"f": "国際機関", "d": "各国の政財界の人物が集まる世界経済フォーラムで、毎年雇用の見通しの報告書を出す。", "w": "2032年の雇用の見通しを出した。"},
+    "純増":{"f": "経済", "d": "増えた量から減った量を引いた、実際の増加分だ。", "w": "雇用の純増が8900万件と見通された。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

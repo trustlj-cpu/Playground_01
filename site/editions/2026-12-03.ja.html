@@ -1,0 +1,336 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,348.86</b>KOSPI · 12月2日 · 終値 · 前日比+1.22%</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>732.20</b>KOSDAQ · 12月2日 · 終値 · 前日比-0.59%</div>
+    </div>
+    <div class="dateline"><span>第60号 · 朝刊</span><b>2026年12月3日 木曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">社会・試験不正行為<span>✓ 3社 · 他の大学2校の名前は報道ごとに異なる</span></div>
+      <h2 class="hl">漢陽大の論述試験で不正の20代「税務ニャンイを模倣」と供述…ほかの大学2校でもしたと話す</h2>
+      <p class="deck">超小型カメラ・モニターなど5点を押収、警察は拘束令状の申請後に共犯の有無を調べる</p>
+      <div class="body">
+        <p>漢陽大の論述試験で、超小型カメラを使った不正行為の疑いで摘発された20代の男性が、警察の調べに対し、「税務ニャンイ」事件を見て真似したと供述した。「税務ニャンイ」は、先月、税理士試験の首席合格者が生成型人工知能(AI)と電子機器を使って不正をしたと自首したことで付いた呼び名だ。男性は、試験問題をカメラで撮って送り、小さな画面で答えを受け取るその手口からヒントを得たと話した。監督官が、トイレを異様に長く使う受験生を不審に思って現場を調べ、警察は超小型カメラと超小型モニター、携帯電話2台、リーダー1台など5点を押収した。警察は、試験管理業務を欺いて妨害した容疑である偽計による業務妨害で、この男性を現行犯逮捕した。</p>
+        <p>男性は、漢陽大のほかに、他の大学の薬学部の論述試験2件でも同じ方式の不正行為をしたと供述したと伝えられる。この2件の試験では摘発されず、超小型モニターを使ったという。大学名は報道ごとに異なり、成均館大と嘉泉大を挙げた内容もあれば、首都圏の大学2校とだけ伝えた内容もあって、どの大学かは確定していない。漢陽大の試験では、モニターをかばんに入れたまま使わなかったという内容も出た。警察は拘束令状を申請し、拘束の可否を決める手続きが進行中で、共犯がいるかも調べている。男性が模倣したと明らかにしただけで、この事件が税理士試験の不正と組織的につながっていたという内容は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">経済・公正取引<span>✓ 3社 · 農協流通の反論は手数料新設の理由の説明のみ</span></div>
+      <h3 class="hl">公取委、農協流通に課徴金42億ウォン…納品代金の前払い利子を差し引き、物流手数料107億ウォンを受け取る</h3>
+      <div class="one">
+        <p>公正取引委員会が、ハナロマートを運営する農協流通に課徴金42億3800万ウォンを科した。納品業者が約束した支払期限より早く代金を求めると、農協流通が自社の割引率で利子を計算して代金から差し引いていたが、公取委はこれを代金の減額とみて、大規模流通業法違反と判断した。2018年1月から2026年10月まで、中小の納品業者71社からこうして差し引いた利子は2億8063万ウォンで、対象となった商品代金は1298億ウォンだ。公取委は、期限内に代金を払うのは契約どおり履行するだけのことだと説明し、前払い利子の控除を代金の減額と判断したのは今回が初めてだと明らかにした。二つ目は物流手数料だ。農協流通は2019年7月から2026年3月まで、畜産物を買い取って売る直仕入れ取引で、納品業者245社に、韓牛は代金の1%、豚肉・鶏肉・卵は2%を一律に適用し、合わせて107億4650万ウォンを受け取った。公取委は、別に物流サービスを提供していないのに手数料を受け取ったとみた。農協流通は、物流センターを利用しない業者の契約・精算・管理の費用を補うために作った手数料だと説明したが、受け入れられなかった。公取委は、同じ行為をするなという行為禁止命令と通知命令を出し、農協流通は今回の調査をきっかけに取扱手数料の制度をなくした。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>『酒接待疑惑』のチ・グィヨン部長判事、初の公判準備期日で弁護人「公捜処に起訴権はない」と公訴棄却を要求</b><em>弁護人は、請託禁止法の容疑を公捜処は起訴できないと述べ、同席者が2人なので同一人から受けた接待は1回100万ウォンを超えないと主張した。</em><span>司法 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>監査院、100大企業のオーナー一族262人は支出が所得より多かったが、資金出所の確認は23人にとどまる</b><em>所得より支出が多い262人のうち8%の23人しか確認しなかった。監査院は国税庁に、財産の変動を精密に検証し、資金出所調査を行うよう通知した。</em><span>経済 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>人権委「性別不合を精神障害と読ませる兵役判定基準を改めるべき」…国防部に意見を伝達</b><em>国防部の改正案が性別不合を精神健康医学科の項目に置いている点を指摘した。意見は先月19日に伝えられ、2日に公開された。</em><span>人権 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>カード・キャピタル会社でもサイッドル融資を初めて発売…現代キャピタルから、中信用者に最大3000万ウォン</b><em>現代キャピタルが2日に先に出し、新韓カードは今月中に出す。信用スコア下位20〜50%の中信用者が主な対象で、最長5年で返す。</em><span>金融 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>消費者院「私設の納骨施設10か所すべてが不利な約款」…中途解約時に9か所が返金を拒否・削減</b><em>9か所は使用料を返さないか、消費者紛争解決基準より25〜45%ポイント低く返金する。私設の平均費用は448万ウォンで、公設の49万ウォンの約9倍だ。</em><span>消費 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">環境・規制<span>✓ 2社 · 立法予告の段階で確定ではない</span></div>
+      <h3 class="hl">微小粒子状物質の年平均基準を15→12μg/m³に強化へ…2030年から適用、施行令を立法予告</h3>
+      <div class="body">
+        <p>気候エネルギー環境部が、微小粒子状物質(PM2.5)の年平均環境基準を現在の1立方メートル当たり15マイクログラムから12マイクログラムに下げることにし、環境政策基本法施行令の改正案を3日から来年1月12日まで立法予告すると2日に明らかにした。新基準は準備期間を置き、2030年1月1日から適用する。数字が小さくなるほど基準が厳しくなるという意味で、空気1立方メートルに含まれる微小粒子状物質の重さの年平均の許容限度を下げるということだ。2025年の全国年平均濃度は16μg/m³で、今の基準である15μg/m³も満たせなかった。</p>
+        <p>比較対象として、世界保健機関の勧告値は5μg/m³、米国は9μg/m³、欧州連合は10μg/m³で、日本は15μg/m³を維持している。今回の改正案には、ほかの物質の基準も盛り込まれた。亜硫酸ガスの1時間平均基準は0.15ppmから0.075ppmに、ベンゼンの年平均基準は5μg/m³から3μg/m³に強化し、亜硫酸ガスの年平均基準はなくす。オゾンは数値はそのままにして、評価の方式を、濃度が高い上位1%の値から上位8%の値に変える。気候部は、立法予告の期間に意見を受けたうえで、規制審査と法制処の審査を経て、施行令を改める計画だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">政治・放送<span>✓ 2社 · 任命案の裁可は1社の報道、大統領室の確認なし</span></div>
+      <h3 class="hl">科放委、イ・テヒョン韓国放送公社社長候補者の聴聞報告書を与党主導で採択…国民の力は退場、候補者を告発</h3>
+      <div class="body">
+        <p>国会の科学技術情報放送通信委員会(科放委)が2日に全体会議を開き、イ・テヒョン韓国放送公社社長候補者の人事聴聞経過報告書を採択した。与党議員らが主導して議決し、報告書には適格の意見と一部の不適格の意見が併せて盛り込まれた。国民の力の議員らは採択に反対し、採決の直前に会議場から出た。その後、国民の力の科放委員らは、候補者を偽装転入、租税逋脱、業務妨害の容疑で警察に告発した。与党のイ・ヨニ議員は、不適格の意見があるなら報告書に盛り込めばよいと言い、野党幹事のチェ・ヒョンドゥ議員は、偽装転入などが警察の捜査対象だと反論した。</p>
+        <p>聴聞会は先月24日に開かれたが、国民の力が不適格な人物だとして報告書の採択を拒み、聴聞期限の25日までに報告書が採択されなかった。このため大統領が国会に報告書の再送付を要請した状態だった。一部の報道には、イ・ジェミョン大統領が同じ2日にこの候補者の社長任命案を裁可したという内容もあるが、これは1か所からしか出ておらず、大統領室の公式発表は確認されていない。人事聴聞経過報告書は、聴聞会の結果をまとめて委員会が議決する文書だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">政治・与野党の攻防<span>✓ 3社 · 投稿がユ・シミン作家を狙ったものかは未確認</span></div>
+      <h3 class="hl">イ大統領のXへの投稿「権力を得たり失ったりするとき極端な狂人の行動」…特定の人物への言及なし、チャン・ドンヒョク代表「自己告白」と反論</h3>
+      <div class="body">
+        <p>イ・ジェミョン大統領が2日午前、X(旧ツイッター)に、米国の演説家ロバート・インガソルの言葉「人間の本性を試すには権力を与えてみよ」を引用しながら、権力を得たり失ったりしたときに極端な「狂人の行動」を見せる人たちがいるという趣旨の投稿をした。投稿には特定の人物の名前がない。ただ、前日にユ・シミン作家がユーチューブの放送で「イ大統領も問題が深刻だ。だんだんユン・ソギョルに似てきている」と批判した直後だったため、政界ではユ作家を念頭に置いたものと解釈した。この解釈は大統領が直接明らかにしたものではない。</p>
+        <p>国民の力のチャン・ドンヒョク代表は、SNSに「イ大統領の驚くべき自己告白だ。朝から鏡を見ながら書いたようだ」と反論した。続けて「権力中毒の処方箋」だとして、重い王冠を下ろして今すぐ裁判を受ければよく、極端な狂人の行動は監獄に行けばひとりでに治ると主張した。共に民主党のチェ・ヒョニル議員は、12・3非常戒厳から2年になるのを前に、内乱を防いだ大統領を、内乱を起こしたユン・ソギョルになぞらえるのは一線をはるかに越えているとして、ユ作家を批判した。大統領室の別の立場は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>重い王冠<i>政治・比喩</i></b><p>権力の責任と負担を王冠の重さにたとえた表現だ。今回の攻防で、チャン代表が大統領に下ろせと言うときに使った。</p></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>イ大統領のXへの投稿がユ・シミン作家を名指ししたという話が出回っている。</b> <span>投稿には特定の人物の名前がなく、インガソルの言葉を引用した形だ。ユ作家を狙ったというのは、前日の発言との時間の順序を根拠にした政界の解釈で、大統領や大統領室が明らかにしたことは確認されていない。</span></div>
+        <div><b>微小粒子状物質の基準12μg/m³がすでに確定してすぐ適用されるという話が出回っている。</b> <span>気候エネルギー環境部は、施行令改正案を立法予告する段階だと明らかにした。立法予告は3日から来年1月12日までで、その後、規制審査と法制処の審査を経なければならず、適用の時点は2030年1月1日だ。</span></div>
+        <div><b>裁判所がチ・グィヨン部長判事の事件の公捜処による起訴を無効と判断したという話が出回っている。</b> <span>2日は初の公判準備期日で、裁判所は公訴棄却の可否を判断しなかった。裁判部は公捜処に、起訴権についての意見書を次の期日までに出すよう求めた。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 木 12月3日</b><span>微小粒子状物質の環境基準をめぐる施行令改正案の立法予告が始まる。12・3非常戒厳から2年になる日なので、政界の攻防が続く可能性がある。</span><b>今週</b><span>漢陽大の論述試験で不正をした男性の拘束の可否と共犯の捜査結果、大統領のXへの投稿をめぐる与野党の攻防、イ・テヒョン候補者の告発事件の警察の受理・処理が続く。</span><b>あとで</b><span>微小粒子状物質の基準は、立法予告の意見聴取が来年1月12日までだ。チ・グィヨン部長判事の事件は、公捜処の起訴権の意見書の提出後、次の期日で公訴棄却の可否が扱われる。</span><b>読者へ</b><span>納骨施設の契約書に、中途解約時の返金条件がどう書かれているかを、契約の前に確認するよう求めるのが消費者院の呼びかけだ。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "社会・試験不正行為 · ✓ 3社 · 他の大学2校の名前は報道ごとに異なる", "title": "漢陽大の論述試験で不正の20代「税務ニャンイを模倣」と供述…ほかの大学2校でもしたと話す", "what": "漢陽大の論述試験で超小型カメラを使った不正行為の疑いで摘発された20代の男性が、警察の調べに対し、税理士試験の首席合格者の「税務ニャンイ」事件を見て真似したと供述した。警察は超小型カメラ、超小型モニター、携帯電話2台、リーダー1台など5点を押収し、偽計による業務妨害の容疑で現行犯逮捕したうえで、拘束令状を申請した。男性は、ほかの大学の薬学部の論述試験2件でも同じ方式で不正行為をしたと供述した。大学名は報道ごとに異なり、この2件の試験では摘発されなかった。警察は共犯の有無を調べている。", "why": "大学入試の論述は、数万人が一つの問題で点数が分かれる試験なので、一人の不正行為がほかの受験生の合格の席を押し出す。先月の税理士試験で明らかになった手口が1か月もたたずに入試会場で繰り返されたという点で、小型機器を見つけ出す監督の方式が試験全般の問題として浮かんだ。", "me": "受験生や保護者なら、大学ごとに携帯電話・電子機器の持ち込み規定や所持品検査の方式が強化されるかどうかを、募集要項の告知で確認しておくのがよい。資格試験を準備する人も、似た点検が増えるかもしれない。", "a": "受験生団体や入試コミュニティーの見方は、摘発されなかった2件がすでに合否に影響を与えた可能性があるというものだ。摘発されなかった試験の結果をどう扱うか、大学が答えなければならないとみる。", "b": "大学と捜査側の見方は、今回の件は監督官の現場の判断でふるい分けられたので、監督体制が機能したというものだ。ほかの大学2件は本人の供述の段階なので、事実確認が先だとみる。", "say": "確認されたのは、現行犯逮捕、押収品5点、令状の申請、模倣の供述だ。確認されていないのは、ほかの大学2校の正確な名前と共犯の有無、税務ニャンイ事件とのつながりだ。きょうは拘束の可否の判断と、大学の事後対応の発表が見どころだ。", "src": "SBS(単独報道、12/2) · 朝鮮日報(受験生の供述、12/2) · 聯合ニュース(他の大学2件の自白、12/2)"},
+    "s2":{"kick": "経済・公正取引 · ✓ 3社 · 農協流通の反論は手数料新設の理由の説明のみ", "title": "公取委、農協流通に課徴金42億ウォン…納品代金の前払い利子を差し引き、物流手数料107億ウォンを受け取る", "what": "公正取引委員会が農協流通に課徴金42億3800万ウォンを科した。納品業者71社から、2018年1月から2026年10月まで、前払い利子の名目で2億8063万ウォンを代金から控除し、対象商品の代金は1298億ウォンだ。公取委はこれを大規模流通業法第7条違反とみた。畜産の納品業者245社からは、2019年7月から2026年3月まで、韓牛1%、豚肉・鶏肉・卵2%の取扱手数料として107億4650万ウォンを受け取り、公取委は第15条違反と判断した。行為禁止命令と通知命令が出され、農協流通は手数料制度を廃止した。", "why": "納品業者が代金を早く受け取ろうとして利子を払う構造が減額と認められれば、流通業者が代金の支払い方式で費用を回す慣行に歯止めがかかる。農協系列が大きな流通網を握り、納品する中小業者の交渉力が弱い構造が、制裁の理由になった。", "me": "農畜産物の納品業者や小規模事業者なら、取引契約書の代金支払い期限と前払いの条件、手数料の項目が大規模流通業法に合っているか点検できる。消費者に直接返ってくる金銭的な影響はない。", "a": "納品業者側の見方は、急ぎ資金が必要な中小業者が利子を甘受する構造では、代金の減額が事実上強いられたものだというものだ。今回の処分がほかの流通業者の慣行も変えなければならないとみる。", "b": "農協流通側の見方は、手数料は物流センターを使わない業者の契約・精算・管理の費用を補うためのものだったという説明だ。支払期限前の支払いも、業者の要請によるサービスだったという趣旨だ。", "say": "確認されたのは、課徴金の額、二つの違反類型の期間と規模、手数料の廃止だ。確認されていないのは、農協流通の異議申し立てや行政訴訟の有無だ。今後は、ほかの大手流通業者が前払い利子の構造を点検するかが見どころだ。", "src": "朝鮮日報(課徴金の賦課、12/2) · 聯合ニュース(前払い利子の控除、12/2) · Yonhap Infomax(公取委の制裁、12/2)"},
+    "s3":{"kick": "環境・規制 · ✓ 2社 · 立法予告の段階で確定ではない", "title": "微小粒子状物質の年平均基準を15→12μg/m³に強化へ…2030年から適用、施行令を立法予告", "what": "気候エネルギー環境部が、微小粒子状物質の年平均環境基準を15μg/m³から12μg/m³に下げる環境政策基本法施行令の改正案を2日に発表した。立法予告は3日から来年1月12日までで、新基準は2030年1月1日から適用する。2025年の全国年平均濃度は16μg/m³だった。世界保健機関の勧告は5μg/m³、米国9μg/m³、欧州連合10μg/m³、日本15μg/m³だ。亜硫酸ガスの1時間平均基準は0.15ppmから0.075ppmに、ベンゼンの年平均基準は5μg/m³から3μg/m³に強化され、オゾンの評価は上位1%から上位8%の値に変わる。", "why": "環境基準は、自治体の大気政策や事業所規制の目標線なので、数字が下がれば、測定網の運営、排出削減計画、開発事業の環境影響評価の基準が一緒に厳しくなる。現在の濃度がすでに基準を超えている状態なので、目標と現実の間の隔たりが政策課題になる。", "me": "すぐに暮らしが変わることはない。ただ、微小粒子状物質の警報や地域別の規制が長期的に強まる可能性があり、ぜんそくや呼吸器の病気がある家族がいるなら、空気質の情報を定期的に確認する習慣が役に立つ。", "a": "環境・保健側の見方は、世界保健機関の勧告と比べれば12μg/m³もまだ高く、段階的強化の第一歩だというものだ。施行まで4年かかる点も惜しいとみる。", "b": "産業界と自治体側の見方は、現在の濃度も基準を満たせない状況で、さらに低い基準は費用負担につながるというものだ。準備期間と支援策を併せて示すべきだとみる。", "say": "確認されたのは、改正案の数字、立法予告の期間、2030年1月1日の適用計画だ。確認されていないのは、意見の収れん後に数字が変わるかどうかだ。きょう始まる立法予告で、産業界と自治体の意見がどう出るかが見どころだ。", "src": "朝鮮日報(基準強化の報道、12/2) · 聯合ニュース(年平均基準15→12、12/2)"},
+    "s4":{"kick": "政治・放送 · ✓ 2社 · 任命案の裁可は1社の報道、大統領室の確認なし", "title": "科放委、イ・テヒョン韓国放送公社社長候補者の聴聞報告書を与党主導で採択…国民の力は退場、候補者を告発", "what": "国会の科学技術情報放送通信委員会が2日の全体会議で、イ・テヒョン韓国放送公社社長候補者の人事聴聞経過報告書を、与党主導で採択した。報告書には適格の意見と一部の不適格の意見が併せて盛り込まれ、国民の力の議員らは退場した。国民の力の科放委員らは同じ日、候補者を偽装転入、租税逋脱、業務妨害の容疑で警察に告発した。聴聞会は先月24日に開かれ、聴聞期限の25日までに報告書が採択されなかったため、大統領が再送付を要請した。イ・ジェミョン大統領が2日に任命案を裁可したという報道が1か所から出たが、大統領室の公式発表は確認されていない。", "why": "公営放送の社長は、放送のガバナンスと報道の独立性をめぐる与野党対立の中心にある。人事聴聞報告書が期限を過ぎて与党単独で採択されたことで、聴聞手続きの実効性と、警察への告発が任命後にどう続くかが争点になった。", "me": "受信料を払う視聴者なら、新社長の任命確定の可否と、就任後の放送運営の方向が公開されるかの告知を見守ることができる。警察への告発は、捜査結果が出るまでは容疑の確定ではない。", "a": "与党側の見方は、不適格の意見まで報告書に併せて盛り込んだので、手続きを忠実に守ったというものだ。国民の力が報告書の採択そのものを阻もうとしたとみる。", "b": "国民の力側の見方は、偽装転入などの疑惑が警察の捜査対象である候補者の報告書を、与党が単独で処理したのは不適切だというものだ。告発で責任を問うという立場だ。", "say": "確認されたのは、報告書の採択、野党の退場、警察への告発だ。確認されていないのは、任命裁可の公式な確認と、告発事件の捜査着手の有無だ。きょうは、大統領室の任命に関する公式発表と、告発状の受理・処理が見どころだ。", "src": "JoongAng Ilbo(聴聞報告書採択の速報、12/2) · 聯合ニュース(国民の力が退場、12/2)"},
+    "s5":{"kick": "政治・与野党の攻防 · ✓ 3社 · 投稿がユ・シミン作家を狙ったものかは未確認", "title": "イ大統領のXへの投稿「権力を得たり失ったりするとき極端な狂人の行動」…特定の人物への言及なし、チャン・ドンヒョク代表「自己告白」と反論", "what": "イ・ジェミョン大統領が2日午前、Xに、米国の演説家ロバート・インガソルの言葉「人間の本性を試すには権力を与えてみよ」を引用し、権力を得たり失ったりしたときに極端な狂人の行動を見せる人たちがいるという趣旨の投稿をした。投稿には特定の人物の名前がない。ユ・シミン作家は前日、ユーチューブの放送で「だんだんユン・ソギョルに似てきている」と大統領を批判した。国民の力のチャン・ドンヒョク代表は「驚くべき自己告白」と反論し、大統領が裁判を受ければよいと主張した。共に民主党のチェ・ヒョニル議員は、ユ作家のたとえが一線を越えたと述べた。", "why": "大統領がSNSで政治的な攻防に直接シグナルを送れば、解釈の役割が与野党と支持層に移り、論争が大きくなる。与党側の内部の人物の批判と野党の攻勢が同じ投稿をめぐって食い違う構図が、今回の攻防の骨格だ。", "me": "政治的な攻防が続くと、同じ言葉についての要約が、メディアやSNSごとに異なる。原文の投稿の文と、それを解釈した言葉を区別して読めば、誤解を減らせる。", "a": "与党側の見方は、投稿は特定の人物を名指ししない一般的な省察であり、解釈を広げるべきではないというものだ。批判を、事実上、大統領が正当に受け流したものとみる。", "b": "野党側の見方は、時点からみてユ・シミン作家を狙った反論であり、大統領本人に返っていく言葉だというものだ。裁判と権力の問題へ攻勢を広げる。", "say": "確認されたのは、大統領の投稿の文言、ユ作家の前日の発言、チャン代表の反論だ。確認されていないのは、投稿が誰を狙ったのかと、大統領室の別の立場だ。12・3非常戒厳から2年になるきょう、与野党の発言がどう続くかが見どころだ。", "src": "朝鮮日報(投稿の内容、12/2) · Seoul Economic Daily(ユ・シミンを狙ったとの解釈、12/2) · News1(チャン・ドンヒョクの反論、12/2)"},
+    "i1":{"kick": "司法 · ✓ 報道2件", "title": "『酒接待疑惑』のチ・グィヨン部長判事、初の公判準備期日で弁護人「公捜処に起訴権はない」と公訴棄却を要求", "what": "「酒接待疑惑」で裁判にかけられたチ・グィヨン・ソウル北部地裁部長判事の初の公判準備期日が、2日に開かれた。公捜処は去る9月4日、2023年8月に清潭洞の酒場で弁護士2人から409万ウォン相当の接待を受けた容疑で、請託禁止法違反により在宅起訴した。弁護人は、公捜処にこの容疑の起訴権がないとして、公訴棄却を求めた。また、同席者が2人なので、同一人から受けた接待は1回100万ウォンを超えないという趣旨で、実体も争った。チ部長判事は出席せず、裁判部は公捜処に、起訴権の意見書を次の期日までに出すよう求めた。", "why": "公捜処が、賄賂ではない「関連犯罪」である請託禁止法違反だけで起訴した初めての事例なので、起訴権の範囲を裁判所がどうみるかが、今後の公捜処の事件の基準になりうる。", "me": "一般市民に直接の影響はないが、裁判官への接待疑惑の裁判の手続きが公開につながるかを確認できる事件だ。", "a": "弁護人側の見方は、請託禁止法違反は公捜処法上の捜査・起訴の範囲に明記されておらず、手続きから違法だというものだ。同一人基準でも1回100万ウォン超ではないとみる。", "b": "公捜処側の見方は、請託禁止法違反は収賄と事実関係が同じで、対価性の有無だけで分かれるので、直接の関連性が認められるというものだ。起訴権の範囲内だとみる。", "say": "確認されたのは、弁護人の公訴棄却の要求と裁判部の意見書の要請だ。確認されていないのは、公捜処の反論の内容と裁判部の判断だ。公捜処の意見書の提出後の、次の期日が見どころだ。", "src": "聯合ニュース(公判準備期日の報道、12/2) · Sisa Journal(公訴棄却の要求、12/2)"},
+    "i2":{"kick": "経済 · ✓ 報道2件", "title": "監査院、100大企業のオーナー一族262人は支出が所得より多かったが、資金出所の確認は23人にとどまる", "what": "監査院が、大企業オーナー一族に対する課税管理の実態を監査した結果を、1日に公開した。100大企業のオーナー一族のうち、支出が所得より多い人が262人いるが、資金出所を確認したのは8%の23人だけだった。監査院は国税庁長に、オーナー一族の財産の変動の過程を精密に検証し、資金出所調査を実施する方策を整えるよう通知した。ソウル地方国税庁が引き継いだ、パク・サムグ元錦湖アシアナグループ会長一族の贈与税の資料について、龍山税務署が3年たってからようやく問い合わせ、贈与税66億ウォンあまりを徴収できないおそれが生じたという指摘もある。担当者2人の懲戒が要求された。", "why": "所得より支出が多いというのは、申告された所得の外のお金が使われた可能性を知らせるシグナルだ。確認が少数にとどまれば、税金の漏れや贈与の迂回をふるい分ける仕組みが弱まる。", "me": "直接、税金が変わるわけではない。ただ、高額資産家に対する税務検証の方式が変わるかどうかが、税収と公正な課税の議論につながる。", "a": "監査の趣旨の見方は、課税資料があるのに数年間処理しなかったのは懲戒の対象であり、資金出所の検証を増やすべきだというものだ。", "b": "国税庁側の見方は、所得より支出が多いだけでは脱税と断定できず、家族の資産・相続・借入など説明可能な事由も多いので、個別の検証に時間がかかるというものだ。", "say": "確認されたのは、262人、23人、懲戒の要求だ。確認されていないのは、262人のうち実際に所得の漏れがある人の数だ。国税庁の、後続の資金出所調査の着手の有無が見どころだ。", "src": "聯合ニュース(オーナー一族の監査結果、12/2) · 韓国経済(税務署職員の懲戒要求、12/2)"},
+    "i3":{"kick": "人権 · ✓ 報道2件", "title": "人権委「性別不合を精神障害と読ませる兵役判定基準を改めるべき」…国防部に意見を伝達", "what": "国家人権委員会が、国防部の兵役判定の身体検査規則の改正案のうち、性別不合の判定基準についての意見を2日に公開した。意見は先月19日に国防部長官に伝えられた。人権委は、改正案が性別不合を精神健康医学科の項目に置く点が、精神障害と認識させうるとして、別の項目に分類するよう求めた。「最近1年間の精神健康医学科的治療」の要件は「専門医の経過観察および評価」に、社会的・身体的な変化は必須ではなく参考基準に変えるよう求めた。改正案が4級の区間をなくし、要件を満たせば5級と判定するようにした点は、肯定的だと評価した。", "why": "兵役判定の基準は、本人の性自認を公開するよう圧力をかけたり、望まない医療措置を選ばせたりしうるので、国際疾病分類の分類の変化を制度に反映するかが争点だ。", "me": "この基準は該当する当事者の兵役判定に直接適用され、一般の国民は、判定の方式が人権基準に合わせて変わるかを見守ることができる。", "a": "人権委側の見方は、世界保健機関が2022年の国際疾病分類で、性別不合を精神疾患の範疇から性の健康関連の状態に移したので、国内の基準も合わせるべきだというものだ。", "b": "国防当局側の見方は、人権委も認める兵役逃れの防止のために、一定の持続性の確認が必要だというものだ。判定要件を緩和するときの公平性が争点だ。", "say": "確認されたのは、人権委の意見の内容と公開の時期だ。確認されていないのは、国防部の受け入れの有無と最終的な改正の内容だ。国防部の回答と、改正令の確定内容が見どころだ。", "src": "聯合ニュース(人権委の意見公開、12/2) · 京郷新聞(兵役判定基準の改正推進、12/2)"},
+    "i4":{"kick": "金融 · ✓ 報道2件", "title": "カード・キャピタル会社でもサイッドル融資を初めて発売…現代キャピタルから、中信用者に最大3000万ウォン", "what": "カード・キャピタルなどの与信専門金融業界で、サイッドル融資が2日に初めて発売された。現代キャピタルが先に商品を出し、新韓カードは今月中に出す予定で、来年は5社が追加で発売する。融資の限度は1人当たり最大3000万ウォンで、最長5年間、元利金を分けて返す。現代キャピタル基準の予想金利は年6.9〜14.3%で、信用スコア下位20〜50%の中信用者に、供給額の70%以上を割り当てる。ソウル保証保険と与信専門会社の審査を、両方通過しなければならない。金融委員会は、年間約3500億ウォンが追加で供給されると期待した。", "why": "高金利の信用貸出と銀行の貸出の間に挟まれた中信用者は、金利が急に跳ね上がる「金利断層」を経験する。保証が付いた政策商品がカード・キャピタルに広がれば、選択肢が広がる。", "me": "信用スコアが中間の区間で貸出が必要なら、貯蓄銀行のサイッドル融資Ⅱと同じ条件のこの商品を比べてみることができる。実際の金利は、信用スコアと所得、会社ごとの商品によって異なる。", "a": "金融当局側の見方は、保証付きの政策商品で、中信用者が高金利の貸出に押し出されるのを減らせるというものだ。7月に発売された中金利の生活安定貸出の平均金利は12.80%だった。", "b": "慎重論側の見方は、最高金利が14.3%で負担が大きく、限度3000万ウォンでは必要な資金を満たすには足りないかもしれないというものだ。延滞のリスクも高まりうる。", "say": "確認されたのは、発売会社、限度、期間、予想金利の範囲だ。確認されていないのは、実際の承認率と平均適用金利だ。新韓カードの今月中の発売時期と、加入者の金利分布が見どころだ。", "src": "聯合ニュース(サイッドル融資を初めて発売、12/2) · Etoday(限度と金利、12/2)"},
+    "i5":{"kick": "消費 · ✓ 報道2件", "title": "消費者院「私設の納骨施設10か所すべてが不利な約款」…中途解約時に9か所が返金を拒否・削減", "what": "韓国消費者院が、全国の主な納骨施設の利用約款を調べた結果を、2日に公開した。私設の納骨施設10か所のすべてで、消費者に不利な条項が確認された。このうち9か所は、中途解約のとき、使用料を返さないか、返金率を消費者紛争解決基準より25〜45%ポイント低く定めていた。公設納骨施設の条例を検討した17の自治体のうち、8自治体も不利な返金規定を置いていた。平均費用は、公設が49万ウォン、私設が448万ウォンで、約9倍の差があった。消費者院は、該当する事業者と自治体に改善を勧告した。", "why": "葬儀の最中の気が動転した状態で契約することが多く、約款の条項を比べにくい。返金条件が不利だと、改葬・解約のとき、消費者がお金を取り戻せない被害が生じる。", "me": "契約の前に、中途解約の手数料、返金率、管理費の項目を文書でもらって比べ、可能なら公設施設の待機条件も調べるのが、消費者院の呼びかけだ。", "a": "消費者側の見方は、気が動転しているときに契約する構造を悪用した約款が是正されなければならないというものだ。返金の拒否・削減の条項は、消費者紛争解決基準に従うべきだとみる。", "b": "施設運営者側の見方は、納骨堂の造成と管理に長期の費用がかかるので、中途解約のときは、一定の違約金が避けられないというものだ。公設と私設を単純に比べにくいとみる。", "say": "確認されたのは、調査対象10か所の約款の問題、返金率の格差、費用の格差だ。確認されていないのは、事業者らが勧告に従うかどうかだ。事業者と自治体の、約款・条例の改正時期が見どころだ。", "src": "聯合ニュース(納骨施設の約款調査、12/2) · Seoul Economic Daily(私設の納骨施設の返金拒否、12/2)"}
+  };
+  const G = {
+    "偽計による業務妨害":{"f": "刑事法", "d": "偽りや計略で他人の業務を妨害する犯罪だ。", "w": "試験管理業務を欺いて妨害した容疑で適用された。"},
+    "現行犯":{"f": "刑事法", "d": "犯罪を行っている最中か、行った直後に見つかった人だ。令状なしで逮捕できる。", "w": "論述試験中に摘発された男性に適用された。"},
+    "拘束令状":{"f": "刑事法", "d": "被疑者を拘束して捜査するために、裁判所に請求する令状だ。", "w": "警察が拘束の可否を決めるために申請した。"},
+    "大規模流通業法":{"f": "経済法", "d": "大型流通業者が納品業者に不当な要求をできないようにする法だ。", "w": "前払い利子の控除と手数料の受け取りが違反と判断された。"},
+    "課徴金":{"f": "行政法", "d": "法違反で得た利益を取り戻したり制裁したりするために、行政機関が科す金銭の負担だ。", "w": "農協流通に42億3800万ウォンが科された。"},
+    "直仕入れ":{"f": "流通", "d": "流通業者が納品業者から商品を直接買い入れて、売り直す取引方式だ。", "w": "畜産物の取引で手数料が付いた方式だ。"},
+    "行為禁止命令":{"f": "行政法", "d": "法に違反する行為を再びするなと、機関が出す命令だ。", "w": "公取委が農協流通に出した是正措置の一つだ。"},
+    "立法予告":{"f": "行政手続き", "d": "法令を変える前に内容を公開して、国民の意見を受ける手続きだ。", "w": "微小粒子状物質の基準の施行令が3日から予告される。"},
+    "環境政策基本法施行令":{"f": "環境法", "d": "環境政策基本法の細かい基準を定めた大統領令で、大気・水質の環境基準が盛り込まれている。", "w": "微小粒子状物質の基準12μg/m³が、この施行令の改正案に盛り込まれた。"},
+    "微小粒子状物質":{"f": "環境", "d": "直径2.5マイクロメートル以下の非常に小さな粉じんで、肺の奥深くまで入りうる。", "w": "年平均の環境基準が15から12に下がる。"},
+    "人事聴聞経過報告書":{"f": "国会", "d": "人事聴聞会の結果をまとめて、国会の委員会が議決する報告書だ。適格・不適格の意見が盛り込まれる。", "w": "科放委が候補者の報告書を採択した。"},
+    "偽装転入":{"f": "刑事・行政", "d": "実際には住んでいないのに、住所だけを別の場所に移すことだ。", "w": "国民の力が候補者を告発した容疑に挙げた事由だ。"},
+    "租税逋脱":{"f": "租税法", "d": "偽りその他不正な方法で税金を納めない犯罪だ。", "w": "候補者に対する告発容疑の一つだ。"},
+    "公訴棄却":{"f": "刑事法", "d": "手続き上の問題があるとき、裁判所が事件の中身を問わずに裁判を終える決定だ。", "w": "チ・グィヨン部長判事側が要求した。"},
+    "公判準備期日":{"f": "刑事法", "d": "本格的な裁判の前に、争点と証拠を整理する手続きだ。", "w": "2日に最初の期日が開かれた。"},
+    "請託禁止法":{"f": "刑事・行政", "d": "公職者などが職務に関連した金品・接待を受けられないようにする法だ。1回100万ウォン超などが基準だ。", "w": "チ部長判事の起訴の容疑だ。"},
+    "資金出所調査":{"f": "租税", "d": "財産を買ったり贈与されたりしたお金がどこから出たかを、税務当局が確認する調査だ。", "w": "監査院が国税庁に整えるよう通知した。"},
+    "性別不合":{"f": "保健・人権", "d": "生まれたときに決められた性別と、自分で感じる性自認が異なる状態を指す医学的な用語だ。", "w": "兵役判定の基準の分類が争点だ。"},
+    "サイッドル融資":{"f": "金融", "d": "中信用者のためにソウル保証保険の保証を付けて、金利の断層を減らそうとする政策的な貸出だ。", "w": "カード・キャピタル会社で初めて発売された。"},
+    "信用スコア":{"f": "金融", "d": "個人の返済能力を点数で表した値で、貸出の金利と限度に影響を与える。", "w": "中信用者は下位20〜50%の区間だ。"},
+    "約款":{"f": "消費者法", "d": "事業者が契約で一律に適用するために、あらかじめ定めておいた条件だ。", "w": "納骨施設の約款の返金条項が問題として指摘された。"},
+    "消費者紛争解決基準":{"f": "消費者法", "d": "紛争が生じたとき、返品・補償の水準を定めておいた公取委の告示だ。", "w": "納骨施設の返金率が、この基準より低かった。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

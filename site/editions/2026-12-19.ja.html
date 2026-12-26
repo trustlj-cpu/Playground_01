@@ -1,0 +1,340 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,150.48</b>コスピ · 12月18日 · 終値 · 国内株式市場の取引終了後の値</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>746.92</b>コスダック · 12月18日 · 終値 · 国内株式市場の取引終了後の値</div>
+    </div>
+    <div class="dateline"><span>第76号 · 朝刊</span><b>2026年12月19日 土曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">国際 · 安保<span>✓ 4社 · 防衛費増額の詳細日程・原潜の最終決定は未確認</span></div>
+      <h2 class="hl">日本、原子力潜水艦の導入検討を公式化…安保3文書を改定、防衛支出GDP3%</h2>
+      <p class="deck">日本政府が18日、安保3文書の改定案を閣議で議決した。原子力潜水艦の導入検討が公式文書に入り、非核3原則はひとまず維持された。</p>
+      <div class="body">
+        <p>日本政府が18日、閣議(国務会議)で安保3文書の改定案を議決した。3文書は国家安全保障戦略、国家防衛戦略、防衛力整備計画を指す。改定案には原子力潜水艦の導入を検討するという内容が公式文書として入り、防衛関連の支出を国内総生産(GDP)の3%程度まで引き上げる方針が盛り込まれた。防衛費をこれほど大きく増やすことに、ロシアのクレムリンは「日本の軍事化が肉眼でも見える」と警戒感を示した。支出の規模を測ってみると、国が一年間に稼ぐ金100ウォンのうち3ウォンを防衛に使うという意味だ。</p>
+        <p>原子力潜水艦を導入するかは、2027年までに結論を出すことを目標にしていると伝えられた。導入を「検討する」のであって「決めた」のではない点が重要だ。核兵器に関する非核3原則は、今回の改定でひとまず維持された。韓国国防部は、改定された3文書に独島が日本固有の領土だという不当な主張が繰り返されたことについて、「断固として対応する」と明らかにした。防衛支出をいつからどれだけずつ増やすかの詳細日程と、原子力潜水艦導入の最終決定は、まだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>3%</b><span>防衛関連支出の目標 · GDP比</span></div>
+        <div><b>2027年</b><span>原子力潜水艦の結論の目標期限と伝えられた</span></div>
+        <div><b>3文書</b><span>国家安全保障戦略・国家防衛戦略・防衛力整備計画</span></div>
+      </div></div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">外交 · 防衛産業<span>✓ 4社 · 契約金額・引き渡し日程は未確認、潜水艦事業の規模は1社</span></div>
+      <h3 class="hl">韓・ペルー首脳会談、潜水艦の共同建造・重要鉱物の協力拡大…MOU 15件</h3>
+      <div class="one">
+        <p>李在明大統領が17日(現地時間)、ペルーのリマでケイコ・フジモリ大統領と初の首脳会談を開き、包括的戦略的パートナーシップ関係の強化に向けた共同宣言を採択した。両国は造船、航空、重要鉱物、貿易、スタートアップなどで了解覚書(MOU)と契約書15件を締結した。李大統領はカヤオ海軍基地で開かれた造船協力MOUの署名式にも出席し、潜水艦の共同建造を支援すると明らかにした。韓・ペルー自由貿易協定(FTA)の共同委員会は2027年上半期に開くことで合意した。ソウル株式市場では18日、HD現代重工業がペルーの潜水艦共同建造事業に乗り出すとの知らせに、造船株が上昇して取引を終えた。この事業の規模が2兆ウォン台だという内容は、一社の報道にしか出なかった。潜水艦建造契約の具体的な金額と引き渡し時期、ペルー側の予算承認手続きは公開されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>北海道東方沖でマグニチュード7.2の地震…津波の被害の恐れなし</b><em>18日夜、日本の北海道東方沖でマグニチュード7.2の地震が発生した。日本の気象庁は津波の被害の恐れはないと明らかにした。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>ドイツ連邦の12州、極右AfDの禁止の可能性を検討する委員会の設置に賛成</b><em>ドイツの16州のうち12州が、極右政党AfDの禁止の可能性を検討する実務組織の設置に賛成した。解散請求をするかどうかは決まっていない。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>ポスコフューチャーエム、グローバル電池メーカーと4200億ウォン規模の負極材供給契約</b><em>ポスコフューチャーエムがグローバル電池メーカーと総額4200億ウォン規模の負極材の長期供給契約を結んだと18日に明らかにした。契約の相手と期間は確認されていない。</em><span>産業 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>ヒョソンTNS、英国2位のATM運営会社を2514億ウォンで買収</b><em>ATM製造会社のヒョソンTNSが英国2位のATM運営会社を2514億ウォンで買収すると伝えられた。買収対象の会社の名前と完了の時期は確認されていない。</em><span>経済 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>EU加盟国、韓国・日本産の自動車部品の「EU産」認定の決定を先送り…交渉は行き詰まり</b><em>欧州連合の加盟国が、韓国と日本産の自動車部品の「EU産」認定をめぐって意見の違いを埋められず、決定を先送りしたと伝えられた。次の協議日程は確認されていない。</em><span>経済 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">経済 · 社会インフラ<span>✓ 3社 · 事業者選定・着工時期は未確認</span></div>
+      <h3 class="hl">ウィレ〜果川線・忠清圏広域急行鉄道を民間投資事業で推進…二つの事業で8兆5000億ウォン</h3>
+      <div class="body">
+        <p>政府がウィレ〜果川広域鉄道と忠清圏広域急行鉄道(CTX)を民間投資事業として本格的に推進する。企画予算処は18日、民間投資事業審議委員会を開き、総事業費10兆9000億ウォン規模の民間投資事業6件を審議・議決したと明らかにした。このうち二つの鉄道事業の規模は8兆5000億ウォンだ。ウィレ〜果川線は、政府果川庁舎から良才市民の森を経て、ソウル江南区の狎鷗亭をつなぐ路線だ。</p>
+        <p>龍仁の半導体クラスターを支援する道路と用水供給施設の建設も、あわせて推進される。一部の事業には、一般の国民が直接資金を出して収益を分け合う国民参加公募インフラファンドが初めて導入される。民間事業者がいつ決まり、工事がいつ始まるのか、国民の投資限度額と収益率がどう決まるのかは、確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">国際 · 半導体<span>✓ 4社 · 起訴の有無は未確認、司法長官の発言は1社</span></div>
+      <h3 class="hl">米商務長官「アリス・ファン起訴間近」発言に、司法長官「知るところなし」</h3>
+      <div class="body">
+        <p>ハワード・ラトニック米商務長官が17日(現地時間)、上院の公聴会で、半導体の中国流出の疑いが持たれているアリス・ファンが、まもなく起訴されるだろうと述べた。ラトニック長官は、この件の責任が商務省にあるというベッセント財務長官の主張は誤りだという趣旨でも述べた。この発言は韓国でも速報で伝えられた。</p>
+        <p>同じ日、トッド・ブランシュ司法長官がアリス・ファンの起訴の有無について「知るところがない」と明らかにしたとの報道が一社から出た。この報道によると、ブランシュ長官は、ラトニック長官がこの件を捜査してはいないだろうと見ていると述べた。実際に起訴が行われたか、どんな容疑が適用されるかは、確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">国際 · 英国<span>✓ 2社 · 改革案の議会通過日程は未確認</span></div>
+      <h3 class="hl">英国のバーナム首相、700年続く貴族の上院を廃止し公選制の上院を新設へ</h3>
+      <div class="body">
+        <p>アンディ・バーナム英国首相が、700年余り続いた貴族の上院をなくし、公選制の上院に変える案を進めると明らかにした。17日に公表された10年計画には、住宅や水道、鉄道のようなインフラに対する国の統制を増やす内容も入っている。野党はこの計画を「希望リスト」と評価した。</p>
+        <p>発表のあと、余波が続いている。英国王室のバッキンガム宮殿が懸念を示したとの報道が出て、与党所属の上院議員らも反発しているという内容が一社から伝えられた。改革案が議会でどんな手続きで処理されるかと施行時期は、確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>公選制の上院<i>法・制度</i></b><p>議員を任命ではなく選挙で選ぶ上院。英国はこれを貴族の上院に代わる案として進める。</p></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>日本が非核3原則を廃棄した</b> <span>18日に議決された改定安保3文書で、非核3原則はひとまず維持された。変更の方針は撤回されたとの報道が複数の社から出た。</span></div>
+        <div><b>日本が原子力潜水艦の導入をすでに確定した</b> <span>改定文書では、導入の検討が公式化されただけだ。結論は2027年までに出すことを目標にしていると伝えられた。</span></div>
+        <div><b>アリス・ファンがすでに起訴された</b> <span>ラトニック商務長官はまもなく起訴されるだろうと述べ、司法長官は知るところがないと明らかにしたとの報道がある。起訴が行われたという発表は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 土 12月19日</b><span>フランスで19日、全国的な物価高への抗議デモが予告されている。北海道の地震のあと、日本の気象庁の追加発表と被害の集計が出るかも確認の対象だ。</span><b>今週</b><span>日本の改定安保3文書に対する韓国政府の追加対応と、アリス・ファンの起訴の有無についての米当局の公式発表が確認の対象だ。</span><b>あとで</b><span>2027年上半期の韓・ペルーFTA共同委員会と日本の原子力潜水艦導入の結論、英国の上院改革案の議会での処理手続きが残っている。</span><b>読者へ</b><span>ウィレ〜果川線と忠清圏広域急行鉄道に国民が投資できるファンドが導入されるため、募集時期と条件は政府の公告で確認しておくとよい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "国際 · 安保 · ✓ 4社 · 防衛費増額の詳細日程・原潜の最終決定は未確認", "title": "日本、原子力潜水艦の導入検討を公式化…安保3文書を改定、防衛支出GDP3%", "what": "日本政府は18日、閣議で国家安全保障戦略、国家防衛戦略、防衛力整備計画などの安保3文書の改定案を議決した。改定案には原子力潜水艦の導入検討が公式化された。防衛関連の支出は国内総生産比3%程度と定められた。非核3原則はひとまず維持された。原子力潜水艦を導入するかは2027年までに結論を出すことを目標にしていると伝えられた。ロシアのクレムリンは、日本の軍事化が肉眼でも見えるとして警戒感を示した。韓国国防部は、改定文書に独島が日本固有の領土だという主張が繰り返されたことについて、断固として対応すると明らかにした。", "why": "安保3文書は、日本がこれから何を守り、どんな兵器を備えるかを定める基本設計図だ。防衛費の比率が変われば、周辺国の軍備に対する判断もそれにつれて動くため、東アジアの安全保障環境に影響を与える。", "me": "韓国にとっては、独島の表記の問題と日本の軍事力の変化が、外交・安保の懸案として重なる。韓日関係と防衛関連業種のニュースをあわせて見守る必要がある。", "a": "防衛力の強化を支持する見方は、北朝鮮・中国・ロシアの軍事協力が大きくなった以上、備えが必要だと見る。原子力潜水艦の検討も抑止力の面から説明される。", "b": "警戒する見方は、日本の軍事増強が東アジアの軍拡競争を大きくすると見る。クレムリンの反応と独島の問題が、こうした懸念を示す例として挙げられる。", "say": "確認されているのは、改定案の議決と原子力潜水艦の導入検討の公式化、防衛支出GDP3%の方針、非核3原則の維持だ。防衛費を増やす詳細日程と原子力潜水艦の最終決定は確認されていない。2027年までの結論に至る過程を見る必要がある。", "src": "聯合ニュース(原子力潜水艦導入検討の公式化, 12/18) · 韓国経済(安保3文書改定の速報, 12/18) · 東亜日報(安保3文書の改定, 12/18) · 京郷新聞(独島の主張の繰り返し, 12/18)"},
+    "s2":{"kick": "外交 · 防衛産業 · ✓ 4社 · 契約金額・引き渡し日程は未確認、潜水艦事業の規模は1社", "title": "韓・ペルー首脳会談、潜水艦の共同建造・重要鉱物の協力拡大…MOU 15件", "what": "李在明大統領は17日、ペルーのリマでケイコ・フジモリ大統領と首脳会談を行い、包括的戦略的パートナーシップ関係の強化に向けた共同宣言を採択した。両国は造船、航空、重要鉱物、貿易、スタートアップの分野で了解覚書と契約書15件を締結した。カヤオ海軍基地で造船協力MOUの署名式が開かれた。李大統領は潜水艦の共同建造を支援すると明らかにした。韓・ペルーFTAの共同委員会は2027年上半期に開くことで合意した。18日のソウル株式市場で造船株が上昇して取引を終えた。ペルーの潜水艦事業が2兆ウォン台だという報道は一社から出た。", "why": "防衛産業・造船の協力は、一度契約が成立すると、装備の維持や後続事業で関係が長く続く分野だ。重要鉱物の供給協力は、半導体や電池のような製造業の原料確保につながる。", "me": "造船・防衛産業に投資したり働いたりしている人は、契約の具体化の知らせによって、株価と受注の見通しが変わりうる。金属の輸入価格に影響を与える鉱物協力の進み具合も、見守る価値がある。", "a": "協力拡大を前向きに見る側は、潜水艦の共同建造がK造船の中南米進出の足がかりになると見る。FTA共同委の再稼働も貿易拡大の契機として挙げられる。", "b": "慎重な見方は、了解覚書がそのまま契約の実績になるわけではないと見る。事業の規模と資金調達、ペルー側の承認手続きが確認される必要があるというものだ。", "say": "確認されているのは、首脳会談と共同宣言の採択、MOUと契約書15件の締結、FTA共同委の2027年上半期の開催合意だ。潜水艦事業の金額と引き渡し時期は確認されていない。後続の契約の発表を見る必要がある。", "src": "聯合ニュース(潜水艦の共同開発と亜鉛の供給, 12/18) · 東亜日報(共同宣言とMOU 15件, 12/18) · 京郷新聞(潜水艦の共同建造を模索, 12/18) · ZDNet Korea(韓・ペルー経済協力2.0, 12/18)"},
+    "s3":{"kick": "経済 · 社会インフラ · ✓ 3社 · 事業者選定・着工時期は未確認", "title": "ウィレ〜果川線・忠清圏広域急行鉄道を民間投資事業で推進…二つの事業で8兆5000億ウォン", "what": "企画予算処は18日、民間投資事業審議委員会を開き、総事業費10兆9000億ウォン規模の民間投資事業6件を審議・議決した。ウィレ〜果川広域鉄道と忠清圏広域急行鉄道が民間投資事業に指定され、二つの事業の規模は8兆5000億ウォンだ。ウィレ〜果川線は政府果川庁舎から良才市民の森を経て江南区の狎鷗亭をつなぐ。龍仁の半導体クラスターを支援する道路と用水供給施設も推進される。国民参加公募インフラファンドが新規事業に初めて適用される。", "why": "民間投資事業は、民間の資金で施設を建て、一定期間運営して費用を回収する方式だ。政府の財政負担を減らせる代わりに、利用料金と収益構造が重要になる。", "me": "該当路線の周辺に住む人は、移動時間がどう変わるかを確認してみる必要がある。国民参加ファンドは、一般の投資家が直接参加できる新しい商品になる。", "a": "推進を支持する見方は、首都圏と忠清圏の交通アクセスを高め、半導体クラスターの支援基盤を整えると見る。国民参加の方式も利益を分かち合う道だと評価する。", "b": "懸念する見方は、民間方式が事業リスクと利用料金の負担を大きくしうると見る。事業者の選定の前に、収益構造が十分に公開されるべきだというものだ。", "say": "確認されているのは、審議委の議決と6件の事業10兆9000億ウォン、二つの鉄道事業8兆5000億ウォンという数字だ。事業者の選定と着工の時期、ファンドの収益率は確認されていない。後続の公告を見る必要がある。", "src": "聯合ニュース(ウィレ〜果川線とCTXを本格推進, 12/18) · 京郷新聞(国民の投資が可能, 12/18) · 東亜日報(民間事業を推進, 12/18)"},
+    "s4":{"kick": "国際 · 半導体 · ✓ 4社 · 起訴の有無は未確認、司法長官の発言は1社", "title": "米商務長官「アリス・ファン起訴間近」発言に、司法長官「知るところなし」", "what": "ハワード・ラトニック米商務長官は17日、上院の公聴会で、半導体の中国流出の疑いが持たれているアリス・ファンがまもなく起訴されるだろうと述べた。ラトニック長官は、この件の責任が商務省にあるというベッセント財務長官の主張は誤りだという趣旨でも発言した。同じ日、トッド・ブランシュ司法長官はアリス・ファンの起訴の有無について知るところがないと明らかにしたとの報道が一社から出た。ブランシュ長官は、ラトニック長官がこの件を捜査してはいないだろうと見ていると述べた。適用される容疑は確認されていない。", "why": "商務長官は輸出統制政策を担い、司法長官は起訴と捜査を総括する。二人の言葉が食い違うと、起訴が実際にいつ、どんな根拠で行われるのかが不明確になる。", "me": "半導体の輸出統制は、韓国の半導体企業の対中国取引とサプライチェーンにも影響しうる。米国の後続措置が出るかを見守る必要がある。", "a": "厳正な対応を求める見方は、先端半導体が中国に漏れるのを防ぐには、起訴のような強い措置が必要だと見る。公聴会での発言も、この問題の深刻さを示すと見る。", "b": "慎重な見方は、起訴の有無を決める機関は司法省である以上、商務長官の見通しだけで結果を断定できないと見る。司法長官の発言がこれを示すというものだ。", "say": "確認されているのは、ラトニック長官の起訴見通しの発言と、司法長官が知るところがないと明らかにしたという報道だ。司法長官の発言は一社からしか出ていない。実際の起訴の有無と容疑は確認されていない。司法省の公式発表を見る必要がある。", "src": "聯合ニュース(アリス・ファンをまもなく起訴, 12/17) · 韓国経済(商務省の責任というベッセントの主張は誤り, 12/18) · 朝鮮日報(近く起訴, 12/18) · ZDNet Korea(司法長官は知るところなし, 12/18)"},
+    "s5":{"kick": "国際 · 英国 · ✓ 2社 · 改革案の議会通過日程は未確認", "title": "英国のバーナム首相、700年続く貴族の上院を廃止し公選制の上院を新設へ", "what": "アンディ・バーナム英国首相は、700年余り続いた貴族の上院をなくし、公選制の上院に変える案を進めると明らかにした。17日に公表された10年計画には、住宅や水道、鉄道のようなインフラに対する国の統制を増やす内容が含まれた。野党はこの計画を希望リストと評価した。その後、バッキンガム宮殿が懸念を示したとの報道が出た。与党所属の上院議員も反発しているという内容が一社から伝えられた。改革案の議会での処理手続きは確認されていない。", "why": "上院は、下院が通した法案を検討する議会の一つの柱だ。構成の方式が任命から選挙に変われば、正当性と権限の範囲をめぐる論争がついてくる。", "me": "韓国の読者にとっては英国政治の大きな変化の知らせだが、直接の影響は大きくない。英国と取引したり、留学・移住を準備したりしている人は、インフラと公共政策の変化を参考にできる。", "a": "改革を支持する見方は、選挙で選ばれていない議員が立法に加わるのは民主的でないと見る。公選制が正当性を高めるというものだ。", "b": "反対する見方は、長い伝統と専門性を持つ上院をなくせば、牽制機能が弱まりうると見る。与党の中にも反発があるという報道が、この見方を示している。", "say": "確認されているのは、上院廃止・公選制への転換を進めるという発表と、10年計画の公表、野党の批判だ。バッキンガム宮殿の懸念と与党内の反発は、一社の報道にとどまる。議会での処理日程を見る必要がある。", "src": "聯合ニュース(貴族の上院の廃止を推進, 12/18) · 朝鮮日報(貴族院をなくし上院を新設, 12/18)"},
+    "i1":{"kick": "国際 · ✓ 報道3件", "title": "北海道東方沖でマグニチュード7.2の地震…津波の被害の恐れなし", "what": "18日夜、日本の北海道東方沖でマグニチュード7.2の地震が発生した。日本の気象庁は、津波の被害の恐れはないと明らかにした。震源の深さと地域ごとの揺れの程度は、ここでは確認されていない。被害の規模も確認されていない。確認された内容は、地震の発生とマグニチュード7.2という数値、そして津波の被害の恐れはないという発表までだ。", "why": "マグニチュードは地震そのもののエネルギーを、震度は特定の地点で感じる揺れの程度を意味する。津波の恐れがあるかは、震源の位置と深さによって変わるため、気象庁の発表が重要だ。日本の気象庁の追加の発表が出れば、この内容がより具体的になりうる。", "me": "日本への旅行や出張を準備している人は、日本の気象庁と外交部の案内を確認する必要がある。航空便と鉄道の運行変更の有無も見ておく価値がある。", "a": "安心する見方は、津波の恐れがないという発表を根拠に、被害は限られうると見る。", "b": "警戒する見方は、規模の大きな地震のあとは余震が続きうるため、被害の集計が出るまで楽観しにくいと見る。揺れが大きかった地域の建物と施設の点検結果が確認される必要があるというものだ。", "say": "確認されているのは、マグニチュード7.2の地震の発生と、津波の被害の恐れはないという日本の気象庁の発表だ。人命・施設の被害は確認されていない。追加の発表を見る必要がある。", "src": "聯合ニュース(北海道マグニチュード7.2の地震, 12/18) · 韓国経済(北海道近海の地震の速報, 12/18) · 東亜日報(津波の恐れなし, 12/18)"},
+    "i2":{"kick": "国際 · ✓ 報道3件", "title": "ドイツ連邦の12州、極右AfDの禁止の可能性を検討する委員会の設置に賛成", "what": "ドイツの連邦参議院で、16州のうち12州が、極右政党ドイツのための選択肢(AfD)の禁止が憲法上可能かを検討する実務組織の設置に賛成した。この実務組織は、AfDの禁止の可能性を検討するためのものだ。解散請求をするかどうかは決まっていない。ドイツの16州のうち12州が賛成したのであり、解散請求はまだ決まったことではない。", "why": "ドイツでは、政党を禁止するには憲法裁判所が判断しなければならない。今回の段階は、請求に必要な根拠が十分かを検討する準備の過程だ。", "me": "ヨーロッパの政治地図の変化は、ドイツと取引する企業やヨーロッパの旅行者に間接的に及ぶ。韓国の読者はドイツの政局のニュースを参考程度に見ればよい。政党禁止の制度がどう使われるかを比べて見る事例でもある。", "a": "推進する見方は、憲法秩序を脅かす政党には制度で対応すべきだと見る。実務組織が根拠を検討する最初の段階であり、急がずに法律の検討を経る点が意味だというものだ。", "b": "慎重な見方は、禁止の試みがかえって支持層を結集させうると見る。政治的な対応と法的な対応を区別すべきだという声もある。", "say": "確認されているのは、12州が検討組織の設置に賛成したという事実だ。解散請求をするかどうかと時期は確認されていない。憲法裁判所への請求の段階に進むかを見る必要がある。", "src": "聯合ニュース(AfD政党解散の法律検討, 12/18) · BBC(州政府の委員会を支持, 12/18) · Guardian(実務組織の設置, 12/18)"},
+    "i3":{"kick": "産業 · ✓ 報道1件", "title": "ポスコフューチャーエム、グローバル電池メーカーと4200億ウォン規模の負極材供給契約", "what": "ポスコフューチャーエムはグローバル電池メーカーと総額4200億ウォン規模の負極材の長期供給契約を結んだと18日に明らかにした。一社の報道では、契約の相手はグローバル電池メーカーとだけ知られている。契約期間と供給開始の時期は確認されていない。", "why": "負極材は、電池の中で電気をためる核心素材だ。長期供給契約は、需要が一定期間保証される効果がある。ただし、実際の売上は供給量と単価によって変わる。契約金額がそのまま年間売上を意味するわけではない。", "me": "電池素材株の投資家は、あとの公示と業績に反映される時期を確認する必要がある。一般の消費者にとっては、電気自動車の価格と直接つながるわけではない。契約の規模が公示で確認される以上、あとの説明資料を見ておく価値がある。", "a": "前向きに見る側は、大規模な長期契約が電池素材事業の安定性を高めると見る。需要先が一定期間確保されれば、設備投資の計画も立てやすくなるというものだ。", "b": "慎重な見方は、契約の相手と期間が公開されておらず、実際の影響を判断しにくいと見る。電池市場の需要が変われば、物量が変わりうる点も指摘する。", "say": "確認されているのは、4200億ウォン規模の負極材の長期供給契約の締結の発表だ。相手の会社と期間、分割の方式は確認されていない。後続の公示を見る必要がある。", "src": "聯合ニュース(ポスコフューチャーエム4200億ウォンの契約, 12/18)"},
+    "i4":{"kick": "経済 · ✓ 報道1件", "title": "ヒョソンTNS、英国2位のATM運営会社を2514億ウォンで買収", "what": "ヒョソンTNSは、英国2位のATM運営会社を2514億ウォンで買収する。ヒョソンTNSはATMの製造会社だ。買収の対象は英国2位のATM運営会社だ。買収対象の会社の名前と取引の完了時期は確認されていない。買収金額は2514億ウォンと伝えられた。", "why": "ATMメーカーが運営会社を買収すれば、機器の販売に加えて運営収益まで確保できる。海外事業拡大の一つの方式だ。買収金額は、運営会社の営業網と設置機器の数によって評価が変わりうる。", "me": "国内の消費者への直接の影響は大きくない。関連企業の投資家は、買収資金の調達方式と業績への反映時期を確認する必要がある。海外買収が続くかの後続のニュースもあわせて見る価値がある。", "a": "前向きに見る側は、英国市場で装置と運営をあわせて確保し、事業基盤が広がると見る。メーカーが運営段階まで担えば、顧客との接点が増えるというものだ。", "b": "慎重な見方は、現金の利用が減る傾向の中で、ATM運営収益がどれだけ維持されるか不確実だと見る。買収金額が大きいだけに、回収期間も考えるべきだという見方だ。", "say": "確認されているのは、買収金額2514億ウォンと、英国2位のATM運営会社が対象だという点だ。取引の完了時期と承認手続きは確認されていない。後続の公示を見る必要がある。", "src": "聯合ニュース(ヒョソンTNSの英国ATM会社買収, 12/18)"},
+    "i5":{"kick": "経済 · ✓ 報道1件", "title": "EU加盟国、韓国・日本産の自動車部品の「EU産」認定の決定を先送り…交渉は行き詰まり", "what": "欧州連合の加盟国は、韓国と日本産の自動車部品を「EU産」と認めるかをめぐって意見の違いを埋められなかった。これにより、決定が先送りされたと伝えられた。交渉は行き詰まっているという報道が一社から出た。次の協議日程と争点になった具体的な品目は確認されていない。", "why": "原産地をEU産と認められれば、自動車部品がEUで作られたものと同じように扱われ、関税や貿易上の恩恵の計算で有利になりうる。決定が先送りされれば、企業はコストの計画を立てにくい。", "me": "ヨーロッパに自動車部品を輸出する韓国企業と協力会社は、今後の決定によってコスト負担が変わりうる。完成車の価格に及ぼす影響はまだ知られていない。交渉の結果が出れば、輸出戦略も練り直されうる。", "a": "認定を求める見方は、韓国と日本の部品が供給網で使われている以上、柔軟な原産地基準が必要だと見る。部品の調達先が多様な完成車業界の現実を反映すべきだというものだ。", "b": "慎重な見方は、域内の製造業を守るために認定の範囲を厳しくすべきだと見る。加盟国の意見の違いはこうした立場の差を示しており、合意には時間がかかりうる。", "say": "確認されているのは、加盟国が決定を先送りしたという報道だ。意見の違いの具体的な内容と次の日程は確認されていない。次の協議の結果を見る必要がある。", "src": "聯合ニュース(EU産認定の決定を先送り, 12/19)"}
+  };
+  const G = {
+    "閣議":{"f": "行政", "d": "日本の内閣が集まって重要事項を決める会議で、韓国の国務会議に当たる。", "w": "18日の閣議で安保3文書の改定案が議決された。"},
+    "安保3文書":{"f": "安保", "d": "日本の安全保障戦略・防衛戦略・防衛力整備計画を盛り込んだ三つの文書。", "w": "18日の閣議で改定案が議決された三つの文書だ。"},
+    "国家防衛戦略":{"f": "安保", "d": "防衛の目標と達成の方法を定める文書。", "w": "改定された3文書のうちの一つだ。"},
+    "防衛力整備計画":{"f": "安保", "d": "これから備える武器と装備の種類・規模を定める計画。", "w": "改定された3文書のうちの一つだ。"},
+    "非核3原則":{"f": "安保", "d": "日本が核兵器に関して守ってきた三つの方針。", "w": "今回の改定でひとまず維持された。"},
+    "原子力潜水艦":{"f": "安保", "d": "原子炉を動力に使う潜水艦。", "w": "日本が導入検討を公式化した。"},
+    "国内総生産":{"f": "経済", "d": "一国の中で一定期間に作られた財とサービスの合計。", "w": "防衛支出の目標がGDP比3%だ。"},
+    "了解覚書":{"f": "外交", "d": "法的拘束力が弱い協力合意の文書で、MOUともいう。", "w": "韓国とペルーが15件を締結した。"},
+    "共同宣言":{"f": "外交", "d": "両国の首脳が合意した方向を共に表明する文書。", "w": "韓・ペルー首脳会談で採択された。"},
+    "自由貿易協定":{"f": "貿易", "d": "国どうしで関税などの貿易障壁を下げる協定。", "w": "韓・ペルーFTAの共同委員会が開かれることになった。"},
+    "共同委員会":{"f": "貿易", "d": "協定の履行を点検する両国合同の会議体。", "w": "2027年上半期に開くことで合意した。"},
+    "重要鉱物":{"f": "産業", "d": "電池や半導体など先端製品の生産に欠かせない鉱物。", "w": "韓・ペルーの協力分野に含まれた。"},
+    "民間投資事業":{"f": "財政", "d": "民間の資金で施設を建て、運営して費用を回収する事業方式。", "w": "ウィレ〜果川線とCTXがこの方式で推進される。"},
+    "広域急行鉄道":{"f": "交通", "d": "首都圏・広域圏を速くつなぐ急行鉄道で、CTXともいう。", "w": "忠清圏CTXが民間投資事業になった。"},
+    "インフラファンド":{"f": "金融", "d": "道路・鉄道のような基盤施設の事業に投資して収益を分け合うファンド。", "w": "国民参加公募インフラファンドが初めて導入される。"},
+    "公聴会":{"f": "法・制度", "d": "公職者や関係者を呼んで意見を聞き、問いただす議会の手続き。", "w": "ラトニック長官が上院の公聴会で発言した。"},
+    "起訴":{"f": "法・制度", "d": "検事が裁判を開くよう裁判所に求めること。", "w": "アリス・ファンの起訴の有無が争点だ。"},
+    "上院":{"f": "法・制度", "d": "二院制の議会で、下院とともに法案を審議する議会。", "w": "英国が貴族の上院を公選制に変えようとしている。"},
+    "公選制":{"f": "法・制度", "d": "選挙で公職者を選ぶ方式。", "w": "英国が上院を公選制に変えようとしている。"},
+    "津波":{"f": "災害", "d": "地震などで生じる大きな高波。", "w": "北海道の地震のあと、被害の恐れはないと発表された。"},
+    "負極材":{"f": "産業", "d": "電池で電気をためる側の素材。", "w": "ポスコフューチャーエムが4200億ウォン規模の供給契約を結んだ。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
