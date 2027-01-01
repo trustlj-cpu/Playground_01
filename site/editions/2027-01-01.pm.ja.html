@@ -1,0 +1,338 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,177.80</b>コスピ · 12/30 昨年最後の終値 · 1.16%下落</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>779.11</b>コスダック · 12/30 昨年最後の終値 · 2.27%上昇</div>
+    </div>
+    <div class="dateline"><span>第89号 · 夕刊</span><b>2027年1月1日 金曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="newyear">
+      <div class="kick">政治 · 新年の辞<span>✓ 5社 · 課題ごとの日程・財源は未確認</span></div>
+      <h2 class="hl">イ大統領「民生逆転の時間」…二極化の緩和を最優先課題に</h2>
+      <p class="deck">新年初日の新年の辞で、統合と包容の政治を約束しつつも、既得権の壁を崩す改革に積極的に乗り出すと明らかにした。</p>
+      <div class="body">
+        <p>イ・ジェミョン大統領が1日、新年の辞で今年を「民生逆転の時間」と規定し、二極化の緩和を最優先課題に掲げた。新年の辞は、指導者が新年の初めにその年の国政の方向を国民に示す文章だ。二極化は、所得や資産が多い側と少ない側の格差が次第に開いていく現象をいう。イ大統領は、成長の機会と成果が少数に集中するようにしてしまう不公正な構造を打破し、既得権の壁を崩す改革に積極的に乗り出すと明らかにした。民生逆転の任務をやり遂げることが、政治家イ・ジェミョンの時代的使命だとも述べた。これまで成果が一部にとどまっていたのなら、その敷居を下げるという方向だ。不合理な規制を果敢に改め、構造改革を揺るぎなく推し進める考えも示した。公共機関の地方移転を急ぐ意志と、戦時作戦統制権の移管も取り上げられた。安全保障では、原子力推進潜水艦の導入に向けた韓米の核燃料協議を通じ、韓半島の防衛を我々が主導する基盤をつくると語った。</p>
+        <p>統合に向けた言葉も併せて出た。イ大統領は、考えの異なる国民の声にいっそう謙虚に耳を傾けるとして、自らが率先して統合と共存、包容の政治を実践すると明らかにした。国民の声が国政の羅針盤だという表現も使った。大法院長の弾劾訴追をめぐる反発が続くなかで出た言葉だ。イ大統領はこの日午前8時ごろ、ハン・ソンスク国務総理ら国務委員、青瓦台の参謀陣とともに国立ソウル顕忠院を参拝し、芳名録に「共に幸せな国、共に成長する大韓民国」と記した。ハン総理も別に出した新年の辞で、今年を民生が実際に変わる年にするとして、民生の改善と二極化の緩和に力を結集すると明らかにした。大統領と国務総理が同じ日に二極化の緩和をそろって打ち出した形で、今年の各省庁の業務もこの方向に合わせられるのか注目される。課題ごとにいつ、どんな財源で推進するのかは、まだ具体的に確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="kim">
+      <div class="kick">政治 · 与党<span>✓ 3社 · 最高委員の欠席理由は未確認</span></div>
+      <h3 class="hl">キム・ミンソク「チョ・ヒデ弾劾で民主主義を立て直す」…新年初日に正面突破</h3>
+      <div class="one">
+        <p>与党・共に民主党のキム・ミンソク代表が1日、ソウル汝矣島の党本部での新年あいさつ会で、チョ・ヒデ大法院長の弾劾により民主主義と憲政秩序を立て直すと明らかにした。国会が罷免を求めたあと、憲法裁判所がそれを審理する弾劾審判を最後までやり遂げるという意味だ。キム代表は、審理に誠実に臨み、憲法裁判所の迅速で公正な判断を求めると述べた。党の刷新と民生・経済の成果も最優先課題に挙げ、追加税収の一部を国民に還元する構想も打ち出した。党内外の事情は単純ではない。この日の行事には、ハン・ビョンド院内代表ら執行部が出席したが、親チョン・チョンネ系に分類されるハン・ミンス、イ・ソンユン最高委員は姿を見せなかった。弾劾訴追に反発してきた大学の総学生会の代表らは、先月31日に訴追の撤回を求め、民主党に4~5日の期限を示した。最近の忠北大の学生総会では、ある学生がキム代表ら執行部を強く批判したと伝えられた。追加税収をどれだけ、どんな方法で還元するかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="nk"><b>北朝鮮、新年早々「弾道ミサイル迎撃に成功」と主張</b><em>キム・ジョンウン国務委員長の軍需工場の現地指導を伝えるなかで出た。成功かどうかは外部から確認されていない。</em><span>安保 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="hallim"><b>済州・翰林港に停泊中の漁船2隻で火災…対応1段階を発令</b><em>1日午前9時54分ごろ出火し、消防と海洋警察が消火にあたった。人的被害は確認されていない。</em><span>事故 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="snu"><b>ソウル大メール利用者の個人情報が流出…保守管理業者がハッキング被害</b><em>名前とメールアドレス、所属などが流出した。パスワードは流出していないと把握された。</em><span>セキュリティ · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="kf21"><b>カン・シンチョル国防長官、KF-21に搭乗して新年の点検をしたと伝えられる</b><em>1日に国産戦闘機に乗り、指揮飛行をしたと伝えられた。挑発には断固として応酬すると強調した。</em><span>国防 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="kospi27"><b>新年のコスピ見通し、4000から9000まで大きく割れる</b><em>代表的な証券会社は8000~9000台への反発の余地を見込んだ。昨年の最高値には届かないとの見通しだ。</em><span>株式 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="export">
+      <div class="kick">経済 · 輸出<span>✓ 3社 · 世界4位は見通し</span></div>
+      <h3 class="hl">昨年の輸出1兆1931億ドルで過去最大…世界4位の見通し</h3>
+      <div class="body">
+        <p>昨年の韓国の輸出は1兆1931億ドルと集計され、初めて1兆ドルを超えた。産業通商部が1日発表した輸出入動向によると、1年前より68.2%増えた。100ドル分を売っていたものが168ドル分になった計算だ。世界的な人工知能(AI)インフラ投資が増えるなか、半導体輸出が200%超増えたのが最大の原動力だった。12月の輸出も月間ベースで過去最大を記録し、昨年を最高の記録で締めくくった。輸出は国内でつくった商品を海外に売ることで、工場の稼働や雇用にすぐつながる。</p>
+        <p>産業部は、韓国が中国、米国、ドイツに次いで初めて世界の輸出4位に上る見通しだと示した。従来の最高順位は2024年の6位だった。ただし4位はまだ確定ではなく見通しだ。半導体に支えられた増加傾向が新年も続くかどうかが、残る関心事だ。輸出額はドルで集計した値なので、ウォンで感じる大きさは為替レートによって変わる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="autotariff">
+      <div class="kick">国際経済 · 通商<span>✓ 2社 · 現代自動車の投資が認められるかは未定</span></div>
+      <h3 class="hl">トランプ、米国の工場を増やせば自動車関税を10%に引き下げと伝えられる</h3>
+      <div class="body">
+        <p>ドナルド・トランプ米大統領が、米国内に自動車工場を新設または増設する企業には輸入車の関税を10%に下げることにしたと伝えられた。関税は、輸入品に国境でかける税だ。現在、韓国産自動車にかかっている15%より5パーセントポイント低い。ただし、増える生産能力の分にだけ低い税率が適用され、投資を認めるかは商務長官が判断する。工場を建てて雇用をつくる分だけ敷居を下げるという、投資の誘因策だ。</p>
+        <p>同じ日の31日(現地時間)、トランプ大統領はカナダ産自動車の関税を35%に引き上げると発表し、韓国も莫大な対米黒字国として挙げた。マーク・カーニー・カナダ首相は、35%が施行されればためらわず対応すると応じた。ジョージア州の工場増設を進める現代自動車の計画が引き下げの対象と認められるかは確認されていない。適用の敷居と基準が残る変数だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="ppp">
+      <div class="kick">政治 · 野党<span>✓ 4社 · 再懲戒の時期は未確認</span></div>
+      <h3 class="hl">チャン・ドンヒョク「8月まで任期を全うする」…辞任論を一蹴、ハン・ドンフン再懲戒にも言及</h3>
+      <div class="body">
+        <p>野党・国民の力のチャン・ドンヒョク代表が1日、党内の辞任要求を一蹴し、8月まで必ず任期を全うすると明らかにした。ハン・ドンフン前代表については、必ずまた懲戒するという考えをにじませ、懲戒をめぐる訴訟は大法院まで行くと述べた。オ・セフン・ソウル市長に対しては、何を統合しようというのかと問い返した。</p>
+        <p>チャン代表は執行部とともに国立ソウル顕忠院を参拝し、芳名録に「除暴救民 輔国安民」と記した。暴虐を退けて民を救い、国を助けて民を安らかにするという意味で、東学農民革命の精神が込められた言葉だ。党は毎年開いていた新年会を、今回は開かないことにした。オ市長もこの日午前9時20分、25の自治区の区長と別に顕忠院を訪れ、憲政秩序が正しく立つ国を強調した。野党執行部とソウル市長が新年初日から別々の場で、それぞれのメッセージを出したのだ。党内の対立がどう収まるかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>8月</b><span>チャン代表が全うすると述べた任期</span></div>
+        <div><b>25区</b><span>オ市長と参拝した自治区の区長</span></div>
+        <div><b>1月1日</b><span>毎年開いていた新年会を見送ることにした日</span></div>
+      </div></div>
+      <div class="house">夕方7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>韓国は世界の輸出4位に確定したのだろうか?</b> <span>まだだ。1兆1931億ドルは産業通商部の発表だが、4位は産業部の見通しだ。</span></div>
+        <div><b>米国に行く韓国車の関税はすべて10%に下がったのだろうか?</b> <span>違う。米国で工場を新設または増設する企業の増設分にだけ適用されると伝えられ、韓国産の現在の関税は15%だ。</span></div>
+        <div><b>ソウル大のメールのパスワードも流出したのだろうか?</b> <span>ソウル大が明らかにした事故で、パスワードは流出していないと把握された。名前、メールアドレス、所属などは流出した。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>あす · 土 1月2日</b><span>翰林港の火災の原因と、済州の強風による航空便の状況を確認する必要がある。</span><b>今週</b><span>民主党に示された4~5日の期限と、新年最初の株式取引の流れが関心事だ。</span><b>のちに</b><span>8日の総学の総決起の予告、米国の自動車関税の適用基準が残っている。</span><b>読者へ</b><span>学校や機関をかたるメールのリンクは、押す前にもう一度確認しよう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる二社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "newyear":{"kick": "政治 · 新年の辞 · ✓ 5社 · 課題ごとの日程・財源は未確認", "title": "イ大統領「民生逆転の時間」…二極化の緩和を最優先課題に", "what": "イ・ジェミョン大統領が1日、新年の辞を発表した。今年を民生逆転の時間と規定し、二極化の緩和を最優先課題に掲げた。不公正な構造を打破し、既得権の壁を崩す改革に乗り出すと述べた。規制革新と構造改革、原子力推進潜水艦の導入に向けた韓米の核燃料協議にも言及した。考えの異なる国民の声に謙虚に耳を傾けるとも述べた。この日の午前には国立ソウル顕忠院を参拝した。", "why": "新年の辞は、政府が今年の予算と政策で何を優先するかを示す最初のシグナルだ。大法院長の弾劾訴追で対立が大きい時期なので、統合をどう語るかも併せて読まれる。大統領自らが挙げた優先順位は、各省庁の業務計画を読む基準にもなる。", "me": "二極化の緩和が具体化すれば、支援金、税金、住居政策が変わる可能性がある。自分が該当する制度は、後続の発表で確認する必要がある。", "a": "大統領は、既得権の壁を崩してこそ成長の成果が広く行き渡ると見ている。民生のために改革のスピードを上げるという立場だ。", "b": "一方では、大法院長の弾劾訴追をめぐる反発が続いている。統合と包容の約束がこの対立への答えになるかは、別に見極める必要がある。", "say": "方向は示されたが、日程と財源は確認されていない。今後出てくる省庁別の計画と予算で、数字がつくかどうかを見る必要がある。", "src": "京郷新聞(新年の辞, 1/1) · 東亜日報(新年の辞, 1/1) · SBS(顕忠院参拝, 1/1) · Money Today(新年の辞の速報, 1/1) · 韓国経済(新年の辞, 1/1)"},
+    "kim":{"kick": "政治 · 与党 · ✓ 3社 · 最高委員の欠席理由は未確認", "title": "キム・ミンソク「チョ・ヒデ弾劾で民主主義を立て直す」…新年初日に正面突破", "what": "共に民主党のキム・ミンソク代表が1日、党本部の新年あいさつ会で、チョ・ヒデ大法院長の弾劾により民主主義と憲政秩序を立て直すと明らかにした。弾劾審理に誠実に臨み、憲法裁判所の迅速で公正な判断を求めると述べた。党の刷新と民生・経済の成果も課題に掲げた。追加税収の一部を国民に還元すると語った。ハン・ミンス、イ・ソンユン最高委員は行事に姿を見せなかった。", "why": "与党代表が新年最初のメッセージに弾劾を載せたのは、退く気がないことをはっきりさせたものだ。党内に欠席者がいるため、与党内部の温度差も関心事だ。弾劾審判は、国会の訴追とは別に憲法裁判所が別途判断する手続きなので、結果をあらかじめ知ることはできない。", "me": "弾劾をめぐる攻防が長引けば、国会のほかの法案処理にも影響が及びうる。追加税収を還元する案は、実際の案が出るかを見守ればよい。", "a": "キム代表は、弾劾が民主主義と憲政秩序を立て直す道だと述べる。憲法裁判所の判断を求めつつ、民生も併せて取り組むという立場だ。", "b": "弾劾に反対する大学の総学生会は、訴追の撤回を求めてきた。野党も弾劾局面を強く批判している。", "say": "弾劾審判の結論は憲法裁判所の役目で、まだ出ていない。当面は、大学生らが示した4~5日の期限に党がどんな答えを出すかが、確認すべき点だ。", "src": "東亜日報(新年あいさつ会, 1/1) · 京郷新聞(新年最初のあいさつ, 1/1) · SBS(学生総会での発言, 12/31)"},
+    "export":{"kick": "経済 · 輸出 · ✓ 3社 · 世界4位は見通し", "title": "昨年の輸出1兆1931億ドルで過去最大…世界4位の見通し", "what": "産業通商部は1日、2026年12月および年間の輸出入動向を発表した。昨年の輸出は1兆1931億ドルで、1年前より68.2%増えた。年間輸出が1兆ドルを超えたのは初めてだ。半導体輸出は200%以上増えた。産業部は、世界の輸出順位が4位に上る見通しだと示した。従来の最高は2024年の6位だった。", "why": "輸出は、企業業績や雇用、税収、ウォンの価値に幅広く影響する。増加分が半導体に大きく依存しているため、業況が変われば揺らぎうる。輸出が増えれば国に入る外貨が多くなるが、その効果がすべての業種や家計に均等に行くわけではない。品目ごとの偏りも併せて見る必要がある理由だ。", "me": "半導体関連の業種で働いたり投資したりしているなら、好況が続くかが重要だ。そのほかの業種は、実感が違うかもしれない。", "a": "政府統計は、AI投資の拡大のなかで韓国の輸出が一段上がったことを示している。過去最大の実績と順位の上昇がその根拠だ。", "b": "成長が半導体の一品目に偏った点を警戒する見方もある。新年も同じ速さが続くかは、別に見極める必要がある。", "say": "金額と増加率は政府発表で確認されたが、4位は見通しだ。半導体を除いた品目の成績も併せて見てこそ、実感との距離がわかる。新年の月別の輸出発表で、半導体とそのほかの品目がそれぞれどう動くかが、次の点検対象だ。", "src": "電子新聞(輸出入動向, 1/1) · 東亜日報(年間輸出, 1/1) · 聯合ニュース(年間輸出, 1/1)"},
+    "autotariff":{"kick": "国際経済 · 通商 · ✓ 2社 · 現代自動車の投資が認められるかは未定", "title": "トランプ、米国の工場を増やせば自動車関税を10%に引き下げと伝えられる", "what": "トランプ大統領が、米国内で自動車工場を新設または増設する企業に、輸入車の関税を10%に下げることにしたと伝えられた。増える生産能力の分にだけ適用される。投資を認めるかは商務長官が判断する。韓国産自動車の現在の関税は15%だ。31日(現地時間)にはカナダの自動車関税を35%に引き上げると発表し、韓国も黒字国として挙げた。カーニー・カナダ首相は、施行すれば対応すると述べた。", "why": "関税率は、米国で売る韓国車の価格競争力を左右する。低い税率を得るには米国への投資を増やす必要があり、国内生産とのバランスが問題になる。同じ日にカナダには税率を上げたことを見ると、関税を国や条件によって使い分ける流れだ。韓国が黒字国として挙げられた点も軽く見がたい。", "me": "自動車・部品業界の従事者や投資家に直接関係がある。国内の仕事が米国に移っていくかも、見ておく必要がある。", "a": "米国は、関税を下げてやることを誘因策に、自国内の工場と雇用を増やそうとしている。投資する企業には、負担を軽くする道が開かれる。", "b": "カナダのように、関税引き上げに立ち向かうべきだという側もある。韓国が黒字国として挙げられた以上、追加の圧力を心配しうる。", "say": "適用条件と認定基準が結果を分ける。現代自動車の増設分が認められるか、韓国を狙った後続措置が出るかを確認する必要がある。", "src": "京郷新聞(関税引き下げの条件, 1/1) · 聯合ニュース(カナダ関税の発表と対応, 1/1)"},
+    "ppp":{"kick": "政治 · 野党 · ✓ 4社 · 再懲戒の時期は未確認", "title": "チャン・ドンヒョク「8月まで任期を全うする」…辞任論を一蹴、ハン・ドンフン再懲戒にも言及", "what": "国民の力のチャン・ドンヒョク代表は1日、8月まで必ず任期を全うすると明らかにした。ハン・ドンフン前代表を必ず再懲戒するという考えをにじませた。懲戒訴訟は大法院まで行くと述べた。顕忠院の芳名録には除暴救民 輔国安民と記した。党は今年の1月1日、新年会を開かないことにした。オ・セフン・ソウル市長は25の自治区の区長と顕忠院を参拝した。", "why": "野党代表の去就と懲戒の問題は、党が一つにまとまって動けるかを分ける。内部対立が大きくなれば、与党を牽制する力にも影響が及ぶ。新年初日から代表が任期と懲戒を自ら語ったことから、党内の対立は当面続く可能性がある。", "me": "支持政党に関係なく、国会で野党がどんな態度を見せるかは、法案や予算に影響する。党内の日程と懲戒の決定を見守ればよい。", "a": "チャン代表は、任期を全うして党を率いるという立場だ。懲戒の問題でも退かない考えをはっきりさせた。", "b": "党内では、チャン代表の辞任を求める声が続いている。オ・セフン・ソウル市長も、執行部とは別の場で顕忠院を参拝し、憲政秩序を強調した。", "say": "任期を全うするという発言は確認されたが、再懲戒の時期と重さは出ていない。対立が分党論議に広がるかは、まだわからない。懲戒の手続きと党内人士の対応がどう続くかを、順に確認する必要がある。今は代表の意志が公になった段階だ。", "src": "韓国経済(任期発言, 1/1) · MBC(再懲戒発言, 1/1) · 東亜日報(顕忠院と新年会, 1/1) · 京郷新聞(オ・セフン参拝, 1/1)"},
+    "nk":{"kick": "安保 · ✓ 報道1件", "title": "北朝鮮、新年早々「弾道ミサイル迎撃に成功」と主張", "what": "朝鮮中央通信は1日、キム・ジョンウン国務委員長が昨年12月30日に党中央指導機関の成員らと重要軍需工場を現地指導したと報じた。北朝鮮はこれと併せて、複数の弾道ミサイルの迎撃に成功したと主張した。試験の時期と方式は確認されていない。キム委員長は1日、キューバ大統領に祝電も送った。", "why": "迎撃能力は相手の攻撃を防ぐ力なので、韓半島の軍事均衡に関わる。米国を狙ったメッセージとして使われる点も見る必要がある。新年初日に官営メディアを通じて公開したことから、今年の国防路線を知らせる意図と読める。主張と検証された事実は区別する必要がある。", "me": "今すぐ日常で変わることはない。新年の北米対話の可能性と緊張の度合いを推し量る知らせとして見ればよい。", "a": "北朝鮮は、空襲に対応する能力を備えたと掲げる。自衛力を高めたという主張だ。", "b": "外部で検証された結果ではないので、誇示のための宣伝と見る見方も可能だ。実際の性能は別に確認する必要がある。", "say": "北朝鮮の発表だという点を前提に読む必要がある。韓米当局の評価が出るかが、確認すべき点だ。新年に北朝鮮メディアが追加で公開する内容と、米国の反応も併せて見る必要がある。主張だけで戦力の変化を断定するのは早い。現段階では、発表内容をそのまま受け入れないのがよい。", "src": "京郷新聞(朝鮮中央通信の報道を引用, 1/1)"},
+    "hallim":{"kick": "事故 · ✓ 報道2件", "title": "済州・翰林港に停泊中の漁船2隻で火災…対応1段階を発令", "what": "1日午前9時54分ごろ、済州市の翰林港に停泊中だった漁船2隻から出火した。消防当局は対応1段階を発令した。消防と海洋警察が消火作業にあたった。人的被害は確認されていない。最初に火が出た船は、翰林船籍の32t級の近海はえ縄漁船と伝えられた。同じ日の済州には強風が吹き荒れ、済州空港で航空便の欠航が相次いだ。", "why": "港に船が接岸していると、火が隣の船に燃え移りやすい。強い風は消火を遅らせる。新年初日に寒波と強風が重なった日なので、ほかの港や住宅街の火災の危険も併せて見る必要がある。漁船の火災は、操業の再開にも影響しうる。", "me": "済州を行き来する予定があるなら、航空便の運航の有無をまず確認する必要がある。港周辺では、規制に従う必要がある。", "a": "迅速な対応段階の発令は、被害の拡大を防ぐための措置だ。人的被害が確認されていない点は、不幸中の幸いだ。", "b": "漁民にとっては、生計の手段である船の被害が大きい可能性がある。原因調査と支援の問題は残る。", "say": "火災の原因と財産被害の規模は、まだ確認されていない。鎮火の完了の有無と調査結果を待つ必要がある。強風が続くあいだは、再出火や周辺の船舶の被害がないかも見る必要がある。追加の発表で最終的な被害を確認すればよい。同じ日の強風特報も併せて確認するとよい。", "src": "聯合ニュース(翰林港の火災, 1/1) · 京郷新聞(翰林港の火災, 1/1)"},
+    "snu":{"kick": "セキュリティ · ✓ 報道3件", "title": "ソウル大メール利用者の個人情報が流出…保守管理業者がハッキング被害", "what": "ソウル大は先月31日の学内ポータルの告知で、グーグル連動のメールサービスの保守管理事業者への侵害事故で個人情報が流出したと明らかにした。事業者はエスビーシーテクノロジーだ。事故は30日午後3時11分ごろに起きた。流出項目は、名前、メールアドレス、所属、学生・教職員の区分などだ。パスワードは流出していないと把握された。大学は、攻撃者の接続アドレスと流出経路を遮断した。", "why": "外部業者を通じた侵害は、機関自体のセキュリティが堅くても情報が漏れる経路になる。名前と所属が知られれば、狙いすました詐欺メールに使われうる。大学は多くの構成員の情報を一か所に集めているため、委託業者一社の事故が広く及びうる。", "me": "該当のメールを使っているなら、学校をかたるリンクや添付ファイルに注意する必要がある。ほかのところと同じパスワードを使っていないかも点検するとよい。", "a": "大学は、事故を認知したあと経路を遮断し、業者のシステムを点検したと説明する。追加被害を防ぐ措置だという立場だ。", "b": "利用者の立場では、委託業者の管理責任を問える。流出の規模がはっきりしない点も不安要素だ。", "say": "流出した人数は確認されていない。大学の後続の案内と、個人情報保護当局の調査を見守る必要がある。フィッシングメールは知っている機関の名を借りてくることが多いので、当面はいっそう注意するのがよい。", "src": "東亜日報(流出項目, 1/1) · 京郷新聞(学内の告知, 1/1) · 聯合ニュース(個人情報の流出, 1/1)"},
+    "kf21":{"kick": "国防 · ✓ 報道1件", "title": "カン・シンチョル国防長官、KF-21に搭乗して新年の点検をしたと伝えられる", "what": "カン・シンチョル国防部長官は、新年初日の1日、韓国型戦闘機KF-21に搭乗したと伝えられた。指揮飛行をしながら軍事防衛態勢を点検した。長官は、挑発には断固として応酬すると強調した。KF-21は国内技術で開発した戦闘機だ。指揮飛行は、指揮官が航空機に乗って状況を見る飛行だ。同じ日、北朝鮮は弾道ミサイルの迎撃成功を主張した。", "why": "新年初日の点検は、防衛態勢を内外に見せる行動だ。国産戦闘機を選び、防衛力も併せて示した。北朝鮮が同じ日にミサイル迎撃の成功を主張したため、新年初日の南北の軍事メッセージが並んだ。", "me": "連休中も軍が備えを続けているという知らせだ。日常で特にすることはない。", "a": "強い防衛態勢を見せてこそ、挑発を抑止できるという見方がある。長官の発言がこの立場だ。", "b": "強硬な言葉が緊張を高めうると見る見方もある。対話の窓口も併せて開けておこうという主張だ。", "say": "点検そのものは、恒例の新年の行動と見ることができる。新年の軍事メッセージが実際の訓練につながるかが、次の確認事項だ。国防部が今年の訓練計画をどう明らかにするか、戦力増強の予算がどう執行されるかも、併せて見るべき点だ。これまでに出た内容は、点検の現場で公開された発言と日程がすべてだ。北朝鮮の後続の反応も確認する必要がある。", "src": "聯合ニュース(国防長官の指揮飛行, 1/1)"},
+    "kospi27":{"kick": "株式 · ✓ 報道2件", "title": "新年のコスピ見通し、4000から9000まで大きく割れる", "what": "国内の代表的な証券会社は、2027年のコスピが8000~9000台まで反発する余地があると見た。昨年の最高値には届かないだろうという見通しも併せて出た。下は4000まで押し下げられうるという見方もある。コスピは12月30日、60.64ポイント下げた5,177.80で昨年の取引を終えた。5大金融持株会社の会長の見通しでは、最高で9000台が挙げられた。", "why": "見通しの幅がこれだけ広いのは、AI投資と半導体の業況をめぐる判断が大きく分かれているという意味だ。指数の見通しは、前提が変われば一緒に変わる。昨年最後の取引日に指数が下げて終わったため、新年最初の取引の方向に関心が集まる。同じ数字を見ても、前提によって結論が変わりうる。", "me": "見通しの数値を目標にして借金をして投資するのは危険だ。自分が耐えられる損失をまず決める必要がある。", "a": "楽観する側は、AI投資に支えられた成長が指数を再び押し上げうると見る。", "b": "悲観する側は、指数が4000まで押し下げられる可能性を警告する。昨年の高値の回復は難しいという見方もある。", "say": "見通しは予測であって、約束ではない。新年最初の取引のあと、外国人の売買と半導体の業績を順に確認するほうがよい。複数の機関の見通しがどんな前提に立っているかを比べてみれば、数字の差が理解できる。", "src": "京郷新聞(証券会社の見通し, 1/1) · 聯合ニュース(金融会長の見通し, 1/1)"}
+  };
+  const G = {
+    "新年の辞":{"f": "政治", "d": "新年に指導者がその年の方向を示す文章や演説。", "w": "大統領が1日に発表した。"},
+    "二極化":{"f": "経済", "d": "所得と資産の格差が両端に開いていく現象。", "w": "今年の最優先課題として示された。"},
+    "既得権":{"f": "社会", "d": "すでに占めていて守ろうとする権利と利益。", "w": "崩すべき壁として取り上げられた。"},
+    "構造改革":{"f": "経済", "d": "制度や産業の枠組みそのものを変える改革。", "w": "揺るぎなく推進すると述べた。"},
+    "戦時作戦統制権":{"f": "安保", "d": "戦時に軍の作戦を指揮する権限。", "w": "移管の問題が取り上げられた。"},
+    "原子力推進潜水艦":{"f": "安保", "d": "原子炉の力で動き、長く潜航できる潜水艦。", "w": "導入に向けた協議に言及があった。"},
+    "核燃料":{"f": "科学", "d": "原子炉を動かすのに使う物質。", "w": "韓米協議の対象だ。"},
+    "芳名録":{"f": "社会", "d": "訪れた人が名前と言葉を残す帳面。", "w": "顕忠院に新年の決意を残した。"},
+    "弾劾審判":{"f": "法", "d": "国会が訴追した公職者を罷免するかどうかを、憲法裁判所が判断する裁判。", "w": "与党代表がやり遂げると述べた。"},
+    "憲政秩序":{"f": "法", "d": "憲法に従って国家が運営される体制。", "w": "立て直すという表現に使われた。"},
+    "最高委員":{"f": "政治", "d": "政党の執行部を構成する選出・指名職。", "w": "二人が新年あいさつ会を欠席した。"},
+    "追加税収":{"f": "財政", "d": "見込みより多く集まった税金。", "w": "一部を還元すると述べた。"},
+    "関税":{"f": "通商", "d": "輸入品にかける税。", "w": "自動車の税率が争点だ。"},
+    "黒字国":{"f": "通商", "d": "相手国に売るものが買うものより多い国。", "w": "韓国が挙げられた。"},
+    "生産能力":{"f": "産業", "d": "工場がつくれる最大の量。", "w": "増えた分にだけ低い関税が適用される。"},
+    "輔国安民":{"f": "歴史", "d": "国を助けて民を安らかにするという言葉。", "w": "芳名録に記された。"},
+    "弾道ミサイル":{"f": "安保", "d": "ロケットで上昇したあと、放物線を描いて落ちるミサイル。", "w": "迎撃成功の主張が出た。"},
+    "迎撃":{"f": "安保", "d": "飛んでくる攻撃兵器を途中で撃ち落とすこと。", "w": "北朝鮮が成功したと主張した。"},
+    "対応1段階":{"f": "災害", "d": "管轄消防署の人員と装備をすべて投入する非常段階。", "w": "翰林港の火災に発令された。"},
+    "指揮飛行":{"f": "国防", "d": "指揮官が航空機に乗って防衛態勢を見る飛行。", "w": "国防長官がKF-21で行った。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
