@@ -1,0 +1,329 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,064.32</b>KOSPI · 12月11日 · 終値 · 前営業日(12月10日)比5.36%下落 · 相場は単一出典</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>KOSDAQ · 12月11日 · 終値 · 相場の値が前日終値と合わないため掲載せず</div>
+    </div>
+    <div class="dateline"><span>第69号 · 朝刊</span><b>2026年12月12日 土曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="k0">
+      <div class="kick">政治 · 憲法裁判所・司法<span>✓ 3社 · 主審の名前・答弁書の期限・結論の時点は未確認</span></div>
+      <h2 class="hl">憲法裁判所、チョ・ヒデ大法院長の弾劾審判の主審を指定し答弁書を要求…14日の裁判官会議で専従チームを協議</h2>
+      <p class="deck">憲法裁判所が11日、チョ・ヒデ大法院長の弾劾審判の主審裁判官を決め、答弁書の提出を求めた。14日の正式な裁判官会議で、手続きと専従研究チームの構成を協議する。</p>
+      <div class="body">
+        <p>憲法裁判所が11日、チョ・ヒデ大法院長の弾劾審判事件(2026憲ナ1)の主審裁判官を決め、チョ大法院長に答弁書を出すよう求めた。憲法裁判所は14日に正式な裁判官会議を開き、審判手続きをどう進めるかと専従研究チーム(TF)の構成を協議する。国会が10日に弾劾訴追案を可決したため、チョ大法院長はすでに職務停止の状態だ。弾劾訴追は、国会が罷免を求める手続きを始めるだけのことで、実際に退かせるかどうかは憲法裁判所が判断する。主審は、事件記録を先に検討して争点を整理する裁判官だ。主審裁判官の名前と答弁書の提出期限は確認されていない。</p>
+        <p>政界と裁判所も動いている。国民の力は、共に民主党主導で弾劾訴追案が処理されたことに対抗し、来週、弾劾反対の現場議員総会を集中的に進め、所属議員の海外出張を全面的に禁止することにした。全国法官代表会議は21日午前10時、京畿高陽市の司法研修院で臨時会議を開き、「弾劾訴追に対する遺憾表明」の可否を協議する。11日に開かれた仁川家庭裁判所の全体判事会議では、弾劾に関する議論はなかった。国会では、判事出身のキム・ヒョンヨン議員が「司法クーデター」という表現を、検事出身のハン・ドンフン議員が「判決報復」という表現を持ち出し、論戦を交わした。憲法裁判所がいつ結論を出すかは決まっていない。チョ大法院長の定年退任日は来年6月5日だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="k1">
+      <div class="kick">経済 · エネルギー・物価<span>✓ 4社 · 各地のガソリンスタンドの販売価格への反映時点は未確認</span></div>
+      <h3 class="hl">石油最高価格をリットル当たり60ウォン引き下げ…12日0時からガソリン1,724ウォン・軽油1,713ウォン・灯油1,320ウォン</h3>
+      <div class="one">
+        <p>産業通商部は11日、12日0時から適用する第13次石油最高価格を、ガソリンはリットル当たり1,724ウォン、軽油は1,713ウォン、灯油は1,320ウォンに定めたと発表した。第12次より、いずれも60ウォンずつ低い値で、今年3月に石油最高価格制を初めて施行したときと同じ水準だ。最高価格は、製油会社がガソリンスタンドなどに渡す供給価格の上限であり、ガソリンスタンドの販売価格を直接決める値ではない。政府は6月末に価格を調整した後、五回連続で据え置いてきた。国際原油価格とウォン・ドル為替レートが下がった点と、庶民の油代負担を考慮したという説明だ。ガソリン50リットルを入れるとして、供給価格の上限ベースで3千ウォンの差になる。製油会社の供給価格は12日0時から下がるが、各地のガソリンスタンドの販売価格に反映される時点は確認されていない。制度の運用方式も変わる。最高価格を適用する期間は4週間から2週間に縮まり、政府が価格の方向をより頻繁に点検する。ガソリンと軽油の輸出許容限度も広げる。政府は2週間後に追加調整の可否を検討すると発表した。価格をさらに下げるのか、再び据え置くのかは決まっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="m1"><b>韓国投資金融持株、カーディフ生命の買収契約を締結…生命保険業に進出</b><em>韓国投資金融持株がカーディフ生命の買収契約を結び、生命保険業に進出する。買収金額と金融当局の承認日程は確認されていない。</em><span>金融 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="m2"><b>ウンジン・シンクビッグでまた個人情報流出…保護者・子どもの名前などを奪取</b><em>ウンジン・シンクビッグの個人情報流出が、スマートオール一対一トークなど5つのサービスと、子ども向けオーディオブック・プラットフォームにまで広がった。保護者と子どもの名前が抜き取られたと伝えられた。</em><span>産業 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m3"><b>アップビット・ビッサム、保管していたビットコインを新しいコールドウォレットのアドレスへ移転</b><em>暗号資産取引所のアップビットとビッサムが、セキュリティー強化を理由に、インターネットから切り離されたコールドウォレットのビットコインを新しいアドレスに移した。移転の規模は確認されていない。</em><span>暗号資産 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m4"><b>ソウル地下鉄の弘大入口駅に「ライナーAI駅」を併記…AI企業名の駅名は初の事例</b><em>ソウル地下鉄の駅名に、人工知能企業の名前が初めて入る。弘大入口駅に「ライナーAI駅」が併せて表記される。実施時点は確認されていない。</em><span>社会 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="m5"><b>サムスン、ク・ジャウクのFA移籍の補償選手に投手パク・シフを指名…補償金10億ウォンも受領</b><em>サムスン・ライオンズが、SSGランダーズとFA契約したク・ジャウクの補償選手として、左腕のパク・シフを選んだ。ク・ジャウクの昨年の年俸の200%にあたる10億ウォンも受け取る。</em><span>スポーツ · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="k2">
+      <div class="kick">スポーツ · バドミントン<span>✓ 4社 · 決勝の日程と最終優勝者は未確定</span></div>
+      <h3 class="hl">アン・セヨン、ワールドツアー・ファイナルズの予選リーグで敗退…ワン・ジーイーに0-2で敗れ、シーズン12勝への挑戦ならず</h3>
+      <div class="body">
+        <p>アン・セヨンは11日、中国・杭州で開かれた世界バドミントン連盟(BWF)ワールドツアー・ファイナルズ女子シングルスB組の最終戦で、世界3位のワン・ジーイー(中国)に0-2(11-21, 15-21)で敗れ、予選リーグで敗退した。前日の第2戦では、日本の宮崎友花を2-1(16-21, 21-19, 21-3)で破って組1位を守り、ベスト4進出が有力に見えた。この敗戦で、単一シーズンのシングルス最多優勝(12勝)と女子シングルス最多連勝記録(59連勝)への挑戦も止まった。アン・セヨンは今季75試合で二度しか負けておらず、二つの敗戦はいずれもワン・ジーイーに喫したものだという報道がある。ベスト4の組み合わせは、世界2位の山口茜(日本)がチェン・ユーフェイ(中国)を2-0で破ったことで、山口-ワン・ジーイー、宮崎-チェン・ユーフェイに決まったと伝えられた。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="k3">
+      <div class="kick">社会 · 事故<span>✓ 3社 · 事故原因・運転者の状態・被害者の身元は未確認</span></div>
+      <h3 class="hl">ソウル薬水駅の交差点で60代運転の乗用車が歩道に突っ込む…3人死傷</h3>
+      <div class="body">
+        <p>11日午後2時20分ごろ、ソウル中区の薬水駅の交差点で、60代の男性が運転する乗用車が歩道に突っ込み、歩行者を次々にはねた。この事故で3人が死亡または負傷した。ある報道は、2人が死亡し、1人が骨折のけがをしたと伝えた。現場周辺では「ドン」という音がしたという目撃証言が出て、事故の瞬間を捉えた防犯カメラ(CCTV)の映像も公開された。薬水駅は地下鉄3号線と6号線が交わる駅で、昼間も歩行者が行き交う場所だ。車がなぜ歩道に乗り上げたのか、運転者の状態がどうだったのか、死亡または負傷した人がだれなのかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="k4">
+      <div class="kick">社会 · 捜査・金融<span>✓ 2社 · 委員の構成・審議結果・起訴の時点は未確認</span></div>
+      <h3 class="hl">公訴庁、17日にホームプラス事件審議委を開催…MBKのキム・ビョンジュ会長らの起訴の可否を審議</h3>
+      <div class="body">
+        <p>ソウル広域公訴庁が17日に事件審議委員会を開き、キム・ビョンジュMBKパートナーズ会長らの起訴の可否を審議する。ホームプラスの電子短期社債詐欺の疑惑を捜査してきた公訴庁が、起訴の判断に先立ち、社会の各分野の意見を聞く手続きだと伝えられた。電子短期社債は、企業が短い期間、資金を借りるために発行する証券だ。審議委は、MBKパートナーズとホームプラスの経営陣を告発した被害者団体が、公訴庁に早期の処分を求める陳情書を出す中で開かれる。審議委員の構成と審議結果、実際の起訴の可否と時点は確認されていない。</p>
+        <p>事件審議委員会は、捜査結果をもとに起訴するかどうかを、外部の視点でもう一度点検する場だ。17日に結果が出ても、公訴庁が最終判断を下すまでには時間がかかることがある。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill word"><h5>きょうの言葉</h5><b>電子短期社債<i>金融</i></b><p>企業が1年未満の短い期間、資金を借りるために、紙を使わずに発行する証券。</p></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>弾劾訴追が可決されたのだから、チョ・ヒデ大法院長はすでに罷免されたという話が出回っている。</b> <span>罷免を決めるのは憲法裁判所だ。国会の可決で職務が停止されただけで、憲法裁判所は11日に主審を決めて答弁書を求めた段階だ。14日に裁判官会議が開かれる。</span></div>
+        <div><b>石油最高価格が下がれば、12日からガソリンスタンドのガソリンがすぐ1,724ウォンになるという話が出回っている。</b> <span>産業通商部が定めた1,724ウォンは、製油会社がガソリンスタンドに供給する価格の上限だ。ガソリンスタンドの販売価格に反映される時点は確認されていない。</span></div>
+        <div><b>アン・セヨンがこの敗戦で世界1位の座を明け渡すことになったという話が出回っている。</b> <span>11日の予選リーグ敗退は確認されたが、世界ランキングにどんな影響があるかは確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 土 12月12日</b><span>石油最高価格の引き下げが12日0時から適用され、ガソリンスタンドの販売価格が実際に追って下がるかを見たい。国民の力の現場議員総会の日程が具体化するかも見守りたい。薬水駅の事故の原因と被害規模が整理されるかも関心事だ。</span><b>今週</b><span>14日月曜日の憲法裁判所の正式な裁判官会議で、専従研究チームの構成と手続きの日程がどう出るかは見ものだ。17日木曜日には、ソウル広域公訴庁のホームプラス事件審議委員会が開かれる。</span><b>あとで</b><span>21日の全国法官代表会議の臨時会議で、弾劾訴追に対する遺憾表明が出るかを見守りたい。憲法裁判所の弾劾審判の結論の時点は決まっていない。</span><b>読者へ</b><span>大きな政治・司法のニュースが続く時期は、「可決」と「罷免」のように別の段階を区別して読むと、知らせの重みを量りやすい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "k0":{"kick": "政治 · 憲法裁判所・司法 · ✓ 3社 · 主審の名前・答弁書の期限・結論の時点は未確認", "title": "憲法裁判所、チョ・ヒデ大法院長の弾劾審判の主審を指定し答弁書を要求…14日の裁判官会議で専従チームを協議", "what": "憲法裁判所は11日、チョ・ヒデ大法院長の弾劾審判事件(2026憲ナ1)の主審裁判官を決め、チョ大法院長に答弁書の提出を求めた。憲法裁判所は14日に正式な裁判官会議を開き、手続きの進行状況と専従研究チームの構成を協議する。国会は10日に弾劾訴追案を可決し、チョ大法院長の職務は停止された。国民の力は来週、弾劾反対の現場議員総会を集中的に進め、議員の海外出張を全面的に禁止することにした。全国法官代表会議は21日午前10時、司法研修院で臨時会議を開き、弾劾訴追に対する遺憾表明の可否を協議する。仁川家庭裁判所の全体判事会議では、11日に弾劾に関する議論がなかった。", "why": "弾劾審判は罷免の可否を判断する段階であるため、主審の指定と最初の裁判官会議が、その後の日程の出発点になる。国会、政党、裁判所が同時に動き、司法府トップの弾劾をめぐる対立が、憲法裁判所の判断の前から、さまざまな制度に広がっている。", "me": "すぐに裁判日程や訴訟手続きが変わる市民は多くない。ただ、大法院の運営と今後の司法判断の安定性が心配なら、14日の会議の結果と21日の法官代表会議の立場を確認する価値がある。", "a": "弾劾訴追を支持する側は、国会が憲法の与えた権限を行使したのであり、判断は憲法裁判所が法に従って下せばよいと見る。判事出身のキム・ヒョンヨン議員は、論戦で「司法クーデター」という表現を持ち出した。", "b": "弾劾に反対する側は、訴追そのものが不当で、憲法裁判所が棄却すべきだと見る。検事出身のハン・ドンフン議員は、今回の弾劾を「判決報復」と呼び、国民の力は現場議員総会で対応すると発表した。", "say": "確認されているのは、主審が決まり、14日に裁判官会議が開かれることだ。確認されていないのは、主審裁判官の名前、答弁書の提出期限、結論の時点だ。きょうは、14日の会議で専従チームと審理の速さがどう出るか、21日の法官代表会議がどんな立場を示すかを見たい。", "src": "京郷新聞(憲法裁判所の主審指定と答弁書要求、12/11) · 東亜日報(全国法官代表会議21日招集、12/11) · 聯合ニュース(国民の力の現場議員総会推進、12/11)"},
+    "k1":{"kick": "経済 · エネルギー・物価 · ✓ 4社 · 各地のガソリンスタンドの販売価格への反映時点は未確認", "title": "石油最高価格をリットル当たり60ウォン引き下げ…12日0時からガソリン1,724ウォン・軽油1,713ウォン・灯油1,320ウォン", "what": "産業通商部は11日、12日0時から適用する第13次石油最高価格を、ガソリンはリットル当たり1,724ウォン、軽油は1,713ウォン、灯油は1,320ウォンに定めたと発表した。第12次より、いずれも60ウォンずつ低い値で、今年3月の最高価格制の施行当時と同じ水準だ。最高価格は、製油会社がガソリンスタンドなどに供給する価格の上限だ。政府は6月末に価格を調整した後、五回連続で据え置いてきた。最高価格の適用期間は4週間から2週間に縮まり、ガソリン・軽油の輸出許容限度は広がる。政府は2週間後に追加調整を検討する。", "why": "最高価格は製油会社の供給価格の天井であるため、ガソリンスタンドの販売価格と家計の油代に、時差を置いて影響する。適用期間を縮めて、国際原油価格と為替の変化により早く追随するという意味であり、今後は価格がより頻繁に動きうる。", "me": "自家用車でガソリンを入れる人は、供給価格の上限が下がり、ガソリンスタンドの価格が追って下がる余地が生じる。ただ、ガソリンスタンドの在庫の消化などで、反映時点は店ごとに違いうるため、近所のガソリンスタンドの価格を確認するほうがいい。", "a": "引き下げを歓迎する側は、国際原油価格と為替が下がり、庶民の油代負担が大きい以上、市場の状況を反映した措置だと見る。制度が最初に施行された3月の水準に戻った点も根拠に挙げる。", "b": "慎重な側は、価格の上限が市場の価格シグナルを覆い隠し、製油会社の収益と輸出に影響しうると見る。輸出限度の拡大と適用期間の短縮は、制度を段階的に解いていく過程だと読めるという見方も出ている。", "say": "確認されているのは、第13次最高価格の数値と、12日0時の適用時点だ。確認されていないのは、ガソリンスタンドの販売価格がどれだけ早く、どれだけ下がるかと、2週間後の調整の方向だ。きょうは、近所のガソリンスタンドの価格表が実際に変わるかを見たい。", "src": "京郷新聞(最高価格の引き下げ、12/11) · 東亜日報(ガソリン1,724ウォンと軽油1,713ウォン、12/11) · 電子新聞(適用期間2週間に短縮、12/11) · 聯合ニュース(2週間後に追加調整を検討、12/11)"},
+    "k2":{"kick": "スポーツ · バドミントン · ✓ 4社 · 決勝の日程と最終優勝者は未確定", "title": "アン・セヨン、ワールドツアー・ファイナルズの予選リーグで敗退…ワン・ジーイーに0-2で敗れ、シーズン12勝への挑戦ならず", "what": "アン・セヨンは11日、中国・杭州で開かれたBWFワールドツアー・ファイナルズ女子シングルスB組の最終戦で、世界3位のワン・ジーイーに0-2(11-21, 15-21)で敗れた。この敗戦で予選リーグで敗退し、ベスト4に進めなかった。前日の第2戦では、日本の宮崎友花を2-1(16-21, 21-19, 21-3)で破った。今季75試合で2敗を喫し、二つの敗戦はいずれもワン・ジーイーに負けたという報道がある。単一シーズンのシングルス最多優勝(12勝)と女子シングルス最多連勝記録(59連勝)への挑戦は、実現しなかった。ベスト4は、山口茜-ワン・ジーイー、宮崎-チェン・ユーフェイの組み合わせになったと伝えられた。", "why": "ワールドツアー・ファイナルズは、一シーズンの上位8人だけが出る王者決定戦であるため、予選リーグの一試合がベスト4進出を分ける。シーズンを通して続けてきた記録への挑戦が、最後の試合で止まったことが、この敗戦の重みを増している。", "me": "バドミントンのファンは、世界1位が抜けたベスト4の組み合わせで、だれが優勝するかを見守ることができる。日常に及ぼす影響はないが、今年の成績と来シーズンへの期待を測る基準になる。", "a": "残念さを強調する側は、記録を目前にして最後の試合で完敗した点を挙げ、同じ相手にシーズンで二度とも負けた事実に注目する。", "b": "成果を強調する側は、75試合でわずか二度しか負けなかった点から、今年の成績は圧倒的だったと見る。一度の敗戦がシーズン全体を消すわけではないという見方だ。", "say": "確認されているのは、11日の最終戦のスコアと予選リーグ敗退だ。確認されていないのは、敗因と来年の日程の変化だ。きょうは、ベスト4と決勝の結果を見て、アン・セヨンが来シーズンをどう準備するかが伝えられるかを見たい。", "src": "東亜日報(予選リーグ敗退と0-2の敗戦、12/11) · 京郷新聞(ワン・ジーイーに今季2敗、12/11) · 朝鮮日報(ベスト4の組み合わせ確定、12/11) · 聯合ニュース(今季75試合2敗の総括、12/11)"},
+    "k3":{"kick": "社会 · 事故 · ✓ 3社 · 事故原因・運転者の状態・被害者の身元は未確認", "title": "ソウル薬水駅の交差点で60代運転の乗用車が歩道に突っ込む…3人死傷", "what": "11日午後2時20分ごろ、ソウル中区の薬水駅の交差点で、60代の男性が運転する乗用車が歩道に突っ込み、歩行者を次々にはねた。この事故で3人が死亡または負傷した。ある報道は、2人が死亡し、1人が骨折のけがをしたと伝えた。現場では「ドン」という音がしたという証言が出た。事故当時を撮影した防犯カメラ(CCTV)の映像が公開された。事故原因と運転者の状態、被害者の身元は確認されていない。", "why": "人が行き交う歩道で車両事故が起きると、被害が歩行者に集中する。原因が明らかになるまでは、運転者の健康や操作ミスなど、どんな可能性も断定できず、調査結果が重要だ。", "me": "ソウル都心の交差点の歩道を通る市民なら、横断待ちのときに車道と距離を置く習慣を点検してみるといい。事故地点の周辺は当面、規制や迂回があるかもしれないが、具体的な内容は確認されていない。", "a": "事故の予防を強調する側は、都心の歩道の車両防護施設を点検すべきだと見る。今回の事故の映像が公開された点を根拠に挙げる。", "b": "原因の究明が先だという側は、運転者の状態と車両の状態を調べる前に、特定の原因を語るのは早いと見る。死傷者の数も報道ごとに表現が違い、確認が必要だという立場だ。", "say": "確認されているのは、事故の時刻と場所、乗用車が歩道に突っ込んだこと、3人死傷だ。確認されていないのは、事故原因、運転者の状態、死亡者・負傷者の身元だ。きょうは、警察の調べの結果と、正確な被害規模が整理されるかを見たい。", "src": "聯合ニュース(薬水駅で乗用車が歩道に突っ込み3人死傷、12/11) · 江原日報(2人死亡1人骨折の速報、12/11) · チャンネルA(事故当時のCCTV映像、12/11)"},
+    "k4":{"kick": "社会 · 捜査・金融 · ✓ 2社 · 委員の構成・審議結果・起訴の時点は未確認", "title": "公訴庁、17日にホームプラス事件審議委を開催…MBKのキム・ビョンジュ会長らの起訴の可否を審議", "what": "ソウル広域公訴庁が17日に事件審議委員会を開き、キム・ビョンジュMBKパートナーズ会長らの起訴の可否を審議する。対象は、ホームプラスの電子短期社債詐欺の疑惑だ。公訴庁は、起訴の可否を判断するために、社会の各分野の意見を聞くと伝えられた。MBKパートナーズとホームプラスの経営陣を告発した被害者団体は、公訴庁に早期の処分を求める陳情書を出した。審議委員の構成と審議結果は確認されていない。実際の起訴の可否と時点も決まっていない。", "why": "事件審議委は、起訴の判断の前に外部の視点を反映する手続きであるため、この結果が捜査の方向を左右しうる。ホームプラス事態は投資家の被害が絡んでおり、起訴の可否が被害救済の議論にも影響しうる。", "me": "電子短期社債を保有していたり、関連の被害を受けたりした投資家なら、審議結果とその後の捜査日程を確認する必要がある。一般の消費者の日常に、すぐ変わる点はない。", "a": "被害者側は、早期の処分と責任の究明が必要だと見る。陳情書を出して早期の処分を求めた点が、こうした立場を示している。", "b": "慎重な側は、容疑の判断は証拠と法理に従って行われるべきで、審議委の開催だけで結論を予断できないと見る。審議結果がそのまま起訴を意味するわけではないという見方だ。", "say": "確認されているのは、17日に審議委が開かれることと、キム・ビョンジュ会長らが審議の対象であることだ。確認されていないのは、審議結果と起訴の時点だ。きょうは、審議委の構成が公開されるかと、被害者団体の後続の要求を見たい。", "src": "京郷新聞(ソウル広域公訴庁の事件審議委開催、12/11) · 聯合ニュース(ホームプラス事件審議委17日、12/11)"},
+    "m1":{"kick": "金融 · ✓ 報道2件", "title": "韓国投資金融持株、カーディフ生命の買収契約を締結…生命保険業に進出", "what": "韓国投資金融持株が、カーディフ生命の買収契約を締結し、生命保険業に進出すると発表した。ある報道は、韓国投資が2年の熟考の末に、カーディフ生命を迎え入れたと伝えた。買収契約の締結は11日に伝えられた。買収金額と持ち分比率は確認されていない。金融当局の承認日程も確認されていない。契約相手である売却側の具体的な条件は伝えられていない。", "why": "証券・銀行が中心の金融持株会社が、生命保険を加えると、事業領域が広がる。保険の買収は、当局の承認手続きを経て完了するため、実際の進出時点は契約の後に決まる。", "me": "カーディフ生命の保険契約者は、いますぐ変わる点が確認されていない。主な条件と約款変更の可否は、承認の後の案内を確認すればいい。保険金の支払いや契約の維持に影響があるという説明は出ていない。", "a": "肯定的に見る側は、韓国投資が総合金融体制を整え、収益源を増やす機会だと見る。長い悩みの末に決めた点を根拠に挙げる。", "b": "慎重な側は、買収価格と統合の負担が変数だと見る。承認とシナジーが確認されて初めて評価できるという立場だ。", "say": "確認されているのは、買収契約の締結と生命保険業への進出計画だ。確認されていないのは、買収金額、持ち分比率、承認日程だ。きょうは、金融当局の承認手続きと、詳細な条件が公開されるかを見たい。", "src": "聯合ニュース(韓国投資金融持株のカーディフ生命買収契約、12/11) · 韓国経済(韓国投資のカーディフ生命買収、12/11)"},
+    "m2":{"kick": "産業 · ✓ 報道1件", "title": "ウンジン・シンクビッグでまた個人情報流出…保護者・子どもの名前などを奪取", "what": "ウンジン・シンクビッグで、個人情報流出事故がまた発生した。流出は、スマートオール一対一トークなど5つのサービスと、子ども向けオーディオブック・プラットフォームで確認されたと伝えられた。保護者と子どもの名前などが奪われたとみられている。正確な流出規模と時点は確認されていない。会社の公式な措置と当局の調査の状況も確認されていない。先に似た事故があったことから、「また」という表現が使われた。", "why": "名前のような基本情報も、子どもと結びつけば、フィッシングやなりすましに悪用されうる。繰り返された事故であるため、会社のセキュリティー管理体制が問題になる。", "me": "該当サービスを利用した保護者は、会社の個別の案内を確認し、不審なメッセージや電話に注意するのがいい。パスワードの流出の有無は確認されていない。子どもの名前が使われたなりすましの連絡を受けたら、まず事実かどうかを確かめるほうが安全だ。", "a": "被害の可能性を懸念する側は、繰り返された流出であり、セキュリティー投資と責任の強化が必要だと見る。", "b": "慎重な側は、流出の範囲と項目が明らかになる前に、被害を断定するのは難しいと見る。会社の調査結果を待つべきだという立場だ。", "say": "確認されているのは、5つのサービスで保護者・子どもの名前などが流出したことだ。確認されていないのは、流出規模、原因、パスワードを含むかどうかだ。きょうは、会社の告知と、当局が調査に着手するかを見たい。", "src": "聯合ニュース(ウンジン・シンクビッグの個人情報流出、12/11)"},
+    "m3":{"kick": "暗号資産 · ✓ 報道1件", "title": "アップビット・ビッサム、保管していたビットコインを新しいコールドウォレットのアドレスへ移転", "what": "暗号資産取引所のアップビットとビッサムが、セキュリティー強化のために、インターネットから切り離された保管場所であるコールドウォレットに保管していたビットコインを、新しいコールドウォレットのアドレスに移した。移転は11日に伝えられた。移転の規模と正確な時点は確認されていない。両取引所の移転の理由として、セキュリティー強化が示された。利用者の入出金に及ぼす影響は確認されていない。移転の過程で事故があったという説明は出ていない。", "why": "コールドウォレットは、ハッキングの危険が大きいオンラインと切り離して資産を保管する方式だ。アドレスを変えると、既存のアドレスの露出の危険を減らせるため、取引所のセキュリティー管理の一環として行われる。ただ、今回の移転が特定の危険に対応したものかは伝えられていない。", "me": "取引所の利用者は、別途の措置が必要だという案内が確認されていない。入出金の遅れの有無は、取引所の告知を確認すればいい。保管中の資産の安全性に変化があるという説明も出ていない。", "a": "セキュリティー強化と見る側は、アドレスの交換が定期点検の一環であり、利用者の資産を守る措置だと見る。", "b": "慎重な側は、移転の理由と規模が具体的に公開されておらず、透明性が必要だと見る。", "say": "確認されているのは、両取引所がビットコインを新しいコールドウォレットのアドレスに移したことだ。確認されていないのは、移転の規模と入出金への影響だ。きょうは、取引所の告知と、移転が完了したかを見たい。", "src": "聯合ニュース(アップビットとビッサムのコールドウォレット移転、12/11)"},
+    "m4":{"kick": "社会 · ✓ 報道1件", "title": "ソウル地下鉄の弘大入口駅に「ライナーAI駅」を併記…AI企業名の駅名は初の事例", "what": "ソウル地下鉄の駅名に、人工知能企業の名前が初めて入る。弘大入口駅には、「ライナーAI駅」という名前が併せて表記される。これは、駅名を併記する方式だ。併記の開始時点と契約条件は確認されていない。ほかの駅に広がるかも確認されていない。併記の費用をだれがどう負担するかも伝えられていない。", "why": "駅名の併記は、企業が費用を払って駅の名前を併せて使う制度で、地下鉄運営の収入源になりうる。AI企業が初めて入った点は、駅名の商業的な活用の範囲が広がったことを示している。併記の対象が増えるかは、今回の事例の反応にかかっている。", "me": "弘大入口駅の利用客は、案内放送と標識の名前の変化を目にすることになる。乗り換えや運賃は変わらないと伝えられている。ただ、変更される案内物の範囲は確認されていない。", "a": "肯定的に見る側は、併記の収入が運営の財源になり、駅周辺の宣伝効果もあると見る。", "b": "慎重な側は、公共施設の名前に企業名が入ると、利用者の混乱と商業性の論争が起きうると見る。案内体系が複雑になりかねないという懸念も同じ文脈だ。", "say": "確認されているのは、弘大入口駅にライナーAI駅の併記が推進されることだ。確認されていないのは、開始時点と契約条件だ。きょうは、詳細な日程と、ほかの駅への拡大の可否を見たい。", "src": "聯合ニュース(弘大入口駅の駅名併記、12/11)"},
+    "m5":{"kick": "スポーツ · ✓ 報道2件", "title": "サムスン、ク・ジャウクのFA移籍の補償選手に投手パク・シフを指名…補償金10億ウォンも受領", "what": "サムスン・ライオンズは11日、SSGランダーズとFA契約をしたク・ジャウクの補償選手として、左腕投手のパク・シフを指名したと発表した。ク・ジャウクは、8年総額308億ウォンでSSGに移籍した。サムスンは、パク・シフとともに、ク・ジャウクの直前シーズンの年俸の200%にあたる10億ウォンを、補償金として受け取る。パク・シフは、2020年の新人ドラフト2次10巡目の全体100位で指名された。1軍通算の登板記録は109試合と伝えられた。サムスンがこの選手をどう起用するかは明らかにしていない。", "why": "FA選手がチームを移ると、元の所属チームは、補償選手と補償金で、戦力の損失を埋める。今回の指名は、大型契約の後のチーム戦力の構成を示す最初のシグナルだ。補償金10億ウォンは、サムスンが受け取る現金であり、選手団運営の余力にも影響を与える。", "me": "プロ野球のファンは、来シーズンのサムスンとSSGの戦力の変化を見通せる。一般の消費者の日常に及ぼす影響はない。", "a": "肯定的に見る側は、パク・シフが着実にチャンスを得てきた左腕であり、マウンドの補強に役立つと見る。", "b": "慎重な側は、大型契約の規模に比べ、補償選手が損失を埋めるのに十分かどうか、見守る必要があると見る。", "say": "確認されているのは、パク・シフの指名と補償金10億ウォンだ。確認されていないのは、来年の活用方針だ。きょうは、SSGとサムスンの後続の戦力補強のニュースを見たい。", "src": "聯合ニュース(ク・ジャウクの補償選手にパク・シフを指名、12/11) · 朝鮮日報(補償選手と補償金10億ウォン、12/11)"}
+  };
+  const G = {
+    "弾劾訴追":{"f": "法", "d": "国会が高位公職者の罷免を憲法裁判所に求める手続きを始めること。", "w": "国会が10日に弾劾訴追案を可決した。"},
+    "弾劾審判":{"f": "法", "d": "弾劾訴追を受けた公職者を罷免するかどうか、憲法裁判所が判断する裁判。", "w": "憲法裁判所が弾劾審判の主審を決めた。"},
+    "主審":{"f": "法", "d": "裁判部で事件記録を先に検討し、争点を整理する裁判官。", "w": "憲法裁判所が主審裁判官を決めた。"},
+    "答弁書":{"f": "法", "d": "裁判で相手の主張に対する立場を書いて出す書面。", "w": "チョ大法院長に答弁書の提出を求めた。"},
+    "裁判官会議":{"f": "法", "d": "憲法裁判所の裁判官たちが、裁判手続きと運営を協議する会議。", "w": "14日に正式な裁判官会議が開かれる。"},
+    "職務停止":{"f": "法", "d": "弾劾訴追が可決されると、審判の結果が出るまで権限の行使が止まること。", "w": "チョ大法院長の職務は停止された状態だ。"},
+    "議員総会":{"f": "政治", "d": "一つの政党に所属する国会議員が集まり、立場を決める会議。", "w": "国民の力が現場議員総会を進める。"},
+    "全国法官代表会議":{"f": "法", "d": "全国の裁判所の判事の代表が集まり、司法行政の懸案に意見を出す会議。", "w": "21日に臨時会議が開かれる。"},
+    "石油最高価格制":{"f": "経済", "d": "製油会社がガソリンスタンドなどに供給する石油価格の上限を、政府が定める制度。", "w": "3月に石油最高価格制を初めて施行した。"},
+    "供給価格":{"f": "経済", "d": "製油会社がガソリンスタンドなどの販売業者に渡す価格。", "w": "最高価格は供給価格の上限だ。"},
+    "電子短期社債":{"f": "金融", "d": "企業が1年未満の短い期間、資金を借りるために、紙を使わずに発行する証券。", "w": "ホームプラスの電子短期社債詐欺の疑惑が審議の対象だ。"},
+    "事件審議委員会":{"f": "法", "d": "起訴の可否など事件の処理を、外部の意見を聞いて点検する委員会。", "w": "17日に事件審議委員会が開かれる。"},
+    "公訴庁":{"f": "法", "d": "犯罪の容疑を裁判に付すかどうかを判断し、公訴を維持する機関。", "w": "ソウル広域公訴庁が起訴の可否を審議する。"},
+    "コールドウォレット":{"f": "暗号資産", "d": "インターネットから切り離して暗号資産を保管する保存方式。", "w": "アップビット・ビッサムがコールドウォレットのアドレスを変えた。"},
+    "補償選手":{"f": "制度", "d": "FA選手を出したチームが、獲得したチームから代わりに迎える選手。", "w": "サムスンがパク・シフを補償選手に指名した。"},
+    "補償金":{"f": "制度", "d": "FA選手を出したチームが、獲得したチームから受け取る金。", "w": "サムスンが補償金10億ウォンを受け取る。"},
+    "FA":{"f": "制度", "d": "一定の期間を満たし、希望するチームと自由に契約できる選手。", "w": "ク・ジャウクがFA契約でSSGに移籍した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

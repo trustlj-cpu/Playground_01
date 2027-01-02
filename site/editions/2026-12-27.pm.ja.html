@@ -1,0 +1,339 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>コスピ · 今回の版の時間帯に新しい終値なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>コスダック · 今回の版の時間帯に新しい終値なし</div>
+    </div>
+    <div class="dateline"><span>第84号 · 夕刊</span><b>2026年12月27日 日曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="march">
+      <div class="kick">政治 · 街頭集会<span>✓ 4社 · 2100人は主催者側の集計</span></div>
+      <h2 class="hl">制服姿の中高生2100人が国会前を行進…大学街の糾弾決議も相次ぐ</h2>
+      <p class="deck">チョ・ヒデ大法院長の弾劾訴追に反対する動きが、大学の総会を越えて青少年の街頭行進へと広がった。</p>
+      <div class="body">
+        <p>中高生らが27日、ソウルの国会前に集まり、チョ・ヒデ大法院長の弾劾訴追を糾弾する「12・27 青少年制服行進」を開いた。大学生が総決起大会を開いてから四日ぶりだ。参加した学生は主催者側の集計で2100人で、事前に届け出た1千人の二倍を超える規模だ。警察など他の機関の集計は確認されていない。学生らは「教科書の中の三権分立を守り抜こう」とのスローガンを掲げ、国会前の集会のあと与野党の党本部へ行進して解散した。三権分立は、法をつくる国会、執行する政府、裁判を行う裁判所が互いに牽制し合うよう、権限を分けておく原則だ。弾劾訴追は、国会が高位の公職者の罷免を求めて憲法裁判所に審判を請求する手続きだ。参加者の大半が青少年で寒波まで重なったため、ソウル警察庁は対話警察と交通警察、機動隊3部隊の200人余りを配置し、安全事故の予防に当たった。集会を開いた運営委員会は、時局宣言と自由発言、「独裁学校入学式」と名づけたパフォーマンスを予告した。国民の力のチャン・ドンヒョク代表は、大人たちが守り抜けなかった憲政秩序を学生たちが守ると名乗り出たとして、この日の行進に言及した。</p>
+        <p>大学街の決議も続いた。東国大の学生らは26日夜、10年ぶりに開いた学生総会で糾弾の決議案を可決した。在籍1746人のうち1703人が賛成して賛成率は97.5%、反対は13人、棄権は30人だった。十人中九人を超える学生が同じ側に立った計算だ。大邱慶北科学技術院(DGIST)の学生らも27日未明の緊急学生総会で糾弾案を可決し、投票者の91.4%が賛成した。弾劾訴追を糾弾する大学は22校に増え、30校余りが学生総会を予告したと伝えられた。ただ、冬休みと寒波の中で、総会を開ける最小人数である定足数を満たすことが課題で、一部の大学では総会が不成立となり、再招集が進められている。弾劾審判の結論はまだ出ておらず、残る総会の結果と憲法裁判所の審理が次の山場だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="split">
+      <div class="kick">政治 · 与野党<span>✓ 3社 · 党執行部が訴追取り消しを検討するかどうかは未確認</span></div>
+      <h3 class="hl">民主党から「弾劾訴追の取り消しを検討せよ」と公開要請…キム・ミンソク代表は「時代的責務」</h3>
+      <div class="one">
+        <p>共に民主党の内部から、チョ・ヒデ大法院長の弾劾訴追を取り下げようという声が公然と上がった。党でただ一人、訴追案に反対票を投じたクァク・サンオン議員は27日、国会での記者会見で「国民と争って勝つ政党はない」と述べ、訴追取り消しを含むあらゆる方法を検討するよう執行部に求めた。キム・ミンソク代表は同日、弾劾訴追は時代的責務だとして、党は一枚岩、つまり一つの声で対応し、大学生の反対の声は傾聴しようとのメッセージを出した。党内では、大学生の集会に遺憾を示す声や、キム代表の政局対応は無責任だとの批判も一緒に出た。野党は街頭に出た。国民の力のチャン・ドンヒョク代表は徒歩行進を四日目も続け、安養で「国民の手で引きずり下ろすしかない」との趣旨で主張し、オ・セフン・ソウル市長は光化門広場で1人デモをして、イ・ジェミョン大統領の立場表明を求めた。執行部が方針を変えるかどうかは、まだ分からない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="cho"><b>チョ・ソクレ名誉会長の死亡疑惑、捜査拡大…29日に令状審議委員会</b><em>警察はソウル大学病院の医師2人をさらに内偵している。医師Aさんは殺人容疑の被疑者として立件された。</em><span>社会 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="hez"><b>イスラエル「ヒズボラの参謀総長を排除」と発表、ベイルート近郊を空爆</b><em>イスラエル軍はビラル・アブ・イサを狙って空爆したと明らかにした。報復が続くのかに関心が集まっている。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="orion"><b>オリオンの協力会社ポータルがハッキング、個人情報2440件が流出</b><em>23~24日に外部から攻撃を受けた。流出した情報には、協力会社関係者の住民登録番号も含まれている。</em><span>セキュリティ · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="debt"><b>株の「借金投資」、信用融資残高が15取引日連続で増え26兆ウォン超</b><em>23日時点の信用取引融資残高は26兆372億ウォンだ。2日以降に1兆5265億ウォン、率にして6.2%膨らんだ。</em><span>株式市場 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="cambo"><b>季節労働者を迎えに行った慶州市の公務員、カンボジアで拘束</b><em>6級のチーム長が人身売買の容疑をかけられている。11日に出国してから半月以上、戻れずにいる。</em><span>社会 · ✓ 報道3件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="bok">
+      <div class="kick">経済 · 公共機関の移転<span>✓ 4社 · 移転法案の処理日程は未定</span></div>
+      <h3 class="hl">李大統領「既得権益の反発は付き物」…韓銀は副総裁を団長とするTFを始動</h3>
+      <div class="body">
+        <p>イ・ジェミョン大統領は27日、「より多くの人がより多くの恩恵を享受する世の中へ向かう変化には、いつも見慣れなさと既得権益の反発が付き物」だとして、困難でもやり遂げなければならないと述べた。前日、公共機関の地方移転について「反対を押し切って必要なことをやれと国民が権限を与えた」と書いたのに続く発言だ。国民の力のチャン・ドンヒョク代表と無所属のハン・ドンフン議員は、前日の投稿を「独裁宣言」だと批判した。</p>
+        <p>本店を世宗に移す対象となった韓国銀行は、副総裁を団長とするタスクフォース(TF)、つまり特定の懸案だけを担う臨時組織をつくり、国会の立法への対応に乗り出した。国会では、与党が移転のための法改正案を、野党がこれに対抗する法案を、それぞれ発議した。韓銀の職員と労働組合は、本店のロビーで移転反対の集会を開くなど反発してきた。与野党は26日にも、韓銀は世宗に移し、金融監督院と国策銀行はソウルに残す案をめぐって攻防を繰り広げた。移転が実際にいつ、どのように行われるかは、国会の議論次第だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="hbm">
+      <div class="kick">産業 · 半導体<span>✓ 4社 · 供給先の顧客と数量は非公開</span></div>
+      <h3 class="hl">SKハイニックス、第7世代HBM4Eの8段を量産開始…来年のエヌビディア比率は50%を下回る見通し</h3>
+      <div class="body">
+        <p>SKハイニックスは27日、第7世代の広帯域メモリーであるHBM4Eの8段製品の開発を終え、量産を始めたと明らかにした。広帯域メモリーは、DRAMを何枚も上に積み重ね、一度に多くのデータをやり取りできるようにした、人工知能向けのメモリーだ。今回の製品は、32GbのDRAM 8個を積んだ32GB容量だ。同社は6月に12段48GBの試作品を先に供給しており、8段の量産は当初の計画より前倒しした。</p>
+        <p>市場調査会社のOmdiaは、HBM需要に占めるエヌビディアの比率が来年50%を下回ると見通した。AMDと特定用途向け半導体の需要が増えるためだ。特定用途向け半導体は、特定の企業の用途に合わせて別に設計するチップだ。来年はサムスン電子がHBMの首位を奪えるとの観測も出ているため、両社の競争はいっそう熱を帯びるとみられる。シェアの見通しはあくまで見通しであり、確定した数値ではない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="snow2">
+      <div class="kick">天気 · 大雪<span>✓ 2社 · 人的被害・欠航の集計は各1か所、積雪量は予報値</span></div>
+      <h3 class="hl">済州の大雪で13人が病院へと伝えられる…雪を前にした京畿道は非常1段階</h3>
+      <div class="body">
+        <p>クリスマスから続く強風と大雪で、済州では27日午前までに、交通事故や転倒などで13人が病院に搬送されたと伝えられ、施設の被害も出た。山間部には20㎝を超える雪が積もり、主な山間道路と漢拏山の登山道が通行止めになったほか、国内線26便が欠航したと伝えられるなど、航空機と旅客船の運航に支障が出た。全羅北道でも、大雪で大小の事故が相次いだ。</p>
+        <p>雪は首都圏へ広がる。27日午後から28日朝までに、ソウル・仁川・京畿に2~7㎝の降雪が予報され、安山・金浦・華城などには大雪注意報が出された。京畿道はこの日午後3時、災害安全対策本部を非常1段階に引き上げた。雪が降る前に人員と装備を先に動かすという意味だ。災害安全対策本部は、大きな災害に備えて複数の部署が共同で状況を指揮する組織だ。月曜日の通勤時間帯は雪と寒さが重なる可能性があり、実際の積雪量によって状況は変わる。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>13人</b><span>済州で病院に搬送された人(27日午前まで)</span></div>
+        <div><b>26便</b><span>済州の国内線の欠航</span></div>
+        <div><b>2~7㎝</b><span>28日朝までの首都圏の予想積雪</span></div>
+      </div></div>
+      <div class="house">夕方7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>制服行進の参加者2100人は、公式の集計だろうか?</b> <span>主催者側の集計だ。警察など他の機関が確認した数字は出ていない。</span></div>
+        <div><b>民主党は大法院長の弾劾訴追を取り消すことにしたのだろうか?</b> <span>違う。クァク・サンオン議員が検討を求めたのであり、キム・ミンソク代表は、訴追は時代的責務だという立場だ。</span></div>
+        <div><b>韓国銀行の世宗移転は、確定して時期まで決まったのだろうか?</b> <span>政府の計画は出たが、与野党が互いに対立する法案を出し、韓銀が対応組織をつくった。時期は国会の議論次第だ。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>今夜 · 日 12月27日</b><span>首都圏で雪が続く。特報と道路の通行止めを確認する必要がある。</span><b>あす · 月 12月28日</b><span>朝まで雪が予報されており、バングラデシュのハシナ元首相が帰国を試みると伝えられている。</span><b>今週</b><span>29日にはチョ・ソクレ名誉会長の事件で令状審議委員会が開かれ、大学の学生総会が相次いで予告されている。</span><b>読者へ</b><span>月曜日の通勤は早めに出て、済州便は出発前に確認しよう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "march":{"kick": "政治 · 街頭集会 · ✓ 4社 · 2100人は主催者側の集計", "title": "制服姿の中高生2100人が国会前を行進…大学街の糾弾決議も相次ぐ", "what": "中高生らが27日、ソウルの国会前で「12・27 青少年制服行進」を開いた。参加者は主催者側の集計で2100人で、集会のあと与野党の党本部へ行進して解散した。ソウル警察庁は200人余りを配置した。東国大の学生総会は26日夜、在籍1746人のうち1703人の賛成で糾弾案を可決した。DGISTの学生総会も27日未明、91.4%の賛成で可決した。糾弾に乗り出した大学は22校と伝えられた。", "why": "学生総会は在学生が直接集まって意思を決める手続きなので、一部の団体の声明より重く受け止められる。そこへ投票権のない青少年まで街頭に出たことで、政界は反対の世論を聞き流しにくくなった。", "me": "集会に参加する子どもがいるなら、帰宅時間と防寒の準備を一緒に確かめる必要がある。学校の構成員なら、総会の日程と議案の原文を自分で読んで判断するほうが役に立つ。", "a": "学生たちの側は、大法院長の弾劾訴追が裁判の独立と三権分立を揺るがすと見る。国会が裁判所のトップを狙うことが前例になれば、裁判が政治に振り回されかねないという懸念だ。", "b": "弾劾を進めた側は、高位公職者の責任を憲法の手続きで問うのは国会の権限だと見る。判断は憲法裁判所が下すので、訴追そのものを独裁とは見られないという見方だ。", "say": "人数と賛成率は関心の大きさを示すが、弾劾審判の結論とは別の話だ。2100人は主催者側の集計なので、公式に確認された数字とは区別しなければならない。これから見るべきは、予告された総会が定足数を満たせるかどうかだ。", "src": "聯合ニュース(制服行進, 12/27) · 京郷新聞(青少年の行進, 12/27) · 東亜日報(東国大の総会可決, 12/27) · SBS(中高生の街頭行進, 12/27)"},
+    "split":{"kick": "政治 · 与野党 · ✓ 3社 · 党執行部が訴追取り消しを検討するかどうかは未確認", "title": "民主党から「弾劾訴追の取り消しを検討せよ」と公開要請…キム・ミンソク代表は「時代的責務」", "what": "クァク・サンオン民主党議員は27日、国会で記者会見を開いた。党でただ一人、チョ・ヒデ大法院長の弾劾訴追案に反対票を投じた議員だ。クァク議員は、訴追取り消しを含むあらゆる方法を検討してほしいと求めた。キム・ミンソク代表は、訴追は時代的責務だとして、党に一つの声での対応を求めた。国民の力のチャン・ドンヒョク代表は徒歩行進を続け、安養で時局宣言をした。オ・セフン・ソウル市長は光化門広場で1人デモをした。", "why": "訴追案をともに通した党の内部から取り消しの要求が出たのは、対応の方向が一つにまとまっていないということだ。執行部がどちらを選ぶかで、国会のほかの懸案をめぐる交渉も変わりうる。", "me": "国会の対立が長引けば、年末に期限を迎える法案の処理が遅れるかもしれない。関連の支援を受けている人は、該当する法の処理の知らせを別に追うのがよい。", "a": "取り消しを検討しようという側は、国民の反対に逆らって勝つ政党はないと見る。大学生や青少年の反発が大きくなった以上、出口を探すべきだという見方だ。", "b": "訴追を守るべきだという側は、すでに可決された訴追で国会は責任を果たしたと見る。党が揺らげば、弾劾審判で主張する力も弱まるという見方だ。", "say": "公開の要請が出たからといって、党の方針が変わったわけではない。執行部の会議で取り消しの問題が正式に取り上げられるか、同じ声を上げる議員がさらに出るかを見守ることになる。", "src": "京郷新聞(キム・ミンソクのメッセージと党内の反応, 12/27) · 東亜日報(クァク・サンオンの会見, 12/27) · 聯合ニュース(キム・ミンソクのリーダーシップ批判, 12/27)"},
+    "bok":{"kick": "経済 · 公共機関の移転 · ✓ 4社 · 移転法案の処理日程は未定", "title": "李大統領「既得権益の反発は付き物」…韓銀は副総裁を団長とするTFを始動", "what": "イ・ジェミョン大統領は27日、変化には既得権益の反発が付き物だと述べた。26日には、国民が必要なことをやれと権限を与えたと書いていた。チャン・ドンヒョク国民の力代表とハン・ドンフン議員は「独裁宣言」だと批判した。韓国銀行は副総裁を団長とするタスクフォースを立ち上げた。与野党は移転に関する法案をそれぞれ発議した。", "why": "中央銀行の本店の所在地は、職員の暮らしだけでなく、金融市場との意思疎通の仕方や、通貨政策の独立性をめぐる議論とも結びついている。大統領が連日じかに乗り出しただけに、政府が計画を変える可能性をめぐり、市場と地域の関心は大きい。", "me": "韓銀や移転対象の機関と仕事をする人や、該当地域に家を持つ人は、日程に影響を受けうる。法案が通る前に、移転時期を確定したものとして動かないほうがよい。", "a": "政府と与党は、首都圏への集中をそのままにしておくほうが大きな損失だと見る。反発があっても、選ばれた権力が均衡発展を進めるべきだという見方だ。", "b": "野党は、金融の競争力を落とし、十分な意思疎通もないと見る。国民の意思に反する強行は権限の範囲を超えるという見方だ。", "say": "TFの発足は、韓銀が短期の反発を超えて、国会での長い戦いに備えているというシグナルと読める。言葉の応酬よりも、どの法案が常任委員会に上がるかを見るほうが、進み具合を知るうえで正確だ。", "src": "聯合ニュース(大統領の27日の発言, 12/27) · 京郷新聞(大統領の発言と韓銀のTF, 12/27) · SBS(韓銀のTF始動, 12/27) · SBSニュース(野党の独裁宣言批判, 12/27)"},
+    "hbm":{"kick": "産業 · 半導体 · ✓ 4社 · 供給先の顧客と数量は非公開", "title": "SKハイニックス、第7世代HBM4Eの8段を量産開始…来年のエヌビディア比率は50%を下回る見通し", "what": "SKハイニックスは27日、HBM4Eの8段製品の開発を終え、量産を始めたと明らかにした。容量は32GBで、32GbのDRAMを8個積んだ。同社は6月に12段48GBの試作品を供給した。Omdiaの12月の報告書は、来年のHBM需要に占めるエヌビディアの比率が50%を下回ると見通した。同じ報告書をもとに、サムスン電子とSKハイニックスの競争が激しくなるとの観測が出た。", "why": "HBMは人工知能の演算装置の性能を左右する部品なので、誰が先に大量生産するかが注文を分ける。顧客がエヌビディア1社から複数の会社へ広がれば、供給会社の営業戦略も一緒に変わる。", "me": "両社の株を直接持っていたり、半導体ファンドに投資していたりするなら、量産の発表と実際の供給契約は分けて見る必要がある。関連業種で働いているなら、顧客の多様化が仕事の形を変えるかもしれない。", "a": "SKハイニックス側の見方では、競合より先に量産に入れば、次世代市場の主導権を守れる。需要が集まる8段製品を前倒ししたのもそのためだ。", "b": "追う側に重きを置く観測は、来年の市場の構図が変わりうると見る。顧客が増えれば既存の首位の利点が薄れ、サムスン電子に機会が生まれるというものだ。", "say": "量産開始は確認された会社の発表だが、どの顧客にどれだけ納めるかは出ていない。シェアの数字は見通しなので、次に見るべきは、顧客企業の認証と、四半期の業績に表れる出荷の流れだ。", "src": "ZDNetコリア(HBM4E量産, 12/27) · 電子新聞(量産時期と仕様, 12/27) · 朝鮮日報(Omdiaの見通し, 12/27) · 京郷新聞(競争構図, 12/27)"},
+    "snow2":{"kick": "天気 · 大雪 · ✓ 2社 · 人的被害・欠航の集計は各1か所、積雪量は予報値", "title": "済州の大雪で13人が病院へと伝えられる…雪を前にした京畿道は非常1段階", "what": "済州ではクリスマスから27日午前までに、13人が病院に搬送されたと伝えられた。山間部には20㎝を超える雪が積もった。国内線26便が欠航したと伝えられ、漢拏山の登山道が通行止めになった。全羅北道でも雪道の事故が続いた。気象庁は28日朝までに首都圏で2~7㎝の降雪を予報した。京畿道は27日午後3時に非常1段階を稼働した。安山・金浦・華城などには大雪注意報が出された。", "why": "南部の大雪被害に続き、人口の集まる首都圏まで雪が広がれば、月曜日の朝の交通に与える影響が大きくなる。気温が低い状態で降った雪は、道路に凍りつきやすい。", "me": "28日の朝は、公共交通機関を使い、普段より早く出るのが安全だ。済州を行き来する航空便を予約しているなら、空港へ行く前に運航の可否を確認しなければならない。", "a": "自治体が雪が積もる前に非常段階を引き上げるのは、除雪車と人員をあらかじめ配置するためだ。対応が遅れるより、過剰に備えるほうがよいという見方だ。", "b": "予報の積雪量は2㎝から7㎝まで幅が広く、地域によって体感が大きく違いうる。一律の対応よりも、地区ごとの特報と道路の状況を見て動くべきだという見方もありうる。", "say": "病院搬送と欠航の数字は27日午前時点なので、増える可能性がある。夜のうちに首都圏の特報が警報に上がるか、朝に通行止めの区間が出るかを確認すればよい。", "src": "聯合ニュース(済州の事故集計, 12/27) · 京郷新聞(済州の欠航と京畿道の非常, 12/27)"},
+    "cho":{"kick": "社会 · ✓ 報道3件", "title": "チョ・ソクレ名誉会長の死亡疑惑、捜査拡大…29日に令状審議委員会", "what": "故チョ・ソクレ・ヒョソングループ名誉会長の死亡疑惑を、警察が捜査している。ソウル大学病院の医師Aさんは、殺人容疑の被疑者として立件された。警察は医師2人をさらに内偵し、医療スタッフへの捜査を広げた。29日には令状審議委員会が開かれる。捜査の対象は、故人の治療に関わった医療スタッフだ。チョ名誉会長に関連して、ソウル大学病院の医師2人が辞職したとも伝えられた。容疑が裁判所で確定したものはない。", "why": "医療現場の判断に殺人容疑が適用された事件なので、延命治療と医療行為の境界をめぐって波紋が大きくなりうる。令状審議委員会の判断は、捜査の次の方向に影響を与える。", "me": "家族の治療を決めなければならない状況なら、患者本人の意思をあらかじめ文書に残しておくことが、争いを減らす。病院が説明した内容は記録として手元に残すのがよい。", "a": "捜査する側では、患者の死亡の過程に違法があったなら、医療従事者でも責任を問うべきだと見る。事実関係は令状と裁判で明らかにすべきだという見方だ。", "b": "医療現場の側では、治療の過程の判断を刑事上の容疑として扱えば、重篤な患者を引き受けにくくなると懸念しうる。専門的な検討が先だという見方だ。", "say": "立件と内偵は捜査の段階にすぎず、有罪ではない。29日の令状審議委員会がどんな結論を出すか、追加の対象者の立場が変わるかを見守る必要がある。", "src": "聯合ニュース(捜査拡大, 12/27) · SBS(追加の立件と令状審議委員会, 12/27) · 韓国経済(医療スタッフの立件, 12/27)"},
+    "hez":{"kick": "国際 · ✓ 報道3件", "title": "イスラエル「ヒズボラの参謀総長を排除」と発表、ベイルート近郊を空爆", "what": "イスラエル軍は、ヒズボラの参謀総長ビラル・アブ・イサを排除したと発表した。空爆は、レバノンの首都ベイルートの南にあるアパートを狙った。ヒズボラは、イランと近いレバノンの武装勢力だ。今回は、イスラエルの新政権になってから初めての軍司令官の排除と伝えられた。ガザ地区でも、ハマスの幹部が射殺されたと伝えられた。イスラエル軍は27日の告知で、排除の事実を重ねて伝えた。空爆の現場のアパート周辺には、住民が集まって状況を見守った。", "why": "軍の首脳部を直接狙った攻撃は報復を招きやすく、停戦と緊張緩和の流れを揺さぶりうる。中東の不安が高まれば、原油価格と海上輸送にも影響が及ぶ。", "me": "韓国は原油を輸入に頼っているため、衝突が広がれば油の値段が上がりうる。中東への訪問や出張があるなら、現地の安全情報を確認すべきだ。", "a": "イスラエル側は、目前の脅威をなくすための攻撃だと説明する。指揮部を排除すれば、相手の攻撃能力が弱まるという見方だ。", "b": "拡大を懸念する側は、今回の空爆がイランの引いた一線に触れた可能性があると見る。報復が続けば、中東が再び広い衝突に向かいかねないという見方だ。", "say": "排除の発表は、イスラエル軍の説明が中心だ。発表と、相手側の確認は区別して見なければならない。ヒズボラとイランの公式の反応と、実際の報復行動が出るかどうかが、次の確認対象だ。", "src": "聯合ニュース(軍司令官の排除, 12/27) · 京郷新聞(空爆と波紋, 12/27) · イスラエル軍(テレグラムの告知, 12/27)"},
+    "orion":{"kick": "セキュリティ · ✓ 報道4件", "title": "オリオンの協力会社ポータルがハッキング、個人情報2440件が流出", "what": "オリオンは、23~24日に協力会社との意思疎通に使う相生協力ポータルシステムと内部システムの一部が外部から攻撃を受けたと、27日に明らかにした。流出した個人情報は2440件だ。ここには、協力会社関係者の住民登録番号と役職員の連絡先が含まれていた。攻撃者は、ポータルの一部の添付ファイルと掲示物を無断で閲覧した。このポータルは、新規取引の提案と入札に使われている。流出した情報は、協力会社の基本情報の登録と入札登録の過程で書き込まれたものだ。", "why": "住民登録番号は変えにくい情報なので、一度漏れると、なりすましのような二次被害が長く続きうる。取引先がアップロードした添付ファイルまで管理の対象だという点も明らかになった。", "me": "オリオンに入札や取引の提案を出したことがあるなら、自分の情報が含まれていないか確認すべきだ。見知らぬ連絡や口座変更の依頼は、公式の番号に改めて確認するのが安全だ。", "a": "企業側では、流出の事実を確認して知らせた以上、被害範囲を狭める措置が優先だと見られる。迅速な通知が二次被害を防ぐという見方だ。", "b": "情報の主体の側では、取引に必ずしも必要でない住民登録番号がなぜ残っていたのかを問うべきだと見られる。収集と保管そのものを減らすべきだという見方だ。", "say": "流出件数は会社の発表に基づくもので、実際の悪用事例は確認されていない。後続の調査で件数や項目が増えるかを見守ることになる。", "src": "聯合ニュース(オリオンの発表, 12/27) · SBS(外部からの攻撃, 12/27) · ZDNetコリア(流出項目, 12/27) · 韓国経済(流出規模, 12/27)"},
+    "debt":{"kick": "株式市場 · ✓ 報道2件", "title": "株の「借金投資」、信用融資残高が15取引日連続で増え26兆ウォン超", "what": "金融投資協会によると、23日時点の信用取引融資残高は26兆372億ウォンだ。有価証券市場とコスダック市場を合わせた金額だ。残高は2日の24兆5107億ウォンから、15取引日連続で増えた。増加額は1兆5265億ウォンで、増加率は6.2%だ。信用取引融資は、証券会社からお金を借りて株を買う取引だ。その残高は、国内株式市場の「借金投資」の規模をはかる指標として使われる。株式市場の調整局面でしばらく足踏みしていた「借金投資」が、再び増える流れだ。", "why": "借りたお金で買った株は、値が大きく下がると強制的に売られかねず、下落を大きくする要因になる。残高の増加は、投資心理が戻っているというシグナルであると同時に、リスクが積み上がっているというシグナルだ。", "me": "信用取引を使っているなら、担保比率と利子の費用を確認すべきだ。株価が下がっても耐えられる金額かどうかを、まず計算してみるのがよい。", "a": "楽観する側は、足踏みしていた買いの勢いが戻り、来年の反発への期待が高まったと見る。複数の業種へお金が移る流れとかみ合ったという見方だ。", "b": "慎重な側は、調整局面で借金が先に増えると、衝撃に弱くなると見る。小さな下落でも反対売買が続きうるという見方だ。", "say": "この数字は23日までの残高なので、きょうの状況とは時差がある。年末の取引で残高が増え続けるか、指数が揺れたときに減るかをあわせて見ればよい。", "src": "東亜日報(信用融資残高, 12/27) · Chosunbiz(15取引日連続の増加, 12/27)"},
+    "cambo":{"kick": "社会 · ✓ 報道3件", "title": "季節労働者を迎えに行った慶州市の公務員、カンボジアで拘束", "what": "慶北・慶州市の6級の農村人材支援チーム長が、カンボジアで人身売買の容疑で拘束された。チーム長は、外国人の季節労働者を連れてくるため、11日に出国した。半月以上、帰国できずにいる。拘束の事実は、27日になって遅れて伝えられた。チーム長は、協力会社所属の韓国人職員、カンボジア人の通訳と同行した。慶州市が季節労働者を連れてくる業務の最中に起きたことだ。容疑が事実だと確認されたわけではない。", "why": "季節労働者の制度は、自治体が海外から人材を直接連れてくる場合があるため、現地の法や仲介の手続きを誤って扱うと、トラブルが生じうる。農村の人手の需給にも影響しうる。", "me": "季節労働者を使う農家なら、来年の入国日程が遅れるか、市役所の案内を確認するのがよい。海外の人材の業務を担う人は、現地の手続きをあらかじめ点検しなければならない。", "a": "自治体の側では、公務の遂行中に生じたことなので、政府の外交的な支援が必要だと見られる。領事の支援と事実確認が先だという見方だ。", "b": "現地当局による容疑の提起を軽く見ることはできないという見方もありうる。募集の過程で、仲介人や費用の問題がなかったかを点検すべきだというものだ。", "say": "いまは拘束と容疑だけが伝わっており、具体的な事情は確認されていない。外交当局の説明と、同行者の状態、釈放されるかどうかを見守る必要がある。", "src": "聯合ニュース(拘束の事実, 12/27) · 京郷新聞(経緯, 12/27) · SBS(季節労働者の業務, 12/27)"}
+  };
+  const G = {
+    "弾劾訴追":{"f": "法", "d": "国会が高位公職者の罷免審判を憲法裁判所に請求する手続き。", "w": "チョ・ヒデ大法院長の訴追をめぐる集会と党内の論争。"},
+    "三権分立":{"f": "法", "d": "立法・行政・司法の権限を分け、互いに牽制させる原則。", "w": "青少年の行進のスローガン。"},
+    "憲法裁判所":{"f": "法", "d": "法律の違憲かどうかや弾劾などを審判する機関。", "w": "弾劾審判の結論を出すところ。"},
+    "学生総会":{"f": "制度", "d": "在学生が直接集まり、学校の構成員の意思を議決する会議。", "w": "東国大とDGISTで糾弾案を可決。"},
+    "定足数":{"f": "制度", "d": "会議を開いたり議決したりするのに必要な最小人数。", "w": "休みと寒波の中での総会の課題。"},
+    "決議案":{"f": "制度", "d": "会議体が意思を定めて出す議案。", "w": "大学の総会の糾弾決議。"},
+    "一枚岩":{"f": "政治", "d": "集団が散らばらず、同じ立場で動くこと。", "w": "キム・ミンソク代表が求めた党の対応。"},
+    "既得権益":{"f": "政治", "d": "すでに握っている権利や利益。", "w": "大統領が地方移転への反発を説明した言葉。"},
+    "タスクフォース":{"f": "行政", "d": "特定の課題だけを担う臨時の組織。", "w": "韓銀の地方移転への対応組織。"},
+    "広帯域メモリー":{"f": "技術", "d": "DRAMを積み重ね、データの通り道を大きく広げたメモリー。", "w": "SKハイニックスの第7世代製品。"},
+    "DRAM":{"f": "技術", "d": "電源が入っている間、データを一時的に保存する主記憶の半導体。", "w": "HBMを積む材料。"},
+    "量産":{"f": "産業", "d": "製品を大量に生産する段階。", "w": "HBM4Eの8段の生産開始。"},
+    "特定用途向け半導体":{"f": "技術", "d": "特定の顧客の用途に合わせて設計したチップ。", "w": "HBM需要を広げる要因。"},
+    "大雪注意報":{"f": "気象", "d": "大雪が予想されるときに出る気象の特報。", "w": "首都圏の一部で発効。"},
+    "災害安全対策本部":{"f": "行政", "d": "災害への対応を取りまとめる非常の指揮組織。", "w": "京畿道の非常1段階。"},
+    "被疑者":{"f": "法", "d": "犯罪の疑いをかけられ、捜査の対象となった人。", "w": "ソウル大学病院の医師Aさんの立場。"},
+    "令状審議委員会":{"f": "法", "d": "警察の令状申請に関する判断を審議する委員会。", "w": "29日にチョ・ソクレ名誉会長の事件を扱う。"},
+    "内偵":{"f": "法", "d": "正式に立件する前に、容疑を調べる調査。", "w": "追加の医師2人への調査。"},
+    "信用取引融資":{"f": "金融", "d": "証券会社からお金を借りて株を買う取引。", "w": "「借金投資」の規模の指標。"},
+    "人身売買":{"f": "法", "d": "人を売り買いしたり、搾取の目的で移したりする犯罪。", "w": "慶州市の公務員がかけられた容疑。"},
+    "季節労働者":{"f": "制度", "d": "人手が集中する時期に短期で働く外国人労働者。", "w": "慶州市の公務員の出張の目的。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

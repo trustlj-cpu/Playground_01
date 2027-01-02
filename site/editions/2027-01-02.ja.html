@@ -1,0 +1,336 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>7,265.61</b>S&amp;P500 · 12/31 終値 · 0.90%下落</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>24,493.17</b>ナスダック · 12/31 終値 · 0.96%下落</div>
+    </div>
+    <div class="dateline"><span>第90号 · 朝刊</span><b>2027年1月2日 土曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="moon">
+      <div class="kick">政治 · 与党<span>✓ 4社 · 面談の全発言は未確認</span></div>
+      <h2 class="hl">ムン・ジェイン、キム・ミンソクと会談「何よりも団結が優先されるべき」</h2>
+      <p class="deck">ムン前大統領は、何よりも団結が優先されるべきだと求めた。チョ・ヒデ大法院長の弾劾をめぐる与党内外の攻防は、新年にも続いた。</p>
+      <div class="body">
+        <p>ムン・ジェイン前大統領が元日にキム・ミンソク共に民主党代表と会い、経済の成果が党内の問題に埋もれてしまい、惜しく、もどかしいと語った。ムン前大統領は、何よりも党の団結が優先されるべきだと求めた。問題の原因を指した表現は、「党内の葛藤」と「党内の紛糾」と、報道ごとに異なる。青年・大学生と党全体が乗り出す挙党的な対話をするよう求めたとも伝えられた。祖国革新党の指導部には、国民が信頼する政治を求めたと伝えられた。</p>
+        <p>面談の背景には、与党が進めるチョ・ヒデ大法院長の弾劾訴追をめぐる反発がある。大学生たちは、弾劾を撤回しなければ8日に2次総決起を開くと予告した。チョン・ヨンギ民主党議員は、憲法裁判所の決定で結論が出されるべきだとの立場を示した。放送人のキム・オジュンさんは、総決起を予告した学生たちについて「いやぁ〜怖いな?」と皮肉った。ムン前大統領は、学生たちの動きを扇動と決めつけるなという趣旨で語ったとも伝えられた。キム代表がこの注文を受け入れて対話の方法や弾劾推進の日程を変えるかは、まだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>8日</b><span>大学生の2次総決起の予告日</span></div>
+      </div></div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="snow">
+      <div class="kick">社会 · 天気<span>✓ 2社 · 被害規模は未確認</span></div>
+      <h3 class="hl">泰安・洪城西部に大雪警報と伝えられる…忠清・全北にも雪の警報・注意報</h3>
+      <div class="one">
+        <p>2日未明、忠南の泰安と洪城西部に大雪警報が出されたと伝えられた。大田と錦山、全北の益山・完州・鎮安・茂朱、慶北の鬱陵島・独島にも大雪注意報が相次いで発効した。忠南の瑞山・唐津の大雪注意報は未明に解除された。新年の初日には強風と雪が重なった。済州空港では強風で航空便50便が欠航したと伝えられ、済州では車両の横転と漁船火災が相次いだ。仁川では旅客船と日の出の名所が統制された。警報・注意報の地域は夜の間にも変わっており、移動前に最新の警報・注意報を確認しなければならない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="han"><b>行安部、長官の「ソウル大学哲学科」表記に前任者のファイル露出と釈明</b><em>英語版ホームページでハン・ジュノ長官の学歴が誤って表示された。行安部は、修正中に前任者のファイルが露出したとして謝罪した。</em><span>行政 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="tesla"><b>テスラ、新年の初日にモデルY・3を最大170万ウォン値上げ</b><em>国内で売る電気自動車二つのモデルの価格が上がった。ベースモデルは価格を据え置いたと伝えられた。</em><span>産業 · ✓ 報道2件</span></div>
+      <div class="it story" tabindex="0" data-id="volvo"><b>ボルボ・コリア、ハッキングで顧客情報流出の可能性を調査と伝えられる</b><em>一部顧客の個人情報が漏れた可能性が把握されたと伝えられた。会社は心からおわびすると明らかにした。</em><span>セキュリティ · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="smoke"><b>英国、生涯たばこを買えない「喫煙なき世代」法の施行と伝えられる</b><em>英国が1日に新法の施行に入ったと伝えられた。対象世代が生涯たばこを買えないようにすることが骨子だ。</em><span>海外 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="fire"><b>欧州の新年の爆竹事故が相次ぎ、少なくとも4人死亡</b><em>欧州各地で新年の初日、爆竹を鳴らしていて事故が続いた。これまでに集計された死者は少なくとも4人だ。</em><span>海外 · ✓ 報道2件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="iran">
+      <div class="kick">国際 · 中東<span>✓ 3社 · 攻撃を決めたかどうかは未確定</span></div>
+      <h3 class="hl">トランプ、イラン再攻撃を検討し安保会議…原油価格5%台の急騰</h3>
+      <div class="body">
+        <p>ドナルド・トランプ米大統領がイランへの軍事作戦の再開を検討している。トランプ大統領はまだ決定を下していないと明らかにした。新年の初日には安保会議を開き、ガディ・アイゼンコット・イスラエル首相とイラン問題を協議した。イラン側からは、米国が再び攻撃すれば中東で痛みを伴う戦線拡大が起きるとの警告が出たと伝えられた。</p>
+        <p>市場は先に動いた。昨年最後の取引日、西テキサス産原油(WTI)は5%台上昇し、ニューヨーク株式市場は四日連続で下落した。S&amp;P500は0.90%、ナスダックは0.96%下落した。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="cuba">
+      <div class="kick">国際 · 中南米<span>✓ 3社 · ドローン能力の評価は割れている</span></div>
+      <h3 class="hl">ラウル・カストロ、沈黙破る…トランプ「キューバにあらゆる選択肢」</h3>
+      <div class="body">
+        <p>キューバ政権の事実上の最高実力者とされるラウル・カストロ前国家評議会議長(95)が、米軍の空爆後に沈黙を破り、あらゆる障害を克服できるとの趣旨で語った。トランプ大統領は、キューバにあらゆる選択肢が開かれているとし、カストロは去るだろうと考えていると明らかにした。</p>
+        <p>空爆の名分であるドローンをめぐっては、言い分が分かれる。米情報当局は、キューバが中国などの支援で軍事用ドローン能力を育ててきたとの評価を議会に提出したと伝えられた。破壊されたハバナの施設が公開された場では、ドローン製造施設はあったが純粋に防御用だったとの説明が出たと伝えられた。イランはキューバへの軍事支援説を否定した。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="aihack">
+      <div class="kick">技術 · セキュリティ<span>✓ 2社 · 攻撃主体と被害規模は未確認</span></div>
+      <h3 class="hl">AI利用のハッキングが頻発…米5州がサイバー非常事態</h3>
+      <div class="body">
+        <p>米国で人工知能(AI)ツールを使ったハッキング事件が頻発し、5州がサイバー非常事態を宣言した。福祉や失業給付を扱うコンピューターネットワークが破られたと伝えられた。攻撃主体と全体の被害規模は確認されていない。</p>
+        <p>対応は他の国にも現れた。日本の大手銀行は、AIハッキングに備えて不要な顧客情報を廃棄することにしたと伝えられた。保管する情報が少ないほど、破られたときに漏れるものも減るという意味だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>5州</b><span>サイバー非常事態を宣言した米国の州</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>トランプ大統領はイラン再攻撃をすでに決めたのか?</b> <span>いいえ。トランプ大統領はまだ決めていないと明らかにした。</span></div>
+        <div><b>ハン・ジュノ長官がソウル大学哲学科を出たと政府が確認したのか?</b> <span>いいえ。行政安全部は、修正中に前任者のファイルが露出した誤りだと釈明し、謝罪した。</span></div>
+        <div><b>テスラは国内のすべての仕様の価格を上げたのか?</b> <span>モデルY・3の価格が最大170万ウォン上がったが、ベースモデルは据え置きと伝えられた。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 土 1月2日</b><span>雪の警報・注意報の変化と航空・旅客船の運航、イラン関連の米国の追加発言</span><b>今週</b><span>3日(現地時間)、民主党が上下両院の多数を占める米国の新議会が発足</span><b>あとで</b><span>8日の大学生2次総決起の予告</span><b>読者へ</b><span>雪の警報・注意報の地域では、出かける前に道路と運航の状況をもう一度確認しよう。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる二社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "moon":{"kick": "政治 · 与党 · ✓ 4社 · 面談の全発言は未確認", "title": "ムン・ジェイン、キム・ミンソクと会談「何よりも団結が優先されるべき」", "what": "ムン・ジェイン前大統領が元日にキム・ミンソク共に民主党代表と会った。ムン前大統領は、経済の成果が党内の問題に埋もれて残念だと語った。何よりも団結が優先されるべきだと求めた。大学生たちはチョ・ヒデ大法院長の弾劾撤回を求め、8日の2次総決起を予告した。チョン・ヨンギ民主党議員は、憲法裁判所の決定で結論が出されるべきだと述べた。", "why": "前大統領が現職の与党代表を前に党内の問題を直接挙げた点が目を引く。党の力が内側で散らばれば、政府が掲げようとする成果も国民に伝わりにくい。党代表がどの順序で葛藤を解くかが、新年初めの政局の流れを左右しうる。", "me": "すぐに暮らしが変わる話ではない。ただ、弾劾をめぐる攻防が長引けば、国会での民生の議論が後回しになるか注視する価値がある。", "a": "団結を優先する側は、葛藤を減らしてこそ成果が見え、改革課題も推進力を得ると見ることができる。この場合、異論は党内で静かに整理するのが先だ。", "b": "対話を優先する側は、青年の反発をまず聞かなければ、見かけの団結は長続きしないと見ることができる。この場合、弾劾の推進方式から説明すべきだ。", "say": "確認されたのは、団結の注文と8日の総決起予告だ。党の方針の変化は確認されていない。キム代表が大学生との対話にどんな答えを出すかを見たい。発言の表現が報道ごとに少しずつ違うため、一つの単語に重きを置くより、団結の注文という大きな筋を見るほうがよいと考える。", "src": "韓国経済(ムン・ジェインの発言, 1/1) · Media Today(面談速報, 1/1) · Edaily(キム・オジュンとムン・ジェインの発言, 1/1) · 京郷新聞(チョン・ヨンギの発言, 1/1)"},
+    "snow":{"kick": "社会 · 天気 · ✓ 2社 · 被害規模は未確認", "title": "泰安・洪城西部に大雪警報と伝えられる…忠清・全北にも雪の警報・注意報", "what": "2日未明、忠南の泰安と洪城西部に大雪警報が出されたと伝えられた。大田・錦山と全北の一部、鬱陵島・独島には大雪注意報が発効した。瑞山・唐津の注意報は解除された。済州空港では強風で航空便50便が欠航したと伝えられた。仁川では旅客船と日の出の名所が統制された。", "why": "雪は夜の間に積もると、朝の移動で問題が表れる。風まで強ければ、空路と航路が同時にふさがりうる。注意報から警報に引き上げられた所は、それだけ備えを急がなければならない。", "me": "警報・注意報の地域にいるなら、出発前に道路の状況と運航の有無を確認しなければならない。歩くときは凍った路面に気をつけ、車はふだんよりゆっくり走らせなければならない。家の前と階段の雪は、凍る前に片づけるのがよい。", "a": "早く統制し、欠航を決めてこそ事故を減らせるという見方がある。安全は取り返しがつかないからだ。不便が伴っても、一歩先んじた措置が被害を減らす最も確実な方法だというのだ。", "b": "統制や欠航が多いと、帰京客や島の住民の不便が大きいという見方もある。代替交通手段の案内が一緒に行われるべきだ。", "say": "警報・注意報は時間ごとに変わる。夜の間の発表だけを信じず、出かける直前にもう一度確認するのがよい。島や空港を行き来する日程なら、余裕時間をたっぷり取るのがよい。", "src": "聯合ニュース(大雪の警報・注意報と欠航, 1/1~2) · 京郷新聞(強風と統制, 1/1)"},
+    "iran":{"kick": "国際 · 中東 · ✓ 3社 · 攻撃を決めたかどうかは未確定", "title": "トランプ、イラン再攻撃を検討し安保会議…原油価格5%台の急騰", "what": "トランプ大統領はイランへの軍事作戦の再開を検討している。まだ決定を下していないと明らかにした。新年の初日に安保会議を開き、ガディ・アイゼンコット・イスラエル首相とイラン問題を協議した。西テキサス産原油は5%台上昇した。S&P500は0.90%、ナスダックは0.96%下げた。", "why": "中東で衝突が再び起きれば、原油供給への不安が価格にまず反映される。原油価格が上がれば、物価と金利の見通しもともに揺れる。株価がともに下げたのは、投資家がこの危険を軽く見なかったというサインと読める。", "me": "原油高が続けば、給油費と暖房費、航空運賃に時間差で負担が生じうる。一日の動きだけを見て急いで判断することではない。海外株に投資しているなら、一つの知らせで比重を大きく変えないのがよい。", "a": "圧力の水準を上げてこそ相手を動かせるという見方では、検討そのものが交渉手段だ。決定を先送りするのも余地を残す方法だ。選択肢を開けておいてこそ交渉で力が生まれるという論理だ。", "b": "再び攻撃すれば戦線拡大を制御しにくいという見方もある。イラン側の警告がその危険を指している。市場の不安が高まるコストも考えるべきだというのだ。", "say": "決定は出ていない。きょうは米国の追加発言とイランの反応をあわせて見るのがよい。新年の国内株式市場が開けば、この材料がどう反映されるかも注目に値する。", "src": "聯合ニュース(安保会議と原油価格, 1/1~2) · 朝鮮日報(トランプの発言, 1/1) · 東亜日報(再攻撃検討, 1/1)"},
+    "cuba":{"kick": "国際 · 中南米 · ✓ 3社 · ドローン能力の評価は割れている", "title": "ラウル・カストロ、沈黙破る…トランプ「キューバにあらゆる選択肢」", "what": "ラウル・カストロ前議長が、あらゆる障害を克服できるとの趣旨で語った。トランプ大統領は、キューバにあらゆる選択肢が開かれていると明らかにした。米情報当局は、キューバの軍事用ドローン能力の評価を議会に提出したと伝えられた。ハバナの施設が公開された場では、ドローン施設は防御用だったとの説明が出たと伝えられた。イランはキューバへの軍事支援説を否定した。", "why": "ドローンの性格は、空爆が正当だったかを分ける核心だ。攻撃用か防御用かによって、国際社会の評価が変わりうる。指導部が公然と耐え抜く意思を示せば、緊張は簡単にはほどけにくい。", "me": "韓国の暮らしにすぐ響くことではない。ただ、米国の軍事行動が各地で続けば、国際情勢と原油価格の不確実性が高まる。当該地域への訪問や取引の計画があるなら、現地の状況と案内をまず確認するのがよい。", "a": "脅威が大きくなる前に防がなければならないという見方がある。この見方では、ドローン能力の蓄積そのものが警告信号だ。対応が遅れれば、コストがさらに大きくなるという論理だ。", "b": "防御用施設を攻撃したのは過剰だという見方もある。脅威の根拠をもっと公開すべきだという要求につながる。根拠が不明確なら、先例になりかねないという懸念だ。", "say": "双方の説明が真っ向から分かれる。情報評価だけで断定せず、追加の証拠が出るかを見たい。発言の強さと実際の行動は、区別して見るのがよい。", "src": "聯合ニュース(カストロと情報評価, 1/1~2) · 朝鮮日報(トランプの発言, 1/1) · 京郷新聞(ラウルの発言, 1/1)"},
+    "aihack":{"kick": "技術 · セキュリティ · ✓ 2社 · 攻撃主体と被害規模は未確認", "title": "AI利用のハッキングが頻発…米5州がサイバー非常事態", "what": "米国でAIツールを使ったハッキング事件が頻発している。5州がサイバー非常事態を宣言した。福祉と失業給付のコンピューターネットワークが破られたと伝えられた。日本の大手銀行は不要な顧客情報を廃棄することにしたと伝えられた。攻撃主体と被害規模は確認されていない。", "why": "AIツールが攻撃に使われれば、守る側も対応速度を上げなければならない。福祉のネットワークが止まれば、支援が急ぎの人から打撃を受ける。保管する個人情報が多いほど、一度の侵入が残す被害も大きくなる。", "me": "複数の所で同じパスワードを使わず、追加認証を有効にしておくのがよい。支援金やアカウントを持ち出す見知らぬ連絡は、もう一度確認しなければならない。使わないサービスのアカウントは整理しておくのがよい。", "a": "セキュリティ投資を増やし、防御にもAIを使うべきだという見方がある。攻撃が速くなった分、検知も自動化すべきだというのだ。人が一つ一つ確認する方式では速度に追いつけないという理由だ。", "b": "そもそも集めず、保管しないことが先だという見方もある。日本の銀行の廃棄方針がこの方向に近い。ない情報は盗めないという単純な原理だ。", "say": "非常事態の宣言は確認されたが、被害規模はまだ分からない。国内機関が保管情報とアクセス権限を点検するか見たい。二つの方法は両立でき、どちらか一方で十分とは考えにくい。", "src": "聯合ニュース(非常事態と日本の銀行, 1/1~2) · 電子新聞(ネットワーク被害, 1/1)"},
+    "han":{"kick": "行政 · ✓ 報道3件", "title": "行安部、長官の「ソウル大学哲学科」表記に前任者のファイル露出と釈明", "what": "行政安全部の英語版ホームページで、ハン・ジュノ長官の学歴が誤って表示された。表示された内容は「ソウル大学哲学科」だった。行安部は、長官のプロフィールを修正中に前任者のファイルが露出したと釈明した。行安部はこれについて謝罪した。", "why": "長官の学歴は、公職者の検証で敏感に扱われる情報だ。政府の公式ホームページの誤りは、単純なミスでも疑問を生みやすい。プロフィールを修正する手続きで以前のファイルが混ざったなら、管理方式の問題でもある。", "me": "政府のウェブサイトの情報も間違うことがある。重要な事実は、修正された内容と説明まであわせて確認するのがよい。公職者の経歴を共有するときは、キャプチャ一枚だけを見て断定しないのがよい。", "a": "作業中に生じた表示の誤りなので、正して謝罪すれば済むという見方がある。本人が学歴を掲げたこととは区別すべきだというのだ。故意が確認されていない以上、過度な解釈は避けるべきだというのだ。", "b": "公式ホームページなら、公開前の検収があるべきだったという見方もある。同じミスを防ぐ手続きが必要だというのだ。英語ページは海外でも見る公式の顔だという点も指摘できる。", "say": "確認されたのは、誤りと釈明、謝罪だ。どういう経緯で前任者のファイルが混ざったかは、追加の説明を待つ必要がある。釈明が出た以上、疑惑に育てるより、再発防止措置が出るかを見ればよい。", "src": "京郷新聞(釈明, 1/1) · 東亜日報(謝罪, 1/1) · SBS(釈明, 1/1)"},
+    "tesla":{"kick": "産業 · ✓ 報道2件", "title": "テスラ、新年の初日にモデルY・3を最大170万ウォン値上げ", "what": "テスラが新年の初日、国内で売るモデルYとモデル3の価格を上げた。値上げ幅は最大170万ウォンだ。ベースモデルの価格は据え置きと伝えられた。値上げの理由は確認されていない。", "why": "新年の初日の価格調整は、今年電気自動車を買おうとする人の予算にすぐ影響する。車種と仕様によって負担が異なって表れる。一社の価格変化は、競合他社の値引きや調整にも影響しうる。", "me": "購入を控えているなら、契約時点の価格がどう適用されるかを確認しなければならない。補助金まで加えた実際の支払額で比べるのがよい。すでに契約した人は、契約書の価格条件をもう一度読んでおくとよい。", "a": "ベースモデルを据え置いたなら、エントリー価格は守ったという見方がある。選択肢を残したというのだ。予算が厳しい購入者にはこの点が重要だというのだ。", "b": "予告なく新年に上げれば、待っていた消費者が不利だという見方もある。価格変動が多いと、購入時期を決めにくい。価格を信じて待った人の計画が揺らぎうる。", "say": "値上げ幅は最大値なので、希望する仕様の価格を別に確認しなければならない。他社が価格をどう設定するかも見たい。ベースモデルを選ぶか上位仕様を選ぶかで、体感はまったく違いうる。見積もりを新しく取るのが確実だ。", "src": "聯合ニュース(価格引き上げ, 1/1) · 韓国経済(ベースモデル据え置き, 1/1)"},
+    "volvo":{"kick": "セキュリティ · ✓ 報道1件", "title": "ボルボ・コリア、ハッキングで顧客情報流出の可能性を調査と伝えられる", "what": "ボルボ自動車コリアは、ハッキングで一部顧客の個人情報が流出した可能性があると把握したと伝えられた。会社は調査に乗り出し、心からおわびすると明らかにした。実際に流出したかどうかは確定していない。対象人数と流出項目も確認されていない。", "why": "自動車会社は、購入や整備の過程で多くの顧客情報を扱う。流出が確認されれば、なりすましの連絡のような2次被害につながりうる。流出の有無が遅く確認されるほど、顧客が対応する時間も減る。", "me": "この会社の顧客なら、公式の案内を確認し、会社を名乗る文字メッセージや電話のリンクは押さないのが安全だ。同じパスワードを使っている所があれば変えるのがよい。決済履歴に見知らぬ取引がないかも、しばらく見ておくとよい。", "a": "可能性の段階で知らせるのは、顧客が前もって備えられるので望ましいという見方がある。確定を待つうちに被害が大きくなるよりよいという理由だ。", "b": "項目と範囲なしに知らせれば、不安だけが大きくなるという見方もある。調査結果を早く具体的に出すべきだというのだ。顧客が何をすべきか分かってこそ、通知の意味がある。", "say": "いまは可能性の段階だ。会社の続報で、流出項目と対象が明らかになるかを確認すべきだ。おわびより重要なのは、いつまでにどんな結果を知らせるかだ。", "src": "聯合ニュース(流出の可能性, 1/1)"},
+    "smoke":{"kick": "海外 · ✓ 報道1件", "title": "英国、生涯たばこを買えない「喫煙なき世代」法の施行と伝えられる", "what": "英国が1日、「喫煙なき世代」をつくるための法の施行に入ったと伝えられた。対象世代が生涯たばこを買えないようにすることが骨子だ。対象を分ける具体的な基準は、ここでは確認されていない。効果はまだ分からない。", "why": "年齢制限を一度越えれば終わりという方式ではなく、世代全体の購入を止める取り組みだ。施行の結果は、他国の禁煙政策の議論の参考になりうる。時間がたつほど適用を受ける人が増え、社会全体の喫煙環境が少しずつ変わる。", "me": "韓国のたばこ販売規則が変わるわけではない。英国に滞在する予定があるなら、現地の購入基準を確認すればよい。家族がそこに留学したり働いたりしているなら、対象に当たるか確認しておくとよい。", "a": "初めて吸う人を減らせば、長期的に健康被害と医療費を節約できるという見方がある。始めること自体を止めるほうが、やめさせるより易しいという論理だ。", "b": "成人の選択を生まれた時期で分けるのは公平に反するという見方もある。違法取引が増えうるという懸念もありうる。同じ成人どうしで権利が変わる点を説明できなければならない。", "say": "制度の成否は、取り締まりと実際の喫煙率で分かれる。施行の初年の指標を見たい。趣旨と実際の効果は、分けて評価しなければならない。", "src": "聯合ニュース(法の施行, 1/1)"},
+    "fire":{"kick": "海外 · ✓ 報道2件", "title": "欧州の新年の爆竹事故が相次ぎ、少なくとも4人死亡", "what": "欧州各地で新年の初日、爆竹遊びをしていて事故が相次いだ。これまでに少なくとも4人が死亡したと集計された。国ごとの事故の経緯は、追加の確認が必要だ。集計は増える可能性がある。", "why": "爆竹は祝いの道具だが、火薬を扱うことだ。人が集まる夜には、小さなミスが大きな事故に広がりやすい。新年の行事が集中する時期ごとに繰り返されうる危険なので、備えが重要だ。", "me": "旅行中なら、個人が鳴らす爆竹から距離を置くのがよい。花火を自分でするときは、使い方と現地の規定を守らなければならない。不発の爆竹は、再び火をつけたり、のぞき込んだりしてはならない。", "a": "個人用爆竹の販売と使用を、もっと厳しく制限すべきだという見方がある。事故が繰り返されれば、安全教育だけでは足りないというのだ。販売の段階でふるい分けてこそ、事故を根本的に減らせるという論理だ。", "b": "新年を迎える風習は守りつつ、指定場所と取り締まりで管理しようという見方もある。全面禁止は守りにくいというのだ。闇取引に流れないようにすることも重要だというのだ。", "say": "死者数は初期の集計だ。続報で数字と原因がどう整理されるかを確認すべきだ。国内でも、冬の火遊びの安全を点検するきっかけにできる。子どもがいるなら、必ず大人がそばで見守らなければならない。", "src": "聯合ニュース(死者集計, 1/1) · 韓国経済(爆竹事故, 1/1)"}
+  };
+  const G = {
+    "弾劾訴追":{"f": "法", "d": "国会が高位公職者の罷免を憲法裁判所に求める手続き", "w": "チョ・ヒデ大法院長を対象にした与党の推進"},
+    "総決起":{"f": "社会", "d": "多くの団体が一度に乗り出して行う大規模な行動", "w": "大学生たちが8日に予告"},
+    "挙党的":{"f": "政治", "d": "党全体がともに乗り出す", "w": "青年・大学生との対話の注文"},
+    "憲法裁判所":{"f": "法", "d": "法律の違憲かどうかと弾劾の審判を担う機関", "w": "弾劾の結論を出す所"},
+    "大雪警報":{"f": "気象", "d": "大雪が予想されるときに出す高い段階の警報", "w": "泰安・洪城西部"},
+    "大雪注意報":{"f": "気象", "d": "大雪警報より一段階低い雪の注意報", "w": "忠清・全北・鬱陵一帯"},
+    "警報・注意報":{"f": "気象", "d": "危険な天気を知らせる注意報と警報", "w": "地域が随時変わる"},
+    "西テキサス産原油":{"f": "経済", "d": "国際原油価格の代表的な基準となる米国産原油", "w": "一日で5%台上昇"},
+    "戦線拡大":{"f": "安保", "d": "争いの範囲や強度が大きくなること", "w": "イラン側の警告"},
+    "S&P500":{"f": "金融", "d": "米国の代表的な企業500社の株価でつくった指数", "w": "0.90%下落"},
+    "ナスダック":{"f": "金融", "d": "テクノロジー企業の比重が大きい米国の株式市場とその指数", "w": "0.96%下落"},
+    "国家評議会":{"f": "政治", "d": "キューバの国家機関の一つで、議長が率いる合議体", "w": "ラウル・カストロのかつての職"},
+    "情報当局":{"f": "安保", "d": "情報を集めて分析する政府機関", "w": "ドローン評価を議会に提出"},
+    "サイバー非常事態":{"f": "セキュリティ", "d": "ハッキング被害に対応するために宣言する非常措置", "w": "米国の5州"},
+    "コンピューターネットワーク":{"f": "技術", "d": "コンピューターをつないで業務を処理する仕組み", "w": "福祉・失業給付の業務"},
+    "人工知能":{"f": "技術", "d": "学習によって判断や生成を行うコンピューター技術", "w": "ハッキングの道具にも使われる"},
+    "ベースモデル":{"f": "産業", "d": "選択仕様が最も少ない基本のモデル", "w": "テスラの価格据え置きの対象"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

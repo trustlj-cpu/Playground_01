@@ -1,0 +1,346 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>KOSPI · 12月8日 · 期間内に確定した終値の相場なし</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>ウォン/ドルの為替レート · 12月8日 · 期間内に確定した終値の相場なし</div>
+    </div>
+    <div class="dateline"><span>第66号 · 朝刊</span><b>2026年12月9日 水曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">国際 · ドイツ政治<span>✓ 4社 · 造反票を投じた議員の身元と新内閣の構成は未確認</span></div>
+      <h2 class="hl">ドイツ・ザクセン＝アンハルト州でAfDのジークムントを州首相に選出…ナチス以後初の極右州政府</h2>
+      <p class="deck">ドイツのための選択肢(AfD)のウルリヒ・ジークムントが8日、ザクセン＝アンハルト州議会の2回目の投票で州首相に選ばれた。極右傾向の政党がドイツの州政府を率いるのは、第2次世界大戦以後初めてだ。</p>
+      <div class="body">
+        <p>ドイツ東部のザクセン＝アンハルト州議会が8日(現地時間)、州都マクデブルクで州首相を選ぶ投票を行い、ドイツのための選択肢(AfD)のウルリヒ・ジークムントを選出した。1回目の投票では41票を得て過半数に一票届かず、2回目の投票で44票を得て過半数の42票を超えた。極右傾向の政党がドイツの州政府を率いるのは、第2次世界大戦以後初めてだ。ザクセン＝アンハルトは人口約200万人の州で、この州の議会選挙でAfDは9月に43.8%を得て第1党になった。ただ、AfDの議席だけでは過半数にならず、ジークムントの選出には他の政党の議員の票が加わったと伝えられた。投票は誰が投じたか分からない秘密投票で、退任するキリスト教民主同盟(CDU)所属のスヴェン・シュルツェ州首相は、党の方針に背いて票を投じた匿名の議員たちが生涯後悔することを望むと語った。選出当日、新内閣の閣僚人事も続いたと伝えられた。</p>
+        <p>ドイツでは、主流政党が極右政党と手を組まないという暗黙の原則を「防火壁」と呼んできたが、今回の選出は、その壁が州政府レベルで崩れた初の事例になった。フリードリヒ・メルツ首相は今回の結果をドイツ政治の「重大な転換点」と規定しつつも、民主主義は強いと語った。フランク＝ヴァルター・シュタインマイアー大統領は、ジークムントに憲法に忠実であるよう求めた。投票後にはデモ隊と警察が衝突し、移民団体は保護を求めた。AfDはこの州を、2029年に予定される連邦選挙を見据えた最初の足場にしようとしていると伝えられる。州政府の権限は連邦法の枠内で行使されるため、実際の政策がどれだけ変わるかは見守る必要がある。造反票を投じた議員が誰か、閣僚の顔ぶれがどう組まれたかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>44票</b><span>2回目の投票の得票(過半数は42票)</span></div>
+        <div><b>43.8%</b><span>9月の州議会選挙でのAfDの得票率</span></div>
+        <div><b>約200万人</b><span>ザクセン＝アンハルトの人口</span></div>
+      </div></div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">国際 · 米国政治<span>✓ 3社 · 正式な選挙運動の始動時期と民主党予備選の構図は未確認</span></div>
+      <h3 class="hl">AOC、2028年大統領選の代わりに上院出馬を宣言…シューマー上院院内代表の座を狙う</h3>
+      <div class="one">
+        <p>米民主党所属のアレクサンドリア・オカシオ＝コルテス(AOC)下院議員が8日(現地時間)、動画と支持者向けのメールで、2028年の連邦上院議員選挙に出馬する意向を明らかにした。ニューヨーク州を選挙区とするAOCは、民主社会主義者(DSA)陣営の代表的な次期大統領候補と目されてきたが、今回の宣言で、大統領選には出ない方向を選んだ。挑戦の相手は、チャック・シューマー上院院内代表のニューヨーク州の上院議席だ。シューマー議員は、任期が終わる2029年1月以後は再選を目指さないと明らかにしている。ニューヨーク出身のパット・ライアン下院議員は上院出馬を検討してきたが、AOCを支持するとの投稿をした。8月のインタビューで、AOCは大統領選出馬の可能性を排除しないと語っていた。正式な選挙運動の始動時期は来年と伝えられた。進歩陣営の一部は大統領選出馬を望んでいたとして、惜しむ声を示した。民主党予備選の構図がどうなるかは、まだ確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>ケニア裁判所、米国と結んだ16億ドル規模の保健協定を無効と判決…「憲法に反する」</b><em>ケニアの裁判所が8日、政府が米国と結んだ16億ドル規模の保健協力協定は、住民参加といった憲法原則に反し無効だと判決した。政府の効力停止の申し立ては認められなかった。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>訪米のウィ・ソンラク安保室長「原潜・濃縮・再処理・戦時作戦統制権に推進力をつくる」</b><em>ウィ・ソンラク国家安保室長が8日(現地時間)米国に到着し、原子力潜水艦と核燃料の濃縮・再処理、戦時作戦統制権の移管を主な議題に挙げた。10日まで滞在し、ホワイトハウスなどと接触する。</em><span>安保 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>駐韓ロシア大使館、英国大使の韓ロ関係発言に「口出し無用」と反発したとの報道</b><em>駐韓ロシア大使館が、韓国の対ロ関係再設定に関するコリン・クルックス駐韓英国大使の発言に、「頼んでもいない口出し」だと反発したという。</em><span>外交 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>面会に来た娘と服を取り替えて脱獄したベルギー人女性、指名手配</b><em>元医師だったベルギー人女性ジェシカ・ランチーニ(44)が、面会に来た未成年の娘と服を取り替えて、ブリュッセル郊外のハーレン刑務所を脱獄した。元夫殺害で今年3月に懲役30年を宣告され、娘は残った。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>重度障害者を「キャリーベルト」で縛り窒息死させた疑いの施設職員ら、起訴</b><em>行動が制御できないという理由で、重度障害者をスーツケースの固定ひもで縛り死亡させた疑いのある施設職員らが起訴されたとの報道が出た。</em><span>社会 · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">経済 · 米国貿易<span>✓ 3社 · 国別の赤字の詳細な数値は未確認</span></div>
+      <h3 class="hl">米国の10月の貿易赤字、1,203億ドルで15%増…19か月ぶりの大きさ、AI部品の輸入が急増</h3>
+      <div class="body">
+        <p>米商務省は8日、10月の財・サービスの貿易赤字が1,203億ドルになったと発表した。修正後の9月(1,045億ドル)より157億ドル、約15%増えており、19か月ぶりの大きさだ。輸入は4,516億ドルで、ひと月で248億ドル増え、輸出は3,314億ドルだった。輸入増加の中心には、コンピューター部品や半導体、通信機器などAI関連の機器がある。貿易赤字は、国外から買った額が売って稼いだ額より多いという意味だ。市場予想の1,190億ドル前後をわずかに上回った。</p>
+        <p>国別では、ベトナムと台湾、メキシコ、韓国との財の赤字が過去最大の水準だという報道も出た。韓国に関する具体的な数値は確認されていない。貿易赤字が大きくなると、国内総生産(GDP)を計算する際に成長率を押し下げる要因になり、第4四半期の成長の重荷になりうるという指摘が、経済学者の間から出ている。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">経済 · ビッグテック規制<span>✓ 3社 · 指定の日付と訴訟提起の有無は未確認</span></div>
+      <h3 class="hl">EU、アマゾンのAWSとMSのAzureをクラウド初の「ゲートキーパー」に指定…6か月以内に規則を満たす必要</h3>
+      <div class="body">
+        <p>欧州連合(EU)の欧州委員会が、アマゾンのクラウドサービスAWSとマイクロソフトのAzureを、デジタル市場法(DMA)上の「ゲートキーパー」に指定した。ゲートキーパーは、企業と利用者をつなぐ関門の役割を果たす大型プラットフォームで、競争を害さないよう別途の義務を負う事業者だ。クラウドサービスが指定されたのは初めてだ。両サービスは、利用者数や規模といった定量基準には届かない。しかし欧州委員会は、両サービスがEUで最大の1位・2位のサービスであり、一度使うと他へ移りにくいロックイン効果と高い切り替えコストがあると判断した。欧州委員会は6月25日、こうした予備的見解を両社に伝えていた。</p>
+        <p>両社は指定後6か月以内にDMAの義務に合わせなければならない。義務の方向は、サービス間の相互運用性を高め、利用者を囲い込む慣行を減らす方向だ。アマゾンは、決定は事実と法の両面で誤りだとして争う考えを示し、マイクロソフトは、グーグル・クラウドの成長を無視して競争をゆがめうると反論した。正式な訴訟が起こされたかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">政治 · 司法府<span>✓ 3社 · 弾劾訴追案の採決日程は未確認</span></div>
+      <h3 class="hl">国連特別報告者「チョ・ヒデ弾劾の推進は司法府の独立と法の支配への脅威」…国会で与野党が攻防</h3>
+      <div class="body">
+        <p>国連の司法府・弁護士の独立に関する特別報告者が8日、共に民主党によるチョ・ヒデ大法院長の弾劾推進に懸念を表明した。報告者は声明とSNSの投稿で、この動きが司法府の独立と法の支配を脅かすと述べた。特別報告者は国連人権理事会が任命する独立の専門家で、国連事務局の公式の立場とは区別される。チョ大法院長は来年6月、定年の70歳に達する。</p>
+        <p>同日、国会の法制司法委員会では、弾劾をめぐって与野党がぶつかった。与党は、弾劾に反対する裁判官らの動きを「裁判官の集団行動」だとして「なぜ裁判官だけが聖域なのか」と述べ、野党は「弾劾権の乱用」だとして、与党が時間を稼ごうとしていると反論した。弾劾訴追案は今週処理されうるという報道が出たが、採決日程は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>8日</b><span>国連特別報告者が懸念を表明</span></div>
+        <div><b>来年6月</b><span>チョ大法院長の定年(70歳)</span></div>
+        <div><b>未確認</b><span>弾劾訴追案の採決日程</span></div>
+      </div></div>
+      <div class="house">毎朝7分、一面を一枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>AfDがザクセン＝アンハルト州議会で過半数を占め、単独で州首相を選んだという話が出回っている。</b> <span>AfDは9月の選挙で第1党になったが、議席だけでは過半数にならなかった。8日の2回目の投票で44票を得て過半数の42票を超えたのは、他の政党の議員の票が加わったためだと伝えられ、造反票を投じた議員が誰かは確認されていない。</span></div>
+        <div><b>AOCが上院出馬を宣言したことで、大統領選挑戦の扉が完全に閉ざされたという話が出回っている。</b> <span>AOCは8日、2028年の上院議員選挙に出る意向を明らかにし、大統領選には出ない方を選んだ。正式な選挙運動の始動は来年と伝えられ、今後の構図がどう変わるかは確認されていない。</span></div>
+        <div><b>EUがアマゾンとマイクロソフトのクラウドを分割したり、サービスを止めたりするよう命じたという話が出回っている。</b> <span>欧州委員会は両サービスをデジタル市場法上のゲートキーパーに指定し、6か月以内に相互運用性などの義務に合わせるようにした。サービスの禁止や分割を命じたという内容は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 水 12月9日</b><span>国会で、チョ・ヒデ大法院長の弾劾訴追案が法制司法委員会を経て本会議に上がるかが焦点だ。米国を訪問中のウィ・ソンラク安保室長が、米政権の高官らと会った結果が出るかも見どころだ。</span><b>今週</b><span>ウィ・ソンラク安保室長は10日まで米国に滞在する。ドイツでは、新たに発足したザクセン＝アンハルト州政府が、最初の政策のシグナルをどこで出すかが関心事だ。</span><b>あとで</b><span>EUが指定したAWSとAzureは、6か月以内にデジタル市場法の義務に合わせなければならない。チョ・ヒデ大法院長の定年は来年6月で、シューマー議員の任期は2029年1月に終わる。</span><b>読者へ</b><span>米国の貿易赤字のように、ひと月の数字は変動が大きい。ひと月の値より、数か月にわたる流れと原因をあわせて見ると、解釈が揺らぎにくい。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる2社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "国際 · ドイツ政治 · ✓ 4社 · 造反票を投じた議員の身元と新内閣の構成は未確認", "title": "ドイツ・ザクセン＝アンハルト州でAfDのジークムントを州首相に選出…ナチス以後初の極右州政府", "what": "ドイツ東部のザクセン＝アンハルト州議会は8日、州都マクデブルクで州首相選挙を行い、ドイツのための選択肢(AfD)のウルリヒ・ジークムントを選出した。1回目の投票では41票で過半数に一票届かず、2回目の投票で44票を得て過半数の42票を超えた。極右傾向の政党がドイツの州政府を率いるのは、第2次世界大戦以後初めてだ。AfDは9月の州議会選挙で43.8%を得て第1党になったが、議席だけでは過半数ではなく、他の政党の議員の票が加わったと伝えられた。投票は秘密投票で、退任するシュルツェ州首相は、造反票を投じた議員たちが後悔することを望むと語った。メルツ首相は今回の結果を「重大な転換点」と規定し、シュタインマイアー大統領は憲法への忠実を求めた。", "why": "ドイツで防火壁とは、極右と協力しないという主流政党の約束だった。今回は政党レベルの連立ではなく、秘密投票の個々の数票でその約束が破られた点が特異だ。州政府は教育と警察、地方行政を担うため象徴性が大きく、AfDにとっては連邦選挙を前に統治能力を示す最初の舞台になる。", "me": "国内の読者には遠い国の話に見えるが、欧州の政治地形は、ドイツ企業と輸出、移民政策を経て、韓国企業の欧州事業の環境にも及ぶ。極右政党が政権を握ってもすぐには政策が覆らないという点と、投票一つで政治のタブーが破られうるという点を、あわせて覚えておく価値がある。", "a": "懸念する見方は、極右政党が初めて政府を率いることになった事実そのものが、ドイツの戦後政治の原則が崩れた合図だと見る。移民団体が保護を求め、デモ隊と警察が衝突した点を根拠に、少数者の安全と憲法秩序が試されていると言う。", "b": "慎重な見方は、州政府の権限が連邦法の枠に縛られており、政策の変化が限られうると見る。メルツ首相が民主主義は強いと語ったように、選挙で第1党になった政党が議会の投票で政府を担うのは、制度の中のことだという説明だ。", "say": "確認されたのは、8日の2回目の投票で44票を得てジークムントが選出されたこと、ナチス以後初の極右州政府だということだ。確認されていないのは、造反票を投じた議員の身元と閣僚の顔ぶれだ。きょうは、新政府が最初の政策のシグナルをどこで出すか、連邦政府とCDUがどう対応するかを見るとよい。", "src": "聯合ニュース(AfDナチス以後初の州政権掌握、12/8) · The Guardian(極右政治家が州首相に選出、12/8) · Der Spiegel(ジークムント選出の過程、12/8) · Tagesschau(シュタインマイアーの憲法への忠実の要請、12/8)"},
+    "s2":{"kick": "国際 · 米国政治 · ✓ 3社 · 正式な選挙運動の始動時期と民主党予備選の構図は未確認", "title": "AOC、2028年大統領選の代わりに上院出馬を宣言…シューマー上院院内代表の座を狙う", "what": "アレクサンドリア・オカシオ＝コルテス(AOC)下院議員は8日、動画とメールで、2028年の連邦上院議員選挙に出馬すると明らかにした。ニューヨーク州選出の議員で、民主社会主義者陣営の代表的な大統領候補と目されてきた。今回の宣言で、大統領選には出ない方を選んだ。挑戦の相手はチャック・シューマー上院院内代表のニューヨーク州の議席で、シューマー議員は、任期が終わる2029年1月以後は再選を目指さないと明らかにしている。パット・ライアン下院議員はAOCの支持を表明した。8月のインタビューで、AOCは大統領選出馬の可能性を排除しないと語っていた。正式な選挙運動の始動は来年と伝えられた。", "why": "上院議員は、法案と人事の承認で大きな権限を持つ。大統領候補が一人抜ければ、2028年の民主党予備選の進歩陣営の構図が変わり、シューマー議員の席が空くニューヨークの選挙は、党内の世代交代の流れを示す舞台になる。", "me": "米国政治が韓国の読者の日常から遠く見えても、大統領選の構図は、関税と対北朝鮮政策、韓米通商交渉の方向に影響する。誰が候補として出るかが数年前に決まるため、こうした発表を流れとして読んでおくとよい。", "a": "歓迎する見方は、AOCが上院で政策の影響力を高め、民主党の新しい顔として定着する現実的な選択だと見る。ライアン議員が支持を表明したように、党内の調整が早く進みうる点も長所に挙げる。", "b": "惜しむ見方は、進歩陣営の一部が大統領選出馬を望んでいた点を指摘する。大統領候補群で最も知名度の高い進歩派の人物が抜ければ、予備選が既存の中道の人物中心に流れうるという心配だ。", "say": "確認されたのは、AOCが8日に上院出馬の意思を明らかにし、大統領選は見送るということだ。確認されていないのは、正式な始動時期と予備選の構図だ。きょうは、民主党指導部の反応と、他の候補群の動きを見るとよい。", "src": "聯合ニュース(AOC大統領選挑戦を断念し上院出馬、12/8) · BBC(上院出馬を発表、12/8) · フィナンシャル・タイムズ(2028年上院出馬、12/8)"},
+    "s3":{"kick": "経済 · 米国貿易 · ✓ 3社 · 国別の赤字の詳細な数値は未確認", "title": "米国の10月の貿易赤字、1,203億ドルで15%増…19か月ぶりの大きさ、AI部品の輸入が急増", "what": "米商務省は8日、10月の財・サービスの貿易赤字が1,203億ドルだったと発表した。修正後の9月の1,045億ドルより157億ドル、約15%増え、19か月ぶりの大きさだ。輸入は4,516億ドルで、ひと月で248億ドル増え、輸出は3,314億ドルだった。輸入増加の中心には、コンピューター部品や半導体、通信機器などAI関連の機器がある。市場予想の1,190億ドル前後をわずかに上回った。ベトナムと台湾、メキシコ、韓国との財の赤字が過去最大の水準だという報道も出た。", "why": "米国がAIデータセンターを建てるために機器を海外から多く買い入れれば、輸入が増えて貿易赤字が大きくなる。貿易赤字は国内総生産を計算する際に成長率を押し下げる項目なので、AI投資の熱気と成長の数字の間に、時差とずれが生じうる。", "me": "米国がAI機器を買い入れるぶん、半導体を作る韓国と台湾の輸出は増えうる。韓国との赤字が大きくなったという報道は、通商交渉で圧力要因になりうるので、為替と輸出指標をあわせて見守る必要がある。", "a": "楽観する見方は、赤字拡大の原因が消費財ではなくAI設備投資だという点に注目する。将来の生産力を高める輸入なので、赤字そのものを悪くだけ見ることはないという説明だ。", "b": "懸念する見方は、関税で貿易赤字を減らすという政策目標とは逆に、赤字が大きくなったと指摘する。第4四半期の成長の重荷になり、特定の国との赤字が記録を立てた点が、通商摩擦を大きくしうるという心配だ。", "say": "確認されたのは、10月の赤字1,203億ドル、15%の増加、19か月ぶりの最大、AI機器の輸入増加だ。確認されていないのは、韓国との赤字の詳細な数値だ。きょうは、米政府の反応と次の貿易指標を見るとよい。", "src": "聯合ニュース(10月の貿易赤字15%増、19か月ぶりの最大、12/8) · ニューヨーク・タイムズ(10月の貿易赤字急増、AIチップ、12/8) · The Guardian(米国の貿易赤字拡大、12/8)"},
+    "s4":{"kick": "経済 · ビッグテック規制 · ✓ 3社 · 指定の日付と訴訟提起の有無は未確認", "title": "EU、アマゾンのAWSとMSのAzureをクラウド初の「ゲートキーパー」に指定…6か月以内に規則を満たす必要", "what": "欧州連合の欧州委員会が、アマゾンのクラウドサービスAWSとマイクロソフトのAzureを、デジタル市場法上のゲートキーパーに指定した。クラウドサービスが指定されたのは初めてだ。両サービスは、利用者数や規模といった定量基準には届かない。欧州委員会は、両サービスがEUで最大の1位・2位のサービスで、従属効果と高い切り替えコストがあると判断した。欧州委員会は6月25日、こうした予備的見解を両社に伝えた。両社は6か月以内に義務に合わせなければならず、内容は相互運用性を高め、囲い込みを減らす方向だ。アマゾンは、決定が事実と法の両面で誤りだと言い、マイクロソフトは、競争をゆがめうると言った。", "why": "クラウドは、企業と政府のデータを預かる基盤施設なので、一度移すと費用と時間がかかる。規制は、この切り替えコストを下げ、新しい事業者が入る隙間をつくる趣旨だ。従来の規制が利用者数などの基準に頼っていたが、今回は市場での地位を理由に例外的に指定した点が先例になる。", "me": "国内の企業と公共機関もAWSとAzureをよく使う。EUでサービス間の移動が容易になれば、料金交渉や海外事業の方式に間接的な影響が及びうる。韓国のプラットフォーム規制の議論でも、参考事例として挙がりうる。", "a": "規制を支持する見方は、両社が市場を事実上握っていて、利用者が離れにくい点を挙げる。相互運用性の義務が、新しい競争者と欧州の事業者に機会を与えうると見る。", "b": "反対する見方は、アマゾンの言うとおり、決定は事実と法の両面で誤りだと見る。マイクロソフトは、グーグル・クラウドが成長しているのにこれを無視すれば、かえって競争がゆがむと主張する。", "say": "確認されたのは、両サービスの初のクラウドのゲートキーパー指定、6か月の遵守期限、両社の反発だ。確認されていないのは、正確な指定日と訴訟提起の有無だ。きょうは、両社が裁判所に行くかと、米政府の反応を見るとよい。", "src": "聯合ニュース(EUがアマゾンとMSのクラウドをゲートキーパーに指定、12/9) · The Next Web(AWSとAzureが初のクラウドのゲートキーパー、12/8) · Thurrott(欧州委員会の指定、12/8)"},
+    "s5":{"kick": "政治 · 司法府 · ✓ 3社 · 弾劾訴追案の採決日程は未確認", "title": "国連特別報告者「チョ・ヒデ弾劾の推進は司法府の独立と法の支配への脅威」…国会で与野党が攻防", "what": "国連の司法府・弁護士の独立に関する特別報告者は8日、共に民主党のチョ・ヒデ大法院長の弾劾推進に懸念を表明した。報告者は声明とSNSの投稿で、この動きが司法府の独立と法の支配を脅かすと述べた。特別報告者は国連人権理事会が任命する独立の専門家で、国連事務局の公式の立場とは区別される。チョ大法院長は来年6月、定年の70歳に達する。同日、国会の法制司法委員会では、与党が「裁判官の集団行動」だとして「なぜ裁判官だけが聖域なのか」と述べ、野党は「弾劾権の乱用」だと反論した。弾劾訴追案が今週処理されうるという報道があるが、採決日程は確認されていない。", "why": "大法院長は司法府の首長なので、弾劾は国会が司法府を牽制する最も強い手段だ。事由が判決の内容に及ぶのか裁判官の非行なのかによって、三権分立をめぐる論争の性格が変わる。国際機関の専門家が公開で懸念を示したのは、この案件が国内政治を越えて、司法府の独立の国際基準でも評価されるという意味だ。", "me": "大法院長の去就は、裁判の信頼と判決の安定性に影響する。一般市民の訴訟と直接触れ合わなくても、司法への信頼が揺らげば、紛争の最後の審判が誰の言葉を受け入れるのかという問題に広がりうる。", "a": "弾劾を推進する側は、国会に弾劾権があり、裁判官も責任の例外ではないと見る。「なぜ裁判官だけが聖域なのか」という発言のように、裁判官の集団的な反対はむしろ問題だと主張する。", "b": "反対する側は、野党の「弾劾権の乱用」という主張のように、弾劾が政治的な道具に使われていると見る。国連特別報告者の懸念が示すように、判決を理由にした圧力が司法府の独立を損ないうるという論理だ。", "say": "確認されたのは、8日の国連特別報告者の懸念表明、法制司法委員会での与野党の攻防、チョ大法院長の定年が来年6月だという点だ。確認されていないのは、弾劾訴追案の採決日と結果だ。きょうは、法制司法委員会の日程と本会議への上程の有無を見守るとよい。", "src": "聯合ニュース(国連特別報告者チョ・ヒデ弾劾を懸念、12/8) · 電子新聞(弾劾反対の裁判官、与野党の攻防、12/8) · 朝鮮日報(チョ・ヒデ弾劾、与党の立場、12/8)"},
+    "i1":{"kick": "国際 · ✓ 報道3件", "title": "ケニア裁判所、米国と結んだ16億ドル規模の保健協定を無効と判決…「憲法に反する」", "what": "ケニアの裁判所が、政府が米国と結んだ16億ドル規模の保健協力協定は、憲法に反し無効だと判決した。政府の効力停止の申し立ては認められなかった。判決は8日に出た。協定が無効になり、今後の保健分野の支援がどう行われるかが不透明になった。", "why": "外国と結ぶ保健協定は、大きな金と患者情報が行き交う約束だ。裁判所が憲法違反と見た以上、住民参加といった憲法原則を守ったかが争点になった。同じ方式の協定を結んだ他の国にも先例になりうる。", "me": "国内の読者には遠い話だが、国際保健支援と個人情報の保護が絡む問題だ。韓国政府の海外保健協力や医療データの共有を見る際にも、同じ問いがつきまとう。", "a": "判決を歓迎する見方は、憲法原則を守った決定だと見る。住民参加なしに結ばれた協定は効力がないことをはっきりさせたという評価だ。", "b": "懸念する見方は、協定が無効になれば保健支援が途切れうると見る。政府が効力停止を求めたが認められなかった点も、不確実性を大きくする。", "say": "確認されたのは、協定を無効とする判決と、効力停止の申し立てが認められなかったことだ。確認されていないのは、政府の控訴の有無と支援中断の範囲だ。きょうは、ケニア政府と米国の立場を見るとよい。", "src": "聯合ニュース(ケニア裁判所、米国との保健協定を無効に、12/8) · ロイター(ケニア裁判所、米国の保健協定を無効に、12/8) · AP通信(ケニア裁判所、保健協定を無効化、12/8)"},
+    "i2":{"kick": "安保 · ✓ 報道3件", "title": "訪米のウィ・ソンラク安保室長「原潜・濃縮・再処理・戦時作戦統制権に推進力をつくる」", "what": "ウィ・ソンラク国家安保室長が8日(現地時間)米国に到着し、原子力潜水艦と核燃料の濃縮・再処理、戦時作戦統制権の移管を主な議題に挙げた。韓米の安保懸案で新たな推進力をつくる考えを示した。10日まで滞在し、ホワイトハウスなどと接触する。昨年の訪米のときに速度を上げることにした案件が、1年間ほとんど進展なく遅れたと語った。", "why": "原子力潜水艦は、燃料を一度入れれば長く潜航できて抑止力が大きいが、核燃料の供給と核物質の管理の問題が絡むため、米国との合意が必要だ。濃縮・再処理は、原子力の利用権限の範囲を広げる問題だ。", "me": "安保の合意は、国防費と韓米同盟の役割分担、原発産業に影響する。戦時作戦統制権の移管は、有事の軍の指揮構造を変えることなので、長期的に税金と安保政策に及ぶ。", "a": "期待する見方は、両国の首脳が約束した議題を実務で具体化する機会だと見る。訪米が、停滞した協議をほぐすきっかけになりうるという見方だ。", "b": "慎重な見方は、1年間進展がなかったというウィ室長本人の言葉に注目する。米国が核燃料と戦時作戦統制権でどこまで譲歩するか不透明で、期待を先に立てるのは早いという立場だ。", "say": "確認されたのは、8日の到着と議題、10日までの滞在日程だ。確認されていないのは、合意の可能性と具体的な成果だ。きょうは、米政権の高官との面談の結果が出るかを見るとよい。", "src": "聯合ニュース(ウィ・ソンラク訪米、原潜と核燃料の推進力、12/9) · Dailian(ウィ・ソンラク訪米、原潜の協議、12/8) · YTN(ウィ・ソンラク訪米の日程、12/9)"},
+    "i3":{"kick": "外交 · ✓ 報道1件", "title": "駐韓ロシア大使館、英国大使の韓ロ関係発言に「口出し無用」と反発したとの報道", "what": "駐韓ロシア大使館が、韓国政府の対ロ関係再設定の動きに関するコリン・クルックス駐韓英国大使の発言に、「頼んでもいない口出し」だと反発したという。クルックス大使が先に北朝鮮とロシアの軍事協力を「かなり危険な状態」と述べたのに続く反応だ。大使館は、対ロ関係は韓国が主権的に判断する問題であり、英国は朝鮮半島の域内国ではないという趣旨で述べた。", "why": "韓国がロシアとの関係をどう設定するかは、北朝鮮とロシアの軍事協力と対北朝鮮政策に直結する。第3国の大使の発言とそれへの応酬は、外交空間で韓国の選択をめぐって異なる圧力があるという合図だ。", "me": "対ロ関係は、エネルギーと供給網、北朝鮮問題を経て、物価と安保に影響する。外交上の攻防が政策の変化につながるかを見極める必要がある。", "a": "ロシア大使館の立場は、韓ロ関係を韓国が主権的に決める事案だと見る。英国がウクライナ支援で欧州の危機を高めているという批判もあわせて出した。", "b": "クルックス大使側は、北朝鮮とロシアの軍事協力がかなり危険で、ロシアが韓国の友好国にはなれないと見る。ただし、韓国政府に助言する立場ではないと一線を引いたと伝えられた。", "say": "確認されたのは、大使館の反発の立場とクルックス大使の先の発言だ。確認されていないのは、韓国政府の公式の反応だ。報道が一社だけなので、続報を待つ必要がある。", "src": "聯合ニュース(駐韓ロシア大使館、英国大使の発言に反発、12/9)"},
+    "i4":{"kick": "国際 · ✓ 報道3件", "title": "面会に来た娘と服を取り替えて脱獄したベルギー人女性、指名手配", "what": "ベルギーで元夫殺害により懲役30年を宣告されて服役していた女性が、面会に来た未成年の娘と服を取り替えて脱獄した。この女性は元医師のジェシカ・ランチーニ(44)だ。今年3月に懲役30年を宣告された。娘は刑務所に残り、警察は指名手配をして行方を追っている。脱獄したのは、ブリュッセル郊外のハーレン刑務所だ。", "why": "面会制度の穴が露呈した事例だ。面会客と受刑者の身元確認がずさんなら、服を取り替えるという単純な手口でも脱獄が可能だ。未成年の娘が事件に巻き込まれた点で、責任の所在も論争の種になる。", "me": "国内の読者には、矯正施設の保安と面会手続きがどれほど緻密かを振り返らせる事件だ。海外事例を通じて、制度の隙を点検する資料になりうる。", "a": "矯正当局を批判する見方は、身元確認が突破された点で、構造的な保安の失敗だと見る。面会手続き全般を点検すべきだという主張だ。", "b": "慎重な見方は、未成年の娘が残った以上、子どもの立場をまず見るべきだと見る。手口が知られた直後なので、模倣を懸念する声もある。", "say": "確認されたのは、脱獄の事実、元夫殺害による懲役30年の宣告、娘が残ったこと、指名手配だ。確認されていないのは、女性の現在の居場所と逃走経路だ。きょうは、警察の検挙の知らせと、当局の責任調査を見るとよい。", "src": "聯合ニュース(面会に来た娘と服を取り替えて脱獄、12/8) · 電子新聞(元夫殺害の医師が脱獄、12/8) · JoongAng Ilbo(元医師が脱獄、12/8)"},
+    "i5":{"kick": "社会 · ✓ 報道1件", "title": "重度障害者を「キャリーベルト」で縛り窒息死させた疑いの施設職員ら、起訴", "what": "行動が制御できないという理由で、重度障害者をキャリーベルトで縛り死亡させた疑いのある施設職員らが起訴されたとの報道が出た。キャリーベルトは、スーツケースを固定するひもだ。被害者が死亡した経緯は、窒息と伝えられた。裁判の具体的な容疑と被告の数は確認されていない。", "why": "障害者の居住施設で身体を縛る行為は、虐待と安全事故の境目にある。行動を制御するという理由が、保護の慣行を正当化する通路になりうるため、裁判の結果が施設運営基準を左右する先例になりうる。", "me": "障害者の家族がいる読者には、施設選びと監視体制が直結する問題だ。施設の保護の方法と通報体制を知っておくことが役に立つ。", "a": "厳正な対応を求める見方は、重度障害者を縛る行為は、どんな理由でも正当化しにくいと見る。施設の管理責任まで問うべきだという立場だ。", "b": "現場の困難を指摘する見方は、人手不足の中で、行動の制御が難しい利用者を世話する負担が大きいと見る。個人の処罰だけでなく、人員と教育の体制もあわせて見るべきだという主張だ。", "say": "確認されたのは、職員らが起訴されたという報道と、窒息による死亡という点だ。確認されていないのは、具体的な容疑と被告の数だ。報道が一社だけなので、初公判の争点と続報を待つ必要がある。", "src": "聯合ニュース(重度障害者のキャリーベルト窒息死、施設職員の起訴、12/8)"}
+  };
+  const G = {
+    "防火壁":{"f": "政治", "d": "主流政党が極右政党と連立・協力しないことにした、ドイツ政界の暗黙の原則。", "w": "今回の選出で州政府レベルで破られた。"},
+    "州首相":{"f": "政治", "d": "ドイツの各州政府の首長で、州議会が選ぶ。", "w": "ジークムントが選出された。"},
+    "秘密投票":{"f": "政治", "d": "誰が誰に票を入れたか分からないようにする投票の方式。", "w": "造反票を投じた議員が誰か分からない。"},
+    "過半数":{"f": "政治", "d": "全体の票の半分を超える数。", "w": "2回目の投票で42票以上が必要だった。"},
+    "ゲートキーパー":{"f": "経済", "d": "EUのデジタル市場法が定めた、企業と利用者をつなぐ関門の役割を果たす大型プラットフォーム事業者。", "w": "AWSとAzureがクラウドで初めて指定された。"},
+    "デジタル市場法":{"f": "法", "d": "大型プラットフォームの不公正な行為を防ぐための、EUの競争規制の法。", "w": "AWSとAzureに適用された。"},
+    "ロックイン":{"f": "経済", "d": "一度使い始めたサービスから離れにくくなるよう、利用者を囲い込む効果。", "w": "指定の根拠として挙げられた。"},
+    "切り替えコスト":{"f": "経済", "d": "他のサービスに移るときにかかる金と時間と労力。", "w": "欧州委員会が高いと判断した。"},
+    "相互運用性":{"f": "技術", "d": "異なるサービスやシステムが一緒に動き、データをやり取りできる度合い。", "w": "両社が高めるべき義務の方向だ。"},
+    "クラウド":{"f": "技術", "d": "インターネットで借りて使う、コンピューターの保存・処理サービス。", "w": "AWSとAzureがEUの1位・2位のサービスだ。"},
+    "貿易赤字":{"f": "経済", "d": "輸入額が輸出額より多い状態。", "w": "10月に1,203億ドルへ増えた。"},
+    "国内総生産":{"f": "経済", "d": "一国の中で一定期間に作られた財とサービスの総額。", "w": "貿易赤字は、計算で成長率を押し下げる要因だ。"},
+    "弾劾":{"f": "法", "d": "高位公職者の重大な過ちを国会が議決し、罷免の審判にかける手続き。", "w": "チョ・ヒデ大法院長をめぐって推進中だ。"},
+    "司法府の独立":{"f": "法", "d": "裁判が外部の圧力なしに行われるよう、裁判所と裁判官を守る原則。", "w": "特別報告者が脅かされると述べた。"},
+    "法の支配":{"f": "法", "d": "国家権力も法に従って行使されねばならないという原則。", "w": "特別報告者が脅威に言及した。"},
+    "特別報告者":{"f": "国際", "d": "国連人権理事会が任命し、特定のテーマを独立して調査する専門家。", "w": "国連事務局の公式の立場とは区別される。"},
+    "法制司法委員会":{"f": "政治", "d": "法案と司法関連の案件を審査する、国会の常任委員会。", "w": "8日、弾劾をめぐって与野党がぶつかった。"},
+    "院内代表":{"f": "政治", "d": "議会の中で政党の意思を率いる代表。", "w": "シューマー議員が上院の民主党を率いる。"},
+    "民主社会主義者":{"f": "政治", "d": "民主的な手続きの中で社会主義的な政策を進める政治傾向。", "w": "AOCが属する陣営だ。"},
+    "原子力潜水艦":{"f": "安保", "d": "原子炉を動力にして、長く潜航する潜水艦。", "w": "韓米協議の主な議題だ。"},
+    "再処理":{"f": "安保", "d": "使い終えた核燃料から、使える物質をふたたび取り出すこと。", "w": "濃縮とともに議題に上った。"},
+    "戦時作戦統制権":{"f": "安保", "d": "戦争のときに軍を指揮する権限。", "w": "移管が議題に挙げられた。"},
+    "指名手配":{"f": "法", "d": "被疑者や受刑者の行方を捜すため、警察が全国に出す手配。", "w": "ベルギー人女性に出された。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

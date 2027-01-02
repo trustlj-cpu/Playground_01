@@ -1,0 +1,334 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>—</b>コスピ · 12月15日 · 終値の一覧が紙面の基準時刻内になく未確認</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>—</b>ウォン・ドル相場 · 12月15日 · 終値の一覧が紙面の基準時刻内になく未確認</div>
+    </div>
+    <div class="dateline"><span>第73号 · 朝刊</span><b>2026年12月16日 水曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">産業 · 半導体<span>✓ 3社 · 投資期間と設備の詳しい規模は未確認</span></div>
+      <h2 class="hl">LGイノテック、半導体基板事業に3兆ウォン投資…国内とベトナムに生産拠点</h2>
+      <p class="deck">半導体基板を中核事業に育てるとして、国内とベトナムの二か所で3兆ウォン規模の設備投資に乗り出す。</p>
+      <div class="body">
+        <p>LGイノテックは15日、半導体基板事業に3兆ウォン規模を投資すると明らかにした。半導体基板を会社の中核事業に育てる考えだ。投資の舞台は国内とベトナムの二か所で、両国に生産拠点を築く形になる。会社は、人工知能(AI)半導体に使われる高性能のハイエンド基板市場を狙うと説明した。半導体基板はチップを載せて電気信号と電力をやり取りさせる部品で、AIチップが大きく複雑になるほど、基板に求められる水準も高くなる。</p>
+        <p>3兆ウォンという数字は、国内とベトナムの投資を合わせた規模だ。ただ、この資金を何年かけて使うのか、どちらの国にいくら配分するのか、どの顧客を念頭に置いた設備なのかは確認されていない。設備投資は工場を建て、装置を入れる仕事なので、実際の生産が始まるまで時間がかかる。今回の発表で、会社が半導体基板を主力に据える方向ははっきりしたが、その効果が業績に表れる時期はまだ分かっていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">政治 · 外交<span>✓ 4社 · ポーランド首脳との会談の詳細は一部の社</span></div>
+      <h3 class="hl">イ・ジェミョン大統領、ポーランド・イタリアの首脳と相次ぎ会談…「EU内の韓国企業の活動への協力」を要請</h3>
+      <div class="one">
+        <p>イ・ジェミョン大統領は15日、ポーランドとイタリアの首脳と相次いで会った。イタリアのメローニ首相には、韓国企業が欧州連合(EU)内で活動するうえで協力してほしいと要請した。二つの会談では経済協力を広げる方策が話し合われ、ポーランド・イタリアとの戦略的パートナー関係を強化することにしたとの報道も出た。戦略的パートナー関係は、政治・経済・安全保障の分野で定期的に協議することにした、格上げされた協力の枠組みを指す。会談の具体的な合意文書や協力分野ごとの規模は確認されていない。会談の場所と時間、ポーランド首脳と交わした議題も報道ごとに扱いの程度が異なり、両国で確定した成果が何かは追加の発表を待つ必要がある。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>ネイバー、「AIアシスタント」サービス「バード」を16日に発売…ビッグテックの上陸の中で競争が過熱</b><em>ネイバーがAIアシスタントサービス「バード」を16日に出す。政府が進めた「みんなのAI」の正式公開と重なり、AIアシスタントの競争が過熱している。</em><span>技術 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>政府、国産AI基盤のサイバーセキュリティー特化モデルを来年から産業現場に適用へ…予算1200億ウォン</b><em>政府が国産の人工知能技術で開発するサイバーセキュリティー特化モデルを、来年から産業現場に適用する方策を進める。来年の予算は1200億ウォンだ。</em><span>政策 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>建進法師の「公認献金疑惑」2審判決は来月…懲役3年を求刑</b><em>2018年に永川市長候補の公認の見返りに1億ウォンを受け取った疑いで起訴された建進法師の2審判決が来月言い渡される。裁判所には懲役3年が求刑された。</em><span>社会 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>中央大総同窓会「斗山、学校運営を壟断」…理事長・理事陣に辞任を求める</b><em>中央大総同窓会は15日、斗山グループの財政投資の不足と大学運営の実態を批判した。理事長と理事陣の辞任も求めた。</em><span>教育 · ✓ 報道1件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>16日未明から17日午前まで全国で雨・雪…江原の山地には大雪</b><em>水曜日の16日未明から木曜日の17日午前まで、全国で雨と雪が降る見通しだ。江原の山地には大雪が予想される。</em><span>暮らし · ✓ 報道1件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">社会 · 論争<span>✓ 4社 · 発言の場所と一部の表現は1社</span></div>
+      <h3 class="hl">キム・オジュン「イサクトーストのバイト」発言が論争…再生3500万の動画めぐり「若者の労働を貶めた」と批判</h3>
+      <div class="body">
+        <p>再生3500万を記録したイサクトーストのバイト動画をめぐり、キム・オジュンが「何がすごいのか」と言ったところ、若者の労働をおとしめたという批判を受けている。ある報道によると、キム・オジュンは「あれくらいもできないバイトがいるのか」という趣旨で語り、「4年やったならあれより上手くやるべきだ」「あれより下手ならクビになるべきだ」という表現が出たとの報道もある。動画の人物をめぐる「イ・スンチェブーム」という表現も使われた。</p>
+        <p>批判する側は、懸命に働く若いバイトを過小評価したと見る。ある社は、「労働をしたことのない世代」といった表現が問題だと指摘した。キム・オジュン本人の追加の釈明や謝罪は確認されておらず、発言が出た場の様子や前後の文脈は報道ごとに説明が異なり、一社の伝聞に頼った部分が残っている。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">政治 · 若者<span>✓ 4社 · チャン・ドンヒョクの発言は1社</span></div>
+      <h3 class="hl">国民の力「大学生の時局宣言はコピペではない」…民主党に謝罪を要求</h3>
+      <div class="body">
+        <p>国民の力は15日、大学生の時局宣言を与党側が「コピペ」(コピーして貼り付けた文)とおとしめたとして、謝罪を求めた。国民の力は、時局宣言がコピペではないと反論し、今回の件を「若者嫌悪」であり「既得権に染まっている」と批判した。時局宣言は、時局に対する立場を公に示す文を指し、今回は仁川大と仁荷大の学生が大法院長の弾劾強行を糾弾する内容で発表したことが発端として挙げられている。</p>
+        <p>チャン・ドンヒョクは与党側の「コピペ」発言について「若者がなぜ民主党を極度に嫌うのか分かっていない」と語ったと伝えられたが、この部分は一社の報道にしか出ていない。与党側が「コピペ」発言をどのような文脈で行ったのか、謝罪要求にどう答えるのかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">産業 · 電力<span>✓ 2社 · 投資期間は未確認</span></div>
+      <h3 class="hl">HD現代エレクトリック、蔚山と米国に5,919億ウォン投資…変圧器・発電機の生産拡大</h3>
+      <div class="body">
+        <p>HD現代エレクトリックは15日、蔚山と米国に合わせて5,919億ウォンを投資すると明らかにした。投資の目的は、変圧器と発電機の生産を増やすことだ。会社は、世界的なAIデータセンターの拡大などで電力インフラの需要が急増しており、これに対応するための投資だと説明した。データセンターはサーバーを一か所に集めておく施設なので電気を大量に使い、それだけ電気を変換して配る変圧器のような設備がさらに必要になる。</p>
+        <p>投資額は5,919億ウォンだ。蔚山と米国にそれぞれいくら配分するのか、新設備がいつから稼働するのか、どの製品を何台増産するのかは確認されていない。会社は電力インフラの需要が続くとみて、生産基盤を先に広げる立場だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>5,919億ウォン</b><span>蔚山と米国に投じる投資額</span></div>
+        <div><b>2か所</b><span>投資先の地域(蔚山・米国)</span></div>
+        <div><b>変圧器・発電機</b><span>生産を増やす品目</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>大学生の時局宣言はコピーして貼り付けた文だという話が出回っている。</b> <span>国民の力が15日、コピペではないと反論し、民主党に謝罪を求めた。与党側がどんな根拠でコピペと言ったのかの説明は確認されていない。</span></div>
+        <div><b>LGイノテックが3兆ウォンを一度に投じるという話が出回っている。</b> <span>会社は15日、国内とベトナムに3兆ウォン規模の投資を明らかにした。何年かけて執行するのかは確認されていない。</span></div>
+        <div><b>水曜日に全国で大雪が降るという話が出回っている。</b> <span>16日未明から17日午前まで全国で雨や雪が降り、大雪が予想される所は江原の山地と伝えられた。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 水 12月16日</b><span>ネイバーがAIアシスタントサービス「バード」を発売する。未明から全国で雨と雪が降るため、出勤時の道路事情を確認する必要がある。</span><b>今週</b><span>17日午前まで雨・雪が続く。江原の山地の大雪がどの程度になるかが関心事だ。</span><b>あとで</b><span>建進法師の公認献金疑惑の2審判決が来月言い渡される。LGイノテックとHD現代エレクトリックの投資執行の日程も、後続の発表を見守る点だ。</span><b>読者へ</b><span>雨や雪の降る日は、出発前に公共交通の運行情報と道路状況を確認してみることができる。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる二社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "産業 · 半導体 · ✓ 3社 · 投資期間と設備の詳しい規模は未確認", "title": "LGイノテック、半導体基板事業に3兆ウォン投資…国内とベトナムに生産拠点", "what": "LGイノテックは15日、半導体基板事業を中核事業として育成するため、国内とベトナムに3兆ウォン規模を投資すると明らかにした。両国に生産拠点を築く。会社はAIのハイエンド市場を攻めると説明した。投資期間、国ごとの配分、顧客は発表内容では確認されていない。", "why": "AI半導体はチップ一つに多くの機能が集まるため、チップを支える基板にもより精密な水準が求められる。基板を中核事業と宣言したのは、会社が資源をこちらに集める方向を示したものだ。国内とベトナムに分けて投資するのは、生産地を分散する意味と読める。", "me": "投資が国内工場で行われれば、地域の雇用や協力会社に影響が及びうる。この会社の株や関連銘柄に関心がある人は、投資規模よりも執行時期や顧客確保の知らせが業績につながるかを確認する必要がある。", "a": "投資を前向きに見る立場は、AI半導体の需要が大きくなる時期にハイエンド基板の生産能力を先に確保する点を挙げる。3兆ウォンという規模が会社の意欲を示すという説明だ。", "b": "慎重な立場は、設備投資は稼働まで時間がかかり、需要が冷え込めば負担になる点を指摘する。執行期間と顧客確保の有無がまだ分かっていない点も根拠だ。", "say": "確認されたのは、15日に発表された3兆ウォン規模の国内・ベトナム投資計画だ。期間と国ごとの規模はまだ分からない。今後は、会社が投資日程と稼働時期を具体的に出すかを見ればよい。", "src": "聯合ニュース(3兆ウォン投資発表、12/15) · 朝鮮日報(AI半導体基板投資、12/15) · 電子新聞(AIハイエンド市場攻略、12/15)"},
+    "s2":{"kick": "政治 · 外交 · ✓ 4社 · ポーランド首脳との会談の詳細は一部の社", "title": "イ・ジェミョン大統領、ポーランド・イタリアの首脳と相次ぎ会談…「EU内の韓国企業の活動への協力」を要請", "what": "イ・ジェミョン大統領は15日、ポーランドとイタリアの首脳と相次いで会った。イタリアのメローニ首相には、EU内で活動する韓国企業に協力してほしいと要請した。会談で経済協力の拡大が話し合われ、戦略的パートナー関係を強化することにしたとの報道がある。合意文書や協力規模は確認されていない。", "why": "EUは韓国企業にとって大きな市場なので、個別の加盟国首脳との面会は規制や事業環境を解く通路になる。両国との関係を戦略的パートナーに格上げすれば定期協議が生まれ、後続の議論が続きやすい。", "me": "欧州に輸出したり現地に工場を置いたりする企業や従事者にとっては、協力分野が具体化するかが関心事だ。一般の読者には、すぐ実感できる変化は報道で確認されていない。", "a": "成果を高く見る立場は、短い期間に二か国の首脳と会い、経済協力の議題を扱った点を挙げる。韓国企業の欧州での活動を直接気遣った点も根拠だ。", "b": "慎重な立場は、会うことがそのまま契約や投資につながるわけではない点を指摘する。具体的な合意内容がまだ公開されていない点がこの立場の土台だ。", "say": "確認されたのは、15日の両首脳との会談と、韓国企業の欧州での活動への協力要請だ。戦略的パートナー関係の強化は一部の報道に頼る。後続の協力文書が出るかを見ればよい。", "src": "朝鮮日報(イタリア・ポーランド首脳会談、12/15) · イーデイリー(協力拡大の協議、12/15) · Korea Post(戦略的パートナー関係、12/15) · SPNソウル平壌ニュース(メローニ首相との面談、12/15)"},
+    "s3":{"kick": "社会 · 論争 · ✓ 4社 · 発言の場所と一部の表現は1社", "title": "キム・オジュン「イサクトーストのバイト」発言が論争…再生3500万の動画めぐり「若者の労働を貶めた」と批判", "what": "再生3500万を記録したイサクトーストのバイト動画をめぐり、キム・オジュンが「何がすごいのか」という趣旨で語り、論争になった。あれくらいもできないバイトがいるのか、4年やったならあれより上手くやるべきだ、あれより下手ならクビになるべきだ、という表現が報じられた。「イ・スンチェブーム」という表現が使われ、「労働をしたことのない世代」という表現を問題視した文章もあった。本人の追加の釈明は確認されていない。", "why": "数千万人が見た動画の主人公をおとしめたという点が論争を大きくした。影響力のある司会者の言葉は若者の労働に対する社会の見方と結びつき、発言の意図よりも波及が争点になる。", "me": "日常でアルバイトとして働く人は多い。サービス労働をどう評価するかをめぐる論争なので、自分に近い人の仕事にも同じ物差しが当てはめられうるという点で、他人事ではない。", "a": "批判する側は、懸命に働いたバイトを過小評価し、若者の労働を低く見たと言う。4年の経歴を挙げて上手くやるべきだというような言い方も不適切だという見方だ。", "b": "擁護する側の具体的な立場は報道では確認されていない。ただ、発言の前後の文脈を見ずに一部だけ切り取って批判しているという反論が出うるため、本人の説明が出なければ判断できないという見方がある。", "say": "確認されたのは、動画の再生数と、キム・オジュンの発言をめぐる批判が続いている事実だ。発言の正確な場と一部の表現は一社の報道に頼る。本人の説明が出るかを見ればよい。", "src": "京郷新聞(バイト発言、12/15) · 釜山日報(経歴発言、12/15) · ニューデイリー(蔑視論争、12/15) · SBS(何がすごいのか発言、12/15)"},
+    "s4":{"kick": "政治 · 若者 · ✓ 4社 · チャン・ドンヒョクの発言は1社", "title": "国民の力「大学生の時局宣言はコピペではない」…民主党に謝罪を要求", "what": "国民の力は15日、大学生の時局宣言はコピペではないとして、民主党に謝罪を求めた。国民の力は与党側のおとしめを若者嫌悪と呼び、既得権に染まっていると批判した。時局宣言は、仁川大と仁荷大の学生が大法院長の弾劾強行を糾弾して出したものと報じられた。チャン・ドンヒョクは、若者がなぜ民主党を極度に嫌うのか分かっていないと語ったと伝えられた。", "why": "若い世代の政治参加をどう扱うかが、政党間の攻防に移った。時局宣言の真偽よりも、それを過小評価した態度が争点になり、弾劾局面の世論戦がもう一段続いた形だ。", "me": "大学生や若い有権者なら、今回の攻防が、政党が若者をどう呼びかけるかを示している点に注目できる。ただ、政策の変化につながるかは確認されていない。", "a": "国民の力側は、学生が自分で書いた文をコピペと呼んだのは若者を無視することだと見る。与党が謝罪すべきだという主張だ。", "b": "与党側の直接の反論は、確認された報道が多くない。ただ、似た文言が複数の学校で使われていたなら、その点を指摘できるという見方がありうるため、具体的な説明を待つ必要がある。", "say": "確認されたのは、国民の力の謝罪要求と若者嫌悪の批判だ。チャン・ドンヒョクの発言は一社の報道だ。与党がコピペ発言の文脈を説明したり謝罪したりするかを見ればよい。", "src": "ニューシス(若者嫌悪の批判、12/15) · ニューズワークス(コピペではないとの反論、12/15) · 時事ジャーナル(チャン・ドンヒョクの発言、12/15) · MBC(仁川大と仁荷大の時局宣言、12/15)"},
+    "s5":{"kick": "産業 · 電力 · ✓ 2社 · 投資期間は未確認", "title": "HD現代エレクトリック、蔚山と米国に5,919億ウォン投資…変圧器・発電機の生産拡大", "what": "HD現代エレクトリックは15日、蔚山と米国に5,919億ウォンを投資すると明らかにした。投資で変圧器と発電機の生産を増やす。会社は、世界的なAIデータセンターの拡大などに伴う電力インフラ需要の急増に対応するためだと説明した。地域ごとの投資額と稼働時期は確認されていない。", "why": "AIデータセンターが増えれば、電気の使用量とそれを供給する設備の需要がともに大きくなる。変圧器は電圧を変えて電気を安全に配る機器なので、データセンターにも電力網の拡充にも必要だ。韓国と米国に分けて投資するのは、需要先に近い所で生産するという意味だ。", "me": "電力設備の業種や関連の協力会社の仕事量に影響しうる。一般の読者には、電気料金などにすぐつながると報道で確認された点はない。", "a": "投資を高く見る立場は、AIデータセンターの拡大で電力設備の需要が長く続くという点を挙げる。会社が先に生産基盤を広げるという説明だ。", "b": "慎重な立場は、設備を増やしたあと需要が期待に届かなければ負担になりうる点を指摘する。投資期間と地域ごとの配分が分かっていない点も根拠だ。", "say": "確認されたのは、15日に発表された5,919億ウォンの蔚山・米国投資計画だ。稼働時期はまだ分からない。会社が地域ごとの投資と稼働日程を明らかにするかを見ればよい。", "src": "聯合ニュース(5,919億ウォン投資、12/15) · 朝鮮日報(変圧器と発電機の生産拡大、12/15)"},
+    "i1":{"kick": "技術 · ✓ 報道1件", "title": "ネイバー、「AIアシスタント」サービス「バード」を16日に発売…ビッグテックの上陸の中で競争が過熱", "what": "ネイバーはAIアシスタントサービス「バード」を16日に発売する。政府が企業と進めた国民向けAIサービス「みんなのAI」が正式公開されたあと、AIアシスタントの競争が過熱しているとの報道が出た。ビッグテックの国内上陸も続いているという内容だ。「バード」の機能と料金は確認されていない。報道はこの発売を、政府が企業と進めたサービスの正式公開の直後のこととして扱った。", "why": "AIアシスタントは検索や対話、予定管理のような日常の機能を一か所に集めるサービスなので、先に利用者を確保した側が有利だ。政府のサービスと海外のビッグテック、国内の業者が一斉に競うなかで、利用者が選ぶ基準が価格と使いやすさに移りうる。利用者はサービスごとに何を代行してくれるかと費用を比べて選ぶことになる。どのサービスが先に定着するかが、今後の競争構図を分けうる。", "me": "新しいサービスが増えれば、利用者の選択肢は広がる。ただ、個人情報の扱いは報道では確認されていないので、加入前に約款を見るのがよい。", "a": "競争を前向きに見る立場は、多くの業者が参入するほどサービスの品質と価格が良くなると見る。", "b": "慎重な立場は、サービスが乱立すれば利用者が混乱し、個人情報の負担が大きくなりうると見る。", "say": "確認されたのは、16日に発売予定という報道だ。機能と料金はまだ分からない。発売後の実際の利用の反応を見ればよい。", "src": "聯合ニュース(AIアシスタント競争とネイバーのバード発売、12/15)"},
+    "i2":{"kick": "政策 · ✓ 報道1件", "title": "政府、国産AI基盤のサイバーセキュリティー特化モデルを来年から産業現場に適用へ…予算1200億ウォン", "what": "政府は国産のAI技術を土台に開発するサイバーセキュリティー特化モデルを、来年から産業現場に適用する方策を進める。来年の予算は1200億ウォンだ。どの産業分野に先に適用するかは確認されていない。政府はこのモデルを国産のAI技術を基盤に作ると明らかにした。現場への適用は来年から始まる形で進められる。", "why": "サイバー攻撃が増えるなか、セキュリティー担当の人員では手に負えない量の情報をAIが分析してくれる仕組みだ。国産モデルを使えば、外部のサービスに機微なデータを送らなくてもよい点が長所として挙げられる。モデルが現場で使われるには、業種ごとに異なるセキュリティー環境に合わせる必要がある。予算がどの事業にいくらずつ使われるかが、後続の発表の核心になりうる。", "me": "企業でセキュリティーを担う人や個人情報を扱う業種は、新しいモデルがどう普及するかを確認する必要がある。一般の利用者に及ぶ影響は報道では確認されていない。", "a": "推進を前向きに見る立場は、国産技術でセキュリティー能力を高める契機だと見る。1200億ウォンという予算も意欲を示すという説明だ。", "b": "慎重な立場は、現場で実際に使われるには性能の検証と普及の体制が必要だと見る。計画段階である点を指摘する。", "say": "確認されたのは、政府の計画と来年の予算規模だ。適用分野と日程はまだ分からない。後続の施行計画が出るかを見ればよい。", "src": "聯合ニュース(国産サイバーセキュリティーAIの現場適用を推進、12/15)"},
+    "i3":{"kick": "社会 · ✓ 報道1件", "title": "建進法師の「公認献金疑惑」2審判決は来月…懲役3年を求刑", "what": "建進法師は2018年、自由韓国党の慶尚北道・永川市長候補の公認の見返りに1億ウォンを受け取った疑いで起訴された。この事件の2審判決が来月言い渡される。裁判では懲役3年が求刑された。1審の結果と具体的な判決の日付は報道では確認されていない。この事件は、公認の見返りの金品授受の疑いを扱う。", "why": "2審は1審の判断をもう一度問う段階なので、求刑と判決の隔たりが注目を集める。公認をめぐる金銭取引の疑いなので、政界の人物への裁判結果も続けて取り沙汰されうる。求刑は検事が求める刑で、実際の判決は裁判所が別に定める。したがって、求刑の水準と判決の結果が異なりうる点を念頭に置く必要がある。", "me": "一般の市民に直接の影響はないが、公認の過程での金品授受をどう処罰するかの基準が確認される点で意味がある。判決の結果が出たら、上級審に進むかどうかと後続の手続きもあわせて確認してみることができる。", "a": "厳正な判断を望む立場は、公認の見返りの金品は選挙の公正さを損なうと見る。", "b": "被告人側は疑いを争いうるので、判決の前に結論を断定しにくいという見方がある。", "say": "確認されたのは、2審判決が来月である点と、懲役3年の求刑だ。正確な日付はまだ分からない。判決の日程が公開されるかを見ればよい。", "src": "聯合ニュース(建進法師の2審求刑、12/15)"},
+    "i4":{"kick": "教育 · ✓ 報道1件", "title": "中央大総同窓会「斗山、学校運営を壟断」…理事長・理事陣に辞任を求める", "what": "中央大総同窓会は15日、斗山グループの財政投資の不足と大学運営の実態を批判した。斗山が学校運営を壟断したと主張し、理事長と理事陣の辞任を求めた。斗山側の立場は報道では確認されていない。同窓会はこの問題を学校運営の問題として提起した。理事陣への辞任要求が実際の人事の変化につながるかは報道では確認されていない。", "why": "同窓会は学校の卒業生の代表組織なので、理事陣の辞任要求は、財団運営に対する内部の不満が公然と出たというサインだ。財団がどれだけ投資するかが大学の競争力に直結するという問題意識が根底にある。同窓会の要求に財団がどう反応するかによって、対立が長引くことも、対話で解けることもある。学校構成員の別の立場が出るかも見守る点だ。", "me": "在学生や保護者にとっては、学校運営と財政が教育環境にどうつながるかが関心事だ。具体的な変化は確認されていない。同窓生や地域住民も、学校と財団の公式の立場が出るか確認してみることができる。", "a": "同窓会側は、財政投資が足りず学校が後れを取っていると見る。", "b": "斗山側の反論は確認されていない。財団の立場が出る前は判断を保留する見方がある。", "say": "確認されたのは、総同窓会の主張と辞任要求だ。斗山側の回答はまだ分からない。財団が公式の立場を出すかを見ればよい。", "src": "聯合ニュース(中央大総同窓会が理事陣の辞任を要求、12/15)"},
+    "i5":{"kick": "暮らし · ✓ 報道1件", "title": "16日未明から17日午前まで全国で雨・雪…江原の山地には大雪", "what": "水曜日の16日未明から木曜日の17日午前まで、全国で雨と雪が降ると予想される。江原の山地には大雪が予想される。地域ごとの積雪量と降水量は報道では確認されていない。雨と雪は全国にわたって降ると予想された。今回の雨・雪は一日以上続く。", "why": "雨と雪が重なると路面が滑りやすくなり、出勤時の交通への影響が大きい。江原の山地は雪が積もりやすく、道路の通行止めや孤立の危険が伴う。気温によって、同じ地域でも雨が雪に変わったり混ざったりしうる。雪が積もる山地とそうでない平地とで、事情が異なりうる。", "me": "16日の出勤時は、公共交通の運行情報と道路状況をあらかじめ確認する必要がある。江原の山地へ移動する予定があるなら、日程の調整を考えられる。雪が積もる地域では、車を運転する前にタイヤの状態と冬用の装備も点検してみることができる。気温が低い時間帯は、歩行中の転倒にも注意する必要がある。", "a": "備えを強調する立場は、未明から始まる雪や雨が出勤時間帯と重なる点を挙げる。", "b": "過度な心配を戒める立場は、大雪が江原の山地に限られる点を指摘する。", "say": "確認されたのは、16日未明から17日午前までの雨・雪の予想だ。地域ごとの量はまだ分からない。気象情報が更新されるかを見ればよい。", "src": "聯合ニュース(全国の雨・雪予報と江原山地の大雪、12/15)"}
+  };
+  const G = {
+    "半導体基板":{"f": "半導体・部品", "d": "チップを載せて電気信号と電力をやり取りさせる板。", "w": "LGイノテックが3兆ウォンを投資する事業分野。"},
+    "ハイエンド":{"f": "産業・市場", "d": "性能と価格が最も高い最上位の製品群。", "w": "AI半導体用の高性能基板市場を指す言葉。"},
+    "設備投資":{"f": "経済・産業", "d": "工場や装置を新たに建て、入れるためにお金を使うこと。", "w": "LGイノテックの3兆ウォンの投資の方式。"},
+    "生産拠点":{"f": "産業・製造", "d": "製品を作る工場と設備が集まった拠点。", "w": "国内とベトナムに新たに築く所。"},
+    "人工知能":{"f": "技術", "d": "人間の学習・判断の能力をコンピューターで実現した技術。", "w": "AI半導体の需要が投資の背景。"},
+    "戦略的パートナー関係":{"f": "外交", "d": "政治・経済・安全保障など多くの分野で定期的に協議することにした、格上げされた協力関係。", "w": "ポーランド・イタリアとの関係強化の件。"},
+    "時局宣言":{"f": "政治・社会", "d": "時局に対する立場を公に示す文や行動。", "w": "大学生の宣言をめぐる攻防の出発点。"},
+    "変圧器":{"f": "電力", "d": "電圧を変えて電気を安全に配る機器。", "w": "HD現代エレクトリックが生産を増やす品目。"},
+    "電力インフラ":{"f": "電力", "d": "電気を作り、送り、配る設備の全体。", "w": "データセンターの拡大で需要が急増する分野。"},
+    "データセンター":{"f": "技術・インフラ", "d": "サーバーと記憶装置を一か所に集めて運営する施設。", "w": "電力設備の需要の背景。"},
+    "公認献金":{"f": "法・政治", "d": "政党の候補者の公認の見返りに渡す金。", "w": "建進法師の事件の疑い。"},
+    "求刑":{"f": "法・刑事", "d": "検事が裁判所に、この程度の刑を言い渡してほしいと求めること。", "w": "懲役3年が求められた件。"},
+    "2審":{"f": "法・刑事", "d": "1審の判決に不服で、もう一度裁判を行う控訴審。", "w": "建進法師の事件の現在の段階。"},
+    "サイバーセキュリティー":{"f": "技術・安全保障", "d": "ハッキングや情報流出などのサイバー攻撃からシステムを守ること。", "w": "政府がAIモデルを適用しようとする分野。"},
+    "特化モデル":{"f": "技術", "d": "特定の目的に合わせて別に作ったAIモデル。", "w": "サイバーセキュリティーに合わせた国産モデル。"},
+    "ビッグテック":{"f": "産業・技術", "d": "世界市場を率いる超大型の情報技術企業群。", "w": "AIアシスタント市場に上陸した主体。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>

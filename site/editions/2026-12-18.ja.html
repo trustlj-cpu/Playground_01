@@ -1,0 +1,341 @@
+<title>DailyDrop</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700;900&family=Noto+Sans+JP:wght@400;500;700&display=swap">
+<style>
+/* 紙の新聞の一面。6段グリッド、二重罫の題字、明朝の見出し、写真の代わりにインクのチャート。記事クリックで展開。 */
+:root{
+  --paper:#f3eee2; --paper-2:#ebe4d3; --ink:#1b1a17; --ink-2:#3d3a33; --mute:#7b7569; --rule:#b9b1a0; --rule-2:#d8d1c1; --red:#8d2f22;
+  --serif:"Noto Serif JP","Hiragino Mincho ProN",serif; --sans:"Noto Sans JP","Hiragino Sans",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}}
+:root[data-theme="dark"]{--paper:#1d1b17;--paper-2:#24211c;--ink:#ece6d8;--ink-2:#cfc8b8;--mute:#8e877a;--rule:#4a443a;--rule-2:#332f28;--red:#d2654f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);background-image:radial-gradient(rgba(0,0,0,.025) 1px,transparent 1px);background-size:3px 3px;color:var(--ink);font-family:var(--serif);font-size:15px;line-height:1.6;padding-block:18px;padding-inline:16px}
+.sheet{max-width:1180px;margin:0 auto}
+/* 題字 */
+.ears{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:12px}
+.ear{font-family:var(--sans);font-size:11.5px;color:var(--mute);line-height:1.5;border:1px solid var(--rule);padding:6px 10px;max-width:220px}
+.ear b{display:block;color:var(--ink);font-family:var(--serif);font-size:17px;letter-spacing:-.02em}
+.ear.r{justify-self:end;text-align:right}
+.mast{text-align:center}
+.mast h1{margin:0;font-weight:900;font-size:clamp(40px,8vw,84px);letter-spacing:-.05em;line-height:1}
+.mast .sub{font-family:var(--sans);font-size:11px;letter-spacing:.32em;color:var(--mute);margin-top:4px}
+.dateline{display:flex;justify-content:space-between;align-items:center;border-top:3px double var(--ink);border-bottom:1px solid var(--ink);padding:5px 0;margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.06em;color:var(--ink-2)}
+.dateline b{font-family:var(--serif);font-weight:700;letter-spacing:0}
+/* グリッド */
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px;margin-top:14px}
+.col{min-width:0}
+.c3{grid-column:span 3}.c2{grid-column:span 2}.c1{grid-column:span 1}.c6{grid-column:span 6}.c4{grid-column:span 4}
+.vr{border-left:1px solid var(--rule-2);padding-left:22px;margin-left:-11px}
+.story{cursor:pointer;position:relative}
+.story:hover h2,.story:hover h3{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;text-decoration-color:var(--red)}
+.story:focus-visible{outline:2px solid var(--red);outline-offset:4px}
+.kick{font-family:var(--sans);font-size:11px;letter-spacing:.2em;color:var(--red);font-weight:700;text-transform:uppercase}
+.kick span{color:var(--mute);font-weight:500;letter-spacing:.04em;margin-left:8px}
+h2.hl{font-weight:900;font-size:clamp(28px,3.6vw,46px);line-height:1.12;letter-spacing:-.04em;margin:6px 0 8px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+h3.hl{font-weight:700;font-size:clamp(20px,2.2vw,27px);line-height:1.22;letter-spacing:-.03em;margin:6px 0 6px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.deck{font-size:16.5px;line-height:1.5;color:var(--ink-2);margin:0 0 10px;font-weight:400;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.body{columns:2;column-gap:22px;column-rule:1px solid var(--rule-2);text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.72}
+.body p{margin:0 0 8px}
+.body p:first-child::first-letter{float:left;font-size:3.1em;line-height:.85;padding:4px 7px 0 0;font-weight:900;color:var(--red)}
+.one{text-align:left;word-break:normal;overflow-wrap:anywhere;line-break:strict;font-size:14.5px;line-height:1.7}
+.one p{margin:0 0 8px}
+.more{font-family:var(--sans);font-size:12px;color:var(--red);letter-spacing:.06em;margin-top:4px}
+.more::after{content:""}
+/* インクのチャート */
+figure{margin:12px 0 10px;border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:8px 0}
+figure svg{width:100%;height:auto;display:block}
+figcaption{font-family:var(--sans);font-size:11.5px;color:var(--mute);margin-top:4px;line-height:1.4}
+/* 索引・短信 */
+.index h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px;margin:0 0 8px}
+.index .it{padding:8px 0;border-bottom:1px dotted var(--rule)}
+.index .it:last-child{border-bottom:0}
+.index .it b{display:block;font-size:15.5px;line-height:1.35;letter-spacing:-.02em;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.index .it span{font-family:var(--sans);font-size:11.5px;color:var(--mute)}
+.rule-h{border:0;border-top:1px solid var(--ink);margin:14px 0 12px}
+.strip{display:grid;grid-template-columns:repeat(6,1fr);gap:0 22px}
+.rumor h4,.next h4{font-family:var(--sans);font-size:11px;letter-spacing:.26em;margin:0 0 6px;color:var(--ink);border-bottom:2px solid var(--ink);padding-bottom:4px}
+.rumor div{font-size:13.5px;line-height:1.55;padding:5px 0;border-bottom:1px dotted var(--rule);word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.rumor div:last-child{border-bottom:0}
+.rumor b{font-weight:700}
+.rumor span{color:var(--mute);font-family:var(--sans);font-size:12px}
+.next div{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.next b{color:var(--red);white-space:nowrap}
+.colophon{border-top:3px double var(--ink);margin-top:16px;padding-top:6px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em}
+/* ポップアップ */
+.ov{position:fixed;inset:0;background:rgba(20,18,14,.55);display:flex;align-items:flex-start;justify-content:center;padding:4vh 16px;overflow:auto;z-index:9}
+.ov[hidden]{display:none}
+.pop{background:var(--paper);color:var(--ink);max-width:820px;width:100%;border:1px solid var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35);padding:28px 32px 26px;position:relative}
+.pop #popBody>.kick{padding-right:96px}
+.pop .x2{display:block;margin:26px auto 0;font-family:var(--sans);font-size:13px;letter-spacing:.1em;background:transparent;border:1px solid var(--ink);color:var(--ink);padding:10px 26px;cursor:pointer}
+.pop .x2:hover{background:var(--ink);color:var(--paper)}
+.pop .x{position:absolute;top:10px;right:12px;z-index:2;font:inherit;font-family:var(--sans);font-size:12px;letter-spacing:.1em;background:transparent;border:1px solid var(--rule);color:var(--ink);padding:5px 9px;cursor:pointer}
+.pop .kick{margin-bottom:4px}
+.pop h2{font-weight:900;font-size:clamp(26px,4vw,40px);line-height:1.15;letter-spacing:-.04em;margin:0 0 12px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .lab{font-family:var(--sans);font-size:11px;letter-spacing:.22em;color:var(--red);font-weight:700;margin:16px 0 4px}
+.pop p{margin:0 0 8px;font-size:15.5px;line-height:1.72;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.pop .vw{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:6px 0}
+.pop .vw p{font-size:14px;color:var(--ink-2);border-top:1px solid var(--rule);padding-top:8px}
+.pop .vw b{display:block;font-family:var(--sans);font-size:11px;letter-spacing:.18em;color:var(--mute);margin-bottom:3px}
+.pop .say{border-left:3px solid var(--red);padding:4px 0 4px 14px;margin:8px 0;font-size:16px;line-height:1.65}
+.pop .src{font-family:var(--sans);font-size:12px;color:var(--mute);border-top:1px solid var(--rule);padding-top:8px;margin-top:14px;line-height:1.5}
+
+/* 用語集 */
+.term{border-bottom:1px dotted var(--red);cursor:help;text-decoration:none;color:inherit}
+.term:hover{background:rgba(141,47,34,.08)}
+.tip{position:absolute;z-index:20;max-width:340px;background:var(--paper);color:var(--ink);border:1px solid var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px 10px;font-family:var(--sans);font-size:13.5px;line-height:1.55;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+.tip[hidden]{display:none}
+.tip .tk{font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:-.02em;display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:4px}
+.tip .tk span{font-family:var(--sans);font-weight:700;font-size:10px;letter-spacing:.2em;color:var(--red)}
+.tip .tx{color:var(--ink-2)}
+.tip .tw{margin-top:6px;padding-top:6px;border-top:1px dotted var(--rule);font-size:12.5px;color:var(--mute)}
+.tip .tw b{color:var(--red);font-weight:700}
+.glos{font-family:var(--sans);font-size:11px;color:var(--mute);letter-spacing:.04em;margin-top:6px}
+@media (max-width:860px){
+  .grid,.strip{grid-template-columns:1fr}
+  .c3,.c2,.c1,.c4,.c6{grid-column:auto}
+  .vr{border-left:0;padding-left:0;margin-left:0;border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+  .body{columns:1}
+  .ears{grid-template-columns:1fr}
+  .ear{max-width:none}.ear.r{justify-self:stretch;text-align:left}
+  .pop{padding:50px 18px 22px}
+  .pop #popBody>.kick{padding-right:0}
+  .pop .x{top:12px;right:12px;padding:7px 12px;font-size:12.5px}
+  .pop .x .esc{display:none}
+  .pop .vw{grid-template-columns:1fr}
+}
+
+/* 空きスペースの埋め: 記事欄の底に付く補助ブロック */
+.fill{margin-top:14px;padding-top:12px;border-top:1px solid var(--rule-2)}
+.fill h5{font-family:var(--sans);font-size:10.5px;letter-spacing:.22em;color:var(--mute);margin:0 0 8px;font-weight:700}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.nums div{border-left:2px solid var(--ink);padding-left:9px}
+.nums b{display:block;font-size:19px;letter-spacing:-.02em;line-height:1.1}
+.nums span{font-family:var(--sans);font-size:11px;color:var(--mute);line-height:1.35;display:block;margin-top:3px}
+.word b{font-size:16px}.word b i{font-style:normal;font-family:var(--sans);font-size:10.5px;letter-spacing:.14em;color:var(--red);margin-left:7px;font-weight:700}
+.word p{font-size:13px;line-height:1.55;margin:5px 0 0;color:var(--ink-2)}
+.briefs{list-style:none;margin:0;padding:0}
+.briefs li{font-size:13.5px;line-height:1.5;padding:5px 0;border-bottom:1px dotted var(--rule-2)}
+.briefs li:last-child{border-bottom:0}
+.briefs li span{font-family:var(--sans);font-size:11px;color:var(--mute);margin-left:6px}
+.house{margin-top:10px;font-family:var(--sans);font-size:12px;letter-spacing:.04em;color:var(--red);border:1px solid var(--red);padding:7px 10px;text-align:center}
+@media (max-width:760px){.nums{grid-template-columns:repeat(3,1fr);gap:8px}.nums b{font-size:17px}}
+@media (prefers-reduced-motion:no-preference){.story h2,.story h3{transition:text-decoration-color .15s}}
+.index .it em{display:block;font-style:normal;font-family:var(--sans);font-size:12.5px;line-height:1.5;color:var(--ink-2);margin:4px 0 3px;word-break:normal;overflow-wrap:anywhere;line-break:strict}
+</style>
+<div class="sheet">
+  <header>
+    <div class="ears">
+      <div class="ear"><b>5,153.66</b>コスピ · 12月17日 · 終値 · 国内株式市場の取引終了後の値</div>
+      <div class="mast"><h1 lang="en">DailyDrop</h1><div class="sub">DAILY DROP · 国内外 全分野 · 毎日一枚</div></div>
+      <div class="ear r"><b>743.46</b>コスダック · 12月17日 · 終値 · 国内株式市場の取引終了後の値</div>
+    </div>
+    <div class="dateline"><span>第75号 · 朝刊</span><b>2026年12月18日 金曜日</b><span>記事を押すと開き、<u style="text-decoration:dotted underline var(--red)">点線の語</u>を押すと意味が出る</span></div>
+  </header>
+  <main class="grid">
+    <article class="col c3 story" tabindex="0" data-id="s1">
+      <div class="kick">国際 · 半導体輸出規制<span>✓ 4社 · 起訴の時期・容疑は未確認、司法長官の発言は1社</span></div>
+      <h2 class="hl">ラトニック米商務長官「アリス・ファンは近く起訴される」…上院聴聞会で超党派の批判</h2>
+      <p class="deck">エヌビディアのAI半導体の中国流出疑惑を扱った17日の聴聞会で、ラトニック長官はアリス・ファンの起訴を予告した。</p>
+      <div class="body">
+        <p>ハワード・ラトニック米商務長官が17日(現地時間)の上院聴聞会で、エヌビディアの先端人工知能(AI)半導体の中国流出疑惑を持たれているアリス・ファンが近く起訴されると明らかにした。アリス・ファンはメガスピードとつながる中国人実業家と伝えられている。ラトニック長官は、メガスピードがチップを中国へ横流ししたとみているという趣旨の発言をしたと伝えられた。ラトニック長官は同じ場で、エヌビディアのジェンスン・ファン最高経営責任者(CEO)については起訴の対象ではないという趣旨の発言をしたと伝えられた。</p>
+        <p>議員らは超党派で商務省の対応を厳しく追及した。中国向けの輸出規制が不十分だという批判に、ラトニック長官は国家安全保障に及び腰ではないと反論し、関連報道をフェイクニュースと呼んだ。輸出規制の責任は商務省にあるというベッセント財務長官の主張は誤りだとも述べた。ただ、起訴の時期と容疑は公開されていない。米司法長官が差し迫った起訴を知らないと語ったという伝聞も一社からしか出ておらず、確認がさらに必要だ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <article class="col c2 vr story" tabindex="0" data-id="s2">
+      <div class="kick">政治 · 司法<span>✓ 4社 · 結論の時期・裁判官の構成は未確認</span></div>
+      <h3 class="hl">憲法裁、チョ・ヒデ大法院長の弾劾審判で初の全員合議体評議を開く</h3>
+      <div class="one">
+        <p>憲法裁判所が17日、チョ・ヒデ大法院長の弾劾審判事件をめぐり、初めて全員合議体の評議を開いた。評議は、裁判官らが集まって事件の争点と審理の方向を話し合う場だ。チョ・ヒデ大法院長側は、国会の弾劾訴追が訴追権の乱用に当たるかを重点的に調べてほしいとの立場を示したと伝えられた。弾劾訴追のあと、大法院ではチョン・デヨプ職務代行体制で初の大法官定例会議が開かれたと伝えられた。政界の反応は割れている。国民の力は憲法裁前の1人デモと50万人の署名運動で憲法裁に圧力をかけていると伝えられ、共に民主党忠北道党は、チョ・ヒデ大法院長はすでに資格がないと主張した。ソウル中央地裁は全体判事会議の招集要件を満たし、大法院長の弾劾問題を議論することになった。憲法裁がいつ結論を出すか、裁判官の一部が審理から外れるかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+
+    <aside class="col c1 vr index">
+      <h4>短く見るきょう</h4>
+      <div class="it story" tabindex="0" data-id="i1"><b>ECB、今年三度目の利上げ…預金金利は年2.75%</b><em>欧州中央銀行が17日、政策金利を0.25パーセントポイント引き上げ、預金金利を年2.75%に高めた。物価が目標水準に戻る時期は2029年と見通した。</em><span>金融 · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="i2"><b>イ大統領、ペルー大統領と首脳会談…造船・航空の協力を協議</b><em>イ・ジェミョン大統領が17日(現地時間)、ペルーのリマでフジモリ大統領と首脳会談を行い、造船・航空の協力を協議した。歴訪中にイム・ウンスン外交部長官の任命案を裁可したと伝えられた。</em><span>政治 · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="i3"><b>米下院、拒否権が行使されたエプスタイン・ファイル公開法の再議決に動く</b><em>米下院が17日(現地時間)、トランプ大統領が拒否したエプスタイン・ファイル公開法を再び採決にかけ、拒否権の無効化に向けた手続きに入ったとの報道が出た。トランプ大統領は、無効化されても再び拒否権を使うと述べた。</em><span>国際 · ✓ 報道4件</span></div>
+      <div class="it story" tabindex="0" data-id="i4"><b>イラン革命防衛隊「ホルムズ海峡でタンカー2隻が機雷に衝突し爆発」</b><em>イラン革命防衛隊が17日、ホルムズ海峡でタンカー2隻が機雷に衝突して爆発したと明らかにした。米軍の護衛作戦が失敗したという主張も出したが、独立して確認されてはいない。</em><span>国際 · ✓ 報道3件</span></div>
+      <div class="it story" tabindex="0" data-id="i5"><b>高麗大の学生総会、2年ぶりに開会し大法院長の弾劾訴追を糾弾</b><em>高麗大の学生総会が、定足数に届かないまま続いた末、18日未明に定足数2千人を満たして開かれた。大法院長の弾劾訴追を糾弾する決議案が可決されたとの報道が出た。</em><span>社会 · ✓ 報道4件</span></div>
+    </aside>
+  </main>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c3 story" tabindex="0" data-id="s3">
+      <div class="kick">経済 · 航空<span>✓ 4社 · 消費者負担・初便の路線は1社</span></div>
+      <h3 class="hl">統合大韓航空が発足…アシアナ、38年ぶりに最後のフライト</h3>
+      <div class="body">
+        <p>大韓航空とアシアナ航空が17日、仁川空港で「統合大韓航空」として正式に発足した。アシアナは前日に最後のフライトを終え、38年ぶりに色とりどりの翼をたたんだ。統合航空会社は航空機230余機の規模で出発する。チョ・ウォンテは「韓国航空産業の新時代の第一歩」と語った。統合大韓航空の初便は米国アトランタに向かったと伝えられた。</p>
+        <p>国際線旅客の半分ほどを占める航空会社が生まれ、消費者の負担が増えかねないという懸念が出ているとの報道があった。オンラインコミュニティでは、アシアナ利用者と大韓航空利用者が陣営に分かれる反応も見られたと伝えられた。運賃とマイレージ制度がどう変わるかについて、航空会社の公式な説明は確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+    <article class="col c3 vr story" tabindex="0" data-id="s4">
+      <div class="kick">社会 · 選挙捜査<span>✓ 4社 · 令状発付の有無・関与の規模は未確認</span></div>
+      <h3 class="hl">選管特検、「投票録改ざん」の職員3人の拘束令状を請求</h3>
+      <div class="body">
+        <p>6・3地方選挙の投票用紙不足問題などを捜査するイ・テハン特別検事チームが17日、「投票録改ざん」の容疑がかかる選挙管理委員会の職員3人について拘束令状を請求した。中央選管と地方選管の公務員が含まれている。特検は証拠隠滅をうかがわせる状況を押さえたと伝えられ、時間帯別の投票者数を虚偽入力することに関わった人が100人余りとみているとも伝えられた。令状が発付されるかどうかは裁判所の判断次第だ。</p>
+        <p>特検は同じ日、ホ・チョルフン前事務総長を被疑者として呼び、14時間半にわたり取り調べた。ホ前事務総長は、公正選挙推進活動費(公推費)を不当に支給した疑いがもたれている。特検はこの疑惑の上層部を捜査していると伝えられる。ホ前事務総長が容疑についてどう釈明したかは確認されていない。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+    </article>
+  </section>
+
+  <hr class="rule-h">
+
+  <section class="strip">
+    <article class="col c4 story" tabindex="0" data-id="s5">
+      <div class="kick">経済 · 司法<span>✓ 3社 · MBK側の立場・実際の起訴の有無は未確認</span></div>
+      <h3 class="hl">公訴庁事件審議委、ホームプラス事態でMBKのキム・ビョンジュ会長の起訴を勧告</h3>
+      <div class="body">
+        <p>公訴庁の事件審議委員会が17日に初会合を開き、「ホームプラス事態」に関連してMBKのキム・ビョンジュ会長を起訴すべきだとの意見を出した。ホームプラス労組は会議を前に、キム会長を起訴するよう求めた。事件では、ホームプラスが発行した電短債(電子短期社債)が争点として挙げられた。</p>
+        <p>事件審議委の意見は勧告であり、実際に起訴が行われるかはまだ確認されていない。キム・ビョンジュ会長側の立場は確認されていない。今後、検事がこの意見をどう反映して最終判断を下すかが残る手続きだ。</p>
+      </div>
+      <div class="more">記事とDailyDropの考えを開く</div>
+      <div class="fill"><h5>きょうの数字</h5><div class="nums">
+        <div><b>初会合</b><span>公訴庁が初めて開いた事件審議委員会</span></div>
+        <div><b>起訴勧告</b><span>キム・ビョンジュMBK会長に対する審議意見</span></div>
+        <div><b>未確定</b><span>実際に起訴されるかは確認されていない</span></div>
+      </div></div>
+      <div class="house">毎朝7分、1面ひと枚</div>
+    </article>
+    <div class="col c2 vr">
+      <div class="rumor">
+        <h4>うわさの温度 — 未確認のもの</h4>
+        <div><b>ラトニック米商務長官が韓国大統領にサムスンの持ち分15%を要求した</b> <span>ラトニック長官が報道を全面否定して記事の撤回を求め、キム・ジョングァン産業通商部長官もフェイクニュースだと反論した。持ち分の要求を裏づける資料は公開されていない。</span></div>
+        <div><b>ホルムズ海峡で米軍の護衛作戦が失敗した</b> <span>イラン革命防衛隊が出した主張だ。米国側の反応や独立した確認はまだ出ていない。</span></div>
+        <div><b>統合大韓航空の発足初日からマイレージの照会ができない</b> <span>一社の単独報道に出た内容だ。航空会社側の公式な説明は確認されていない。</span></div>
+      </div>
+      <div class="next" style="margin-top:14px">
+        <h4>きょう見るもの</h4>
+        <div><b>きょう · 金 12月18日</b><span>イ大統領がペルー訪問を終えて米国に移動し、トランプ大統領と首脳会談を行い、新たに任命されたイム・ウンスン外交部長官が同席すると伝えられた。議題はまだ公開されていない。</span><b>今週</b><span>憲法裁のチョ・ヒデ弾劾審判の後続評議の日程が公開されるか、ソウル中央地裁の全体判事会議が来週開かれるかが確認の対象だ。</span><b>あとで</b><span>裁判所による選管職員の拘束令状の判断と、キム・ビョンジュMBK会長の実際の起訴の有無、アリス・ファンの起訴が行われるかが残っている。</span><b>読者へ</b><span>ラトニック長官と韓国政府の間では、関税合意とサムスン持ち分要求報道をめぐる応酬が続いている。首脳会談の結果発表でこの問題に触れられるかが確認の対象だ。</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="glos">用語集・点線の語 — 経済・法・安全保障・科学の用語を記事の文脈とともに説明する。毎日増える。</div>
+  <footer class="colophon">
+    <span>DailyDrop · 原資料 ✓ = 発表機関の原文確認、報道照合 ✓ = 異なる二社以上が一致 · 『考え』はDailyDropの意見</span>
+    <span>記事本文は転載しない。要約と出典のみ。· © 2026</span>
+  </footer>
+</div>
+
+<div class="tip" id="tip" hidden role="tooltip"></div>
+<div class="ov" id="ov" hidden role="dialog" aria-modal="true" aria-labelledby="popTitle">
+  <div class="pop">
+    <button class="x" id="close" type="button" aria-label="閉じる">閉じる <span class="esc">ESC</span></button>
+    <div id="popBody"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const A = {
+    "s1":{"kick": "国際 · 半導体輸出規制 · ✓ 4社 · 起訴の時期・容疑は未確認、司法長官の発言は1社", "title": "ラトニック米商務長官「アリス・ファンは近く起訴される」…上院聴聞会で超党派の批判", "what": "ラトニック米商務長官は17日(現地時間)、上院聴聞会に出席した。エヌビディアの先端AI半導体の中国流出疑惑に関連して、アリス・ファンが近く起訴されると明らかにした。アリス・ファンはメガスピードとつながる中国人実業家と伝えられている。ジェンスン・ファン・エヌビディアCEOは起訴の対象ではないという趣旨の発言をしたと伝えられた。輸出規制が不十分だという批判には、国家安全保障に及び腰ではないと反論し、関連報道をフェイクニュースと呼んだ。輸出規制の責任は商務省にあるというベッセント財務長官の主張は誤りだとも述べた。議員らは超党派で商務省の対応を厳しく追及した。", "why": "輸出規制は、先端チップが中国へ流れないよう防ぐ仕組みだ。その執行責任を商務省と財務省のどちらが負うのかが、今回の聴聞会の争点になった。起訴が現実になれば、チップを取引した業者とチップを作った会社の管理責任をめぐる論争に広がりうる。", "me": "エヌビディアをめぐる規制の不確実性は、半導体銘柄の株価や投資心理に影響しうる。起訴の有無と議会の後続措置が出る日の市場の反応を確かめておく必要がある。", "a": "議会の見方は、商務省が輸出規制を適切に執行できなかったというものだ。与野党を問わず同じ質問が出て、議員らは責任を明確にするよう求めた。起訴の予告が事態を収拾する合図なのかと問い返す声もある。", "b": "商務省の見方は、自分たちが国家安全保障に及び腰ではなかったというものだ。ラトニック長官は関連報道をフェイクニュースだと突っぱね、責任は商務省にあるというベッセント財務長官の主張は誤りだと反論した。", "say": "確認されているのは、ラトニック長官がアリス・ファンの起訴を予告したという発言そのものだ。実際の起訴の時期と容疑、司法当局の立場は確認されていない。きょうは、起訴が行われるか、議会が後続措置を出すかを見る必要がある。", "src": "聯合ニュース(ラトニック聴聞会での発言, 12/18) · 韓国経済(アリス・ファン起訴への言及, 12/17) · 朝鮮日報(輸出規制批判への反論, 12/18) · AP(アリス・ファン近く起訴, 12/17)"},
+    "s2":{"kick": "政治 · 司法 · ✓ 4社 · 結論の時期・裁判官の構成は未確認", "title": "憲法裁、チョ・ヒデ大法院長の弾劾審判で初の全員合議体評議を開く", "what": "憲法裁判所は17日、チョ・ヒデ大法院長の弾劾審判事件で初の全員合議体の評議を開いた。評議は、裁判官らが集まって争点と審理の方向を話し合う場だ。チョ・ヒデ大法院長側は、弾劾訴追が訴追権の乱用に当たるかを重点的に調べてほしいとの立場を示したと伝えられた。弾劾訴追のあと、大法院ではチョン・デヨプ職務代行体制で初の大法官定例会議が開かれたと伝えられた。国民の力は憲法裁前の1人デモと50万人の署名運動に乗り出したと伝えられ、共に民主党忠北道党は、チョ・ヒデ大法院長はすでに資格がないと主張した。ソウル中央地裁は全体判事会議の招集要件を満たした。", "why": "大法院長の弾劾審判は、司法府トップの職務が止まった状態で進むため、審理が長引くほど大法院の運営の空白も長くなる。訴追権の乱用かどうかは、国会の弾劾権限がどこまで正当かを分ける争点であり、結論がその後の似た事件の基準になりうる。", "me": "司法手続きの速度と結果は、裁判を受ける一般市民にも間接的に影響する。大法院の職務代行体制が長引けば、上告審の処理日程が遅れうるかを見守る必要がある。", "a": "弾劾に賛成する側は、国会が憲法の定める手続きで訴追し、憲法裁がこれを審理するのは正常な牽制だと見る。この側は、大法院長はすでに資格がないという主張を掲げ、迅速な判断を求める。", "b": "弾劾に反対する側は、訴追権が乱用され、政治的目的の弾劾だと見る。国民の力はデモと署名運動で憲法裁に圧力をかけており、チョ・ヒデ大法院長側も訴追権の乱用を重点的に調べてほしいとの立場を示した。", "say": "確認されているのは、初の評議が開かれたという事実だ。結論の時期と裁判官の構成の問題は確認されていない。きょうは、憲法裁が後続評議の日程を公開するか、ソウル中央地裁の全体判事会議が開かれるかを見る必要がある。", "src": "SBS(全員合議体の評議に突入, 12/17) · 韓国経済(評議開催, 12/17) · 京郷新聞(チョ・ヒデ側の立場, 12/17) · KBS(弾劾審判の議論, 12/17)"},
+    "s3":{"kick": "経済 · 航空 · ✓ 4社 · 消費者負担・初便の路線は1社", "title": "統合大韓航空が発足…アシアナ、38年ぶりに最後のフライト", "what": "大韓航空とアシアナ航空は17日、仁川空港で「統合大韓航空」として正式に発足した。アシアナは前日に最後のフライトを終え、38年ぶりに色とりどりの翼をたたんだ。統合航空会社は航空機230余機の規模で出発する。チョ・ウォンテは「韓国航空産業の新時代の第一歩」と語った。統合大韓航空の初便は米国アトランタに向かったと伝えられた。国際線旅客の半分ほどを占める航空会社が生まれ、消費者の負担が増えかねないという懸念が出ているとの報道があった。航空会社の公式な説明は確認されていない。", "why": "二つの航空会社が一つになれば、同じ路線で競っていた二つの選択肢が一つに減る。運賃やマイレージのような利用条件は統合後に一つの会社が決めることになるため、消費者への影響が大きくなりうる。", "me": "航空券をよく買う人やマイレージをためている人は、統合後に積立・使用の条件が変わるのか、航空会社の告知を確認しておく必要がある。年末に失効するマイレージがあるなら、使う時期も考えておきたい。", "a": "統合を前向きに見る側は、航空機230余機の大型航空会社となり、海外路線と競争力を高められると見る。チョ・ウォンテも韓国航空産業の新時代を語った。", "b": "懸念する側は、国際線旅客の半分ほどを一つの会社が占めれば、運賃とサービスで消費者の選択権が狭まりうると見る。オンラインコミュニティでは、利用者が陣営に分かれる反応も見られたと伝えられた。", "say": "確認されているのは、発足とアシアナの最後のフライトだ。運賃・マイレージの変化は、航空会社の公式な説明がまだ確認されていない。きょうは、航空会社の告知でマイレージ統合の日程が出るかを見る必要がある。", "src": "聯合ニュース(アシアナ最後のフライト, 12/16) · 朝鮮日報(初便, 12/17) · 韓国経済(統合大韓航空発足, 12/16) · 京郷新聞(正式発足, 12/17)"},
+    "s4":{"kick": "社会 · 選挙捜査 · ✓ 4社 · 令状発付の有無・関与の規模は未確認", "title": "選管特検、「投票録改ざん」の職員3人の拘束令状を請求", "what": "イ・テハン特別検事チームは、6・3地方選挙の投票用紙不足問題などを捜査している。特検は17日、「投票録改ざん」の容疑がかかる選挙管理委員会の職員3人について拘束令状を請求した。中央選管と地方選管の公務員が含まれている。特検は証拠隠滅をうかがわせる状況を押さえたと伝えられた。時間帯別の投票者数を虚偽入力することに関わった人が100人余りとみているとも伝えられた。特検は同じ日、ホ・チョルフン前事務総長を被疑者として14時間半にわたり取り調べた。ホ前事務総長は、公正選挙推進活動費を不当に支給した疑いがもたれている。", "why": "投票録は選挙の過程を記録した文書なので、事後に直したという疑いは、選挙管理全般への信頼の問題に直結する。拘束令状の段階は、捜査が証拠隠滅の可能性を本格的に検討する局面という意味でもある。", "me": "選挙管理機関の記録管理のあり方が変わりうる。捜査結果が出れば、次の選挙で投票録や開票記録をどう公開するかの議論が続きうる。", "a": "捜査を支持する側は、投票記録の正確さを確かめることが選挙への信頼の出発点だと見る。特検が証拠隠滅の状況と上層部まで捜査するのは必要だという見方だ。", "b": "慎重論は、拘束令状は容疑を確定したものではなく、裁判所の判断が残っている点を強調する。この捜査が選挙結果そのものを争うものではない点も区別して見るべきだという見方だ。", "say": "確認されているのは、拘束令状の請求とホ・チョルフン前事務総長の取り調べだ。令状が発付されるかどうかと関与の規模は確認されていない。きょうは、裁判所の令状審査の日程が出るかを見る必要がある。", "src": "京郷新聞(拘束令状請求, 12/17) · 聯合ニュース(ホ・チョルフン取り調べ, 12/18) · JTBC(投票録改ざんの令状, 12/17) · 朝鮮日報(関与者の規模, 12/17)"},
+    "s5":{"kick": "経済 · 司法 · ✓ 3社 · MBK側の立場・実際の起訴の有無は未確認", "title": "公訴庁事件審議委、ホームプラス事態でMBKのキム・ビョンジュ会長の起訴を勧告", "what": "公訴庁の事件審議委員会は17日、初会合を開いた。この会議で「ホームプラス事態」に関連してキム・ビョンジュMBK会長を起訴すべきだとの意見を出した。ホームプラス労組は会議を前に、キム会長を起訴するよう求めた。事件では、ホームプラスが発行した電短債が争点として挙げられた。事件審議委の意見は勧告だ。実際に起訴が行われるかは確認されておらず、キム会長側の立場も確認されていない。", "why": "事件審議委は、起訴するかどうかの判断に外部の視点を反映する手続きだ。起訴勧告が出たということは、捜査機関が最終判断を下す前に一度方向が示されたという意味で、その後の手続きの重みが変わる。", "me": "ホームプラスで働く人や関連する債権を持つ人なら、起訴の有無と債権の処理日程をあわせて確認する必要がある。大手投資会社の捜査結果は、市場の投資・買収の判断にも影響しうる。", "a": "起訴を求める側は、ホームプラス労組のように被害を直接受けた人々だ。この側は、事態の責任は経営陣と大株主にあると見て、厳正な処理を求める。", "b": "慎重な見方は、審議委の意見が勧告であり、実際の起訴は検事が判断する点を指摘する。キム・ビョンジュ会長側の立場が出ていないので、容疑の具体的な内容と反論をあわせて見るべきだという見方だ。", "say": "確認されているのは、事件審議委が起訴を勧告したという事実だ。実際の起訴の有無とMBK側の立場は確認されていない。きょうは、検察の後続発表やMBK側の立場表明があるかを見る必要がある。", "src": "聯合ニュース(起訴勧告, 12/17) · 韓国経済(初の事件審議委, 12/17) · 京郷新聞(起訴意見の議決, 12/17)"},
+    "i1":{"kick": "金融 · ✓ 報道4件", "title": "ECB、今年三度目の利上げ…預金金利は年2.75%", "what": "欧州中央銀行(ECB)は17日、政策金利を0.25パーセントポイント引き上げた。これにより、預金金利は年2.75%になった。今年に入って三度目の引き上げだ。ECBは、物価が目標水準に戻る時期を2029年と見通した。米連邦準備制度に続いて欧州中央銀行も政策金利を引き上げたと伝えられた。", "why": "中央銀行が金利を上げるのは、物価上昇圧力がたやすく収まらないとみているからだ。物価目標に達する時期を2029年としたのは、引き締めが長く続きうるという意味に読める。", "me": "欧州と米国の利上げは、ウォン相場、ローン金利、海外投資資産の価格に影響する。変動金利のローンがあるなら、今後の金利の道筋を確かめておく必要がある。", "a": "利上げを支持する見方は、物価を確実に抑えるには追加の利上げが必要だと見る。連銀総裁らも来年に利上げをさらに数回行うべきだという趣旨で語ったと伝えられた。", "b": "負担を懸念する見方は、金利が上がれば家計と企業の利払い負担が増え、景気が減速しうると見る。物価目標への到達が2029年という点は、引き上げ基調が長引きうるというシグナルとして受け止められている。", "say": "確認されているのは、0.25パーセントポイントの引き上げと預金金利2.75%だ。追加利上げの時期は確認されていない。きょうは、韓国と米国の株式市場がこの決定をどう織り込むかを見る必要がある。", "src": "聯合ニュース(利上げ, 12/17) · 韓国経済(預金金利2.75%, 12/17) · Reuters(3回目の利上げ, 12/17) · FT(0.25パーセントポイント引き上げ, 12/17)"},
+    "i2":{"kick": "政治 · ✓ 報道4件", "title": "イ大統領、ペルー大統領と首脳会談…造船・航空の協力を協議", "what": "イ・ジェミョン大統領はペルーを1泊2日で公式訪問した。17日(現地時間)、リマでケイコ・フジモリ大統領と首脳会談を行った。両首脳は造船・航空分野の協力を協議したと伝えられた。潜水艦輸出の可能性も取り上げられたと伝えられた。イ大統領は歴訪中にイム・ウンスン外交部長官の任命案を裁可したと伝えられた。イム長官は韓米首脳会談に同席する。", "why": "首脳会談は、防衛・造船・航空のような輸出分野で相手国との協力の枠組みを作る場だ。歴訪の途中で外交部長官の任命を裁可したのは、続いて開かれる韓米首脳会談に合わせて外交陣容を整えようとする日程だ。", "me": "防衛・造船業種で働いたり投資したりする人にとって、ペルーとの協力協議は輸出の機会につながりうる。ただし、具体的な契約はまだ出ていない。", "a": "協力に期待をかける見方は、ペルーが韓国の造船・航空産業の新たな輸出相手になりうると見る。互恵的な協力だという首脳の発言もこの期待を裏づける。", "b": "慎重な見方は、首脳会談で交わされた協力協議がすぐに契約につながるわけではない点を指摘する。潜水艦輸出は取り上げられた段階にすぎず、実現するかどうかは確認されていない。", "say": "確認されているのは、首脳会談が開かれ、協力分野が協議されたという事実だ。契約の規模と日程は確認されていない。きょうは、イ大統領の訪米日程と韓米首脳会談の議題が公開されるかを見る必要がある。", "src": "聯合ニュース(ペルー公式訪問, 12/16) · 韓国経済(リマ到着, 12/17) · 東亜日報(首脳会談の日程, 12/17) · 京郷新聞(長官任命の裁可, 12/17)"},
+    "i3":{"kick": "国際 · ✓ 報道4件", "title": "米下院、拒否権が行使されたエプスタイン・ファイル公開法の再議決に動く", "what": "米下院は17日(現地時間)、トランプ大統領が拒否権を行使したエプスタイン・ファイルの追加公開法を再び採決にかけた。拒否権の無効化に向けた手続きに入ったとの報道が出た。トランプ大統領はこの法に拒否権を行使し、拒否権が無効化されても再び拒否権を使うと述べた。フロリダ出身の下院議員の多くは再議決を支持していると伝えられた。この法は、ジェフリー・エプスタイン関連資料の追加公開を義務づける内容だ。", "why": "大統領の拒否権は、議会が再び可決すれば無効化に向けた手続きに入る。今回の採決は、与野党がそろって資料公開の要求に加わるかを測る物差しになった。大統領が拒否権を繰り返すと述べた発言は、憲法上可能かをめぐる論争を呼んだ。", "me": "韓国への直接の影響は大きくないが、米国政治の不確実性は、ウォン相場や株式市場の心理に間接的に反映されうる。", "a": "公開を支持する見方は、資料が公開されてこそ真相が究明されると見る。この側は、超党派の反対にもかかわらず拒否権を使った点を批判する。", "b": "拒否権を擁護する見方は、すでに過ぎたことだとして追加公開の必要性を低く見る。トランプ大統領はこの件を昨日のニュースだと語ったと伝えられた。", "say": "確認されているのは、拒否権の行使と下院の再採決への着手だ。再議決の最終得票と上院の日程は確認されていない。きょうは、上院がどう動くかを見る必要がある。", "src": "聯合ニュース(拒否権の再行使発言, 12/17) · Reuters(拒否権を繰り返す方針, 12/17) · BBC(拒否権行使, 12/17) · FT(拒否権行使, 12/17)"},
+    "i4":{"kick": "国際 · ✓ 報道3件", "title": "イラン革命防衛隊「ホルムズ海峡でタンカー2隻が機雷に衝突し爆発」", "what": "イランのイスラム革命防衛隊は17日、ホルムズ海峡でタンカー2隻が機雷に衝突して爆発したと明らかにした。革命防衛隊は「知能型監視」が新たな段階に入ったとも述べた。米軍の護衛作戦が失敗したという主張もあわせて出した。事故があったという海域は、原油の輸送路であるホルムズ海峡だ。米国側の反応と独立した確認はまだ出ていない。", "why": "ホルムズ海峡は原油が行き交う重要な通路なので、ここでの事故や新たな海上統制は、原油価格と運賃にすぐ影響する。イラン当局の発表だけが出た状態なので、実際の被害規模は別に確認される必要がある。", "me": "原油価格が上がれば、ガソリン価格、航空券の燃油サーチャージ、輸入物価に影響が出る。国内の石油精製・海運業種の株価も影響を受けうる。", "a": "イラン側の見方は、機雷と監視体制で海峡に対する統制力を示しているというものだ。革命防衛隊は米軍の護衛作戦が失敗したと主張する。", "b": "反対の見方は、イランの発表は一方的で、爆発の原因と被害が確認されていないと見る。米国側の立場が出るまでは、主張をそのまま受け入れにくいというものだ。", "say": "確認されているのは、革命防衛隊がタンカーの爆発を発表したという事実だ。爆発の原因と被害、米軍の対応は確認されていない。きょうは、米国側の立場と国際原油価格の動き、海峡の通航状況を見る必要がある。", "src": "聯合ニュース(革命防衛隊の発表, 12/17) · 韓国経済(タンカー爆発, 12/17) · Bloomberg(ホルムズのタンカー, 12/17)"},
+    "i5":{"kick": "社会 · ✓ 報道4件", "title": "高麗大の学生総会、2年ぶりに開会し大法院長の弾劾訴追を糾弾", "what": "高麗大の学生総会が2年ぶりに開かれた。17日夜まで定足数2千人に届かず待機が続き、18日未明に定足数を満たして開会した。学生総会は、チョ・ヒデ大法院長の弾劾訴追の状況に対する総学生会の公式な立場を決めるための場だ。大法院長の弾劾訴追を糾弾する決議案が可決されたとの報道が出た。真夜中を過ぎて広場に集まった学生もいた。", "why": "学生総会は定められた人数が集まってはじめて開かれ、決議が効力を持つ。定足数を満たすのに時間がかかったのは、参加の意思がそれだけ集まったという意味だ。決議案は、大学街の弾劾関連の立場が可視化された例だ。", "me": "大学街の世論がどう集まるかは、政治的な対立が社会全般に広がる速度をはかる材料になる。大学の構成員なら、総学生会の告知を確認しておく必要がある。", "a": "決議に賛成する側は、司法府トップの弾劾が独立性を損なうと見る。この側は、糾弾の決議で学生らの意思を公式化した。", "b": "別の見方は、学生総会の決議は一部の参加者の意見でありうるし、憲法裁の判断を前にした世論戦の性格を帯びていると見る。可決の報道が一社からしか出ていない点も指摘する。", "say": "確認されているのは、学生総会が定足数を満たして開かれた点だ。決議案の可決は確認がさらに必要だ。きょうは、総学生会の公式な声明文が出るかを見る必要がある。", "src": "聯合ニュース(定足数に届かず継続, 12/17) · 韓国経済(学生総会の待機, 12/17) · 京郷新聞(真夜中の再延長, 12/17) · 朝鮮日報(広場の集会, 12/18)"}
+  };
+  const G = {
+    "輸出規制":{"f": "安保", "d": "戦略物資や先端技術が特定の国へ出ていかないよう、政府が止める制度。", "w": "エヌビディアのチップの中国流出を防げなかったという批判が争点だ。"},
+    "聴聞会":{"f": "法・制度", "d": "議会が公職者や関係者を呼んで質問し、答えを聞く公式の手続き。", "w": "ラトニック長官が上院に出席して答弁した。"},
+    "起訴":{"f": "法・制度", "d": "検事が裁判にかけること。", "w": "アリス・ファンとキム・ビョンジュ会長が起訴の対象として挙げられた。"},
+    "評議":{"f": "法・制度", "d": "裁判官らが集まって事件の争点と結論を話し合う非公開の会議。", "w": "憲法裁が弾劾審判の初の評議を開いた。"},
+    "全員合議体":{"f": "法・制度", "d": "憲法裁判所の裁判官全員が一緒に事件を審理する裁判体。", "w": "弾劾審判は全員合議体が担当する。"},
+    "弾劾審判":{"f": "法・制度", "d": "弾劾訴追された公職者を罷免するかどうかを、憲法裁判所が判断する裁判。", "w": "チョ・ヒデ大法院長の事件が憲法裁にある。"},
+    "弾劾訴追":{"f": "法・制度", "d": "国会が公職者の罷免を求めて憲法裁に回す議決。", "w": "大法院長に対する弾劾訴追のあと、審判が始まった。"},
+    "職務代行":{"f": "法・制度", "d": "席が空いたり職務が停止されたりしたとき、その権限を代わりに行使する人。", "w": "大法院でチョン・デヨプ職務代行体制が続く。"},
+    "全体判事会議":{"f": "法・制度", "d": "裁判所所属の判事らが集まって、司法行政の懸案を話し合う会議。", "w": "ソウル中央地裁が招集要件を満たした。"},
+    "拘束令状":{"f": "法・制度", "d": "被疑者を拘束して捜査するために、裁判所に請求する許可書。", "w": "特検が選管職員3人の令状を請求した。"},
+    "証拠隠滅":{"f": "法・制度", "d": "捜査や裁判に必要な証拠をなくしたり隠したりする行為。", "w": "特検が証拠隠滅をうかがわせる状況を押さえたと伝えられた。"},
+    "被疑者":{"f": "法・制度", "d": "犯罪の疑いで捜査を受けている人。", "w": "ホ・チョルフン前事務総長が被疑者として取り調べを受けた。"},
+    "特別検事":{"f": "法・制度", "d": "特定の事件だけを別に捜査するよう任命された検事。", "w": "イ・テハン特別検事チームが選挙事件を捜査する。"},
+    "公正選挙推進活動費":{"f": "法・制度", "d": "選挙管理委員会が公正選挙の活動に使う予算。", "w": "不当支給の疑いが捜査の対象だ。"},
+    "事件審議委員会":{"f": "法・制度", "d": "起訴するかどうかの判断に外部の視点を反映するため、事件を審議する委員会。", "w": "ホームプラス事件で起訴の意見を出した。"},
+    "電短債":{"f": "金融", "d": "電子短期社債の略で、企業が短期資金を借りるために発行する、満期の短い債券。", "w": "ホームプラス事態の争点として挙げられた。"},
+    "政策金利":{"f": "金融", "d": "中央銀行が景気と物価を調整するために定める基準金利。", "w": "ECBが0.25パーセントポイント引き上げた。"},
+    "預金金利":{"f": "金融", "d": "ECBの政策金利のうち、金融機関が中央銀行にお金を預けるときに受け取る金利。", "w": "年2.75%になった。"},
+    "拒否権":{"f": "国際政治", "d": "大統領が、議会が通した法案に署名せず差し戻す権限。", "w": "トランプ大統領がエプスタイン・ファイル公開法に行使した。"},
+    "再議決":{"f": "国際政治", "d": "拒否権が行使された法案を、議会が再び採決する手続き。", "w": "米下院が再議決に動いた。"},
+    "定足数":{"f": "法・制度", "d": "会議を開いたり議決したりするのに必要な最小の出席人数。", "w": "高麗大の学生総会が2千人を満たした。"},
+    "機雷":{"f": "安保", "d": "水中や海中に設置し、船が触れると爆発するようにした兵器。", "w": "革命防衛隊が、タンカーが機雷に衝突したと明らかにした。"},
+    "革命防衛隊":{"f": "安保", "d": "イランの正規軍とは別にある、イスラム革命を守る武装組織。", "w": "ホルムズ海峡の事故を発表した。"}
+  };
+  const tip=document.getElementById('tip');
+  function linkTerms(root){
+    const keys=Object.keys(G).sort((a,b)=>b.length-a.length);
+    const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+      const p=n.parentElement; if(!p||p.closest('.term,.tip,h1,.ears,.kick,.src,.mast,.dateline,.colophon,.lab,.glos,figure,.more')) return NodeFilter.FILTER_REJECT;
+      return NodeFilter.FILTER_ACCEPT;}});
+    const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+    const used=new Set();
+    nodes.forEach(n=>{
+      let txt=n.nodeValue, pos=0, frag=null;
+      const re=new RegExp('('+keys.map(k=>k.replace(/[.*+?^${}()|[\]\\\/]/g,'\\$&')).join('|')+')','g');
+      let m, last=0; const parts=[];
+      while((m=re.exec(txt))){ if(used.has(m[1])) continue; used.add(m[1]); parts.push([last,m.index,m[1]]); last=m.index+m[1].length; }
+      if(!parts.length) return;
+      frag=document.createDocumentFragment(); let cur=0;
+      parts.forEach(([s,e,k])=>{ frag.appendChild(document.createTextNode(txt.slice(cur,e))); const a=document.createElement('a'); a.className='term'; a.href='#'; a.dataset.term=k; a.textContent=k; frag.appendChild(a); cur=e+k.length; });
+      frag.appendChild(document.createTextNode(txt.slice(cur))); n.parentNode.replaceChild(frag,n);
+    });
+  }
+  function showTip(el){
+    const g=G[el.dataset.term]; if(!g) return;
+    tip.innerHTML=`<div class="tk">${el.dataset.term}<span>${g.f}</span></div><div class="tx">${g.d}</div><div class="tw"><b>この記事では</b> ${g.w}</div>`;
+    tip.hidden=false;
+    const r=el.getBoundingClientRect(), sx=window.scrollX, sy=window.scrollY, vw=document.documentElement.clientWidth;
+    let left=r.left+sx, top=r.bottom+sy+8; const w=Math.min(340,vw-32); tip.style.maxWidth=w+'px';
+    if(left+w>sx+vw-16) left=sx+vw-16-w; if(left<sx+16) left=sx+16;
+    tip.style.left=left+'px'; tip.style.top=top+'px';
+    // ポップアップ（モーダル）内なら、モーダルの上に浮かべる
+    if(el.closest('.ov')){ tip.style.position='fixed'; tip.style.left=Math.max(16,Math.min(r.left,vw-16-w))+'px'; tip.style.top=(r.bottom+8)+'px'; tip.style.zIndex=30; } else { tip.style.position='absolute'; tip.style.zIndex=20; }
+  }
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('a.term');
+    if(a){ e.preventDefault(); e.stopPropagation(); if(!tip.hidden && tip.dataset.for===a.dataset.term){ tip.hidden=true; tip.dataset.for=''; return; } tip.dataset.for=a.dataset.term; showTip(a); return; }
+    if(!e.target.closest('.tip')){
+      if(!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopPropagation(); e.preventDefault(); } // 用語カードだけ閉じ、そのクリックは消費 — 記事ポップアップはそのまま
+    }
+  },true);
+  document.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!tip.hidden){ tip.hidden=true; tip.dataset.for=''; e.stopImmediatePropagation(); } },true);
+  window.addEventListener('scroll',()=>{ if(!tip.hidden && !tip.closest('.ov')){} },{passive:true});
+  linkTerms(document.querySelector('.sheet'));
+  const ov=document.getElementById('ov'), body=document.getElementById('popBody');
+  let last=null;
+  function open(id){
+    const a=A[id]; if(!a) return;
+    body.innerHTML=`<div class="kick">${a.kick}</div><h2 id="popTitle">${a.title}</h2>
+      <div class="lab">何があった</div><p>${a.what}</p>
+      <div class="lab">なぜ重要か</div><p>${a.why}</p>
+      <div class="lab">あなたには</div><p>${a.me}</p>
+      ${a.a||a.b?`<div class="lab">二つの見方</div><div class="vw"><p><b>こう見る側</b>${a.a||''}</p><p><b>ああ見る側</b>${a.b||''}</p></div>`:''}
+      ${a.say?`<div class="lab">DailyDropの考え</div><div class="say">${a.say}</div>`:''}
+      <div class="src">出典 · ${a.src}</div>
+      <button class="x2" type="button" aria-label="閉じる">閉じる</button>`;
+    body.querySelector('.x2').addEventListener('click', close);
+    linkTerms(body);
+    ov.hidden=false; document.body.style.overflow='hidden'; document.getElementById('close').focus();
+    try{history.replaceState(null,'','#'+id)}catch(e){}
+  }
+  function close(){ tip.hidden=true; ov.hidden=true; document.body.style.overflow=''; if(last) last.focus(); try{history.replaceState(null,'',location.pathname)}catch(e){} }
+  document.querySelectorAll('.story').forEach(el=>{
+    const go=()=>{last=el; open(el.dataset.id)};
+    el.addEventListener('click',e=>{ if(e.target.closest('.fill')) return; go(); });
+    el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});
+  });
+  document.getElementById('close').addEventListener('click',close);
+  ov.addEventListener('click',e=>{if(e.target===ov) close();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!ov.hidden) close();});
+  const h=location.hash.replace('#',''); if(h&&A[h]) open(h);
+})();
+</script>
